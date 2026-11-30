@@ -1,0 +1,12 @@
+<button
+  #button
+  type="button"
+  class="grid-action"
+  [disabled]="disabled()"
+  [attr.aria-label]="accessibleLabel()"
+  [attr.aria-describedby]="describedBy()"
+  (click)="onClick()"
+>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><use [attr.href]="iconHref()" /></svg>
+</button>
+<span #tooltip class="grid-action-tooltip" role="tooltip" popover="manual" [id]="tooltipId">{{ label() }}</span>

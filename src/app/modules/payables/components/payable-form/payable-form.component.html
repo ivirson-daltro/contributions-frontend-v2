@@ -1,0 +1,56 @@
+<dialog #dialog aria-labelledby="payable-form-title" (cancel)="preventClose($event)">
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <header>
+      <div><h2 id="payable-form-title">{{ editing() ? 'Editar conta' : 'Nova conta' }}</h2><p>Cadastre as informações da conta a pagar.</p></div>
+      <button type="button" class="close" aria-label="Fechar" (click)="close()" [disabled]="saving() || attachments.busy()">×</button>
+    </header>
+    @if (editing()) {
+      <p class="notice">As alterações afetam somente ocorrências abertas com vencimento posterior a hoje.</p>
+    }
+    @if (uncertain()) {
+      <p class="notice" role="alert">Não foi possível confirmar o resultado. Tente novamente com os mesmos dados ou confira a listagem antes de refazer a operação.</p>
+    }
+    @if (stale()) { <p class="notice" role="alert">Feche a janela e atualize a conta antes de tentar novamente.</p> }
+    <fieldset [disabled]="saving() || attachments.busy() || uncertain() || stale()">
+      <label class="wide">Descrição *<input formControlName="description" maxlength="500" /></label>
+      <label>Tipo *
+        <select formControlName="type" (change)="clearPreview()"><option value="MONTHLY">Mensal</option><option value="ONCE">Avulsa</option></select>
+      </label>
+      <label>Categoria *
+        <select formControlName="categoryId">
+          <option value="">Selecione</option>
+          @if (editing()?.category; as currentCategory) {
+            @if (!hasCategory(currentCategory.id)) {
+              <option [value]="currentCategory.id" disabled>{{ currentCategory.description }} (inativa)</option>
+            }
+          }
+          @for (category of categories(); track category.id) {
+            @if (category.active || category.id === editing()?.categoryId) {
+              <option [value]="category.id" [disabled]="!category.active">{{ category.description }}{{ category.active ? '' : ' (inativa)' }}</option>
+            }
+          }
+        </select>
+      </label>
+      <label>Valor previsto (R$)<app-currency-input formControlName="amount" /></label>
+      <label>Data de início *<input type="date" formControlName="startDate" (change)="clearPreview()" /></label>
+      @if (form.controls.type.value === 'MONTHLY') {
+        <label>Dia do vencimento *<input type="number" formControlName="dueDay" min="1" max="31" (input)="clearPreview()" /></label>
+        <label>Data final<input type="date" formControlName="endDate" (change)="clearPreview()" /></label>
+        <div class="wide">
+          <button type="button" (click)="loadPreview()" [disabled]="previewLoading()">{{ previewLoading() ? 'Carregando...' : 'Prévia dos vencimentos' }}</button>
+          @if (preview(); as dates) {
+            <p>@for (date of dates; track date.dueDate) { <span class="preview-date">{{ formatDate(date.dueDate) }}</span> } @empty { Nenhum vencimento no período informado. }</p>
+          }
+        </div>
+      } @else {
+        <label>Data de vencimento *<input type="date" formControlName="dueDate" /></label>
+      }
+      <label class="wide">Observações<textarea formControlName="notes" maxlength="2000" rows="3"></textarea></label>
+      <app-payable-attachments #attachments class="wide" [token]="token()" [tenantId]="tenantId()" [config]="config()"
+        purpose="PAYABLE" [existing]="editing()?.attachments ?? []" [disabled]="uncertain() || stale() || saving()"
+        (existingRemoved)="removed($event)" />
+    </fieldset>
+    <footer><button type="button" (click)="close()" [disabled]="saving() || attachments.busy()">Voltar</button>
+      <button type="submit" class="primary" [disabled]="saving() || attachments.busy() || stale()">{{ saving() ? 'Salvando...' : 'Salvar conta' }}</button></footer>
+  </form>
+</dialog>

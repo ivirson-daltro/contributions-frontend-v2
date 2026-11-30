@@ -183,7 +183,7 @@ describe('PlatformComponent', () => {
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
-    element.querySelector<HTMLButtonElement>('.tenant-action-button')!.click();
+    element.querySelector<HTMLButtonElement>('app-grid-action button')!.click();
     fixture.detectChanges();
     expect(element.textContent).toContain('O link anterior será revogado');
 

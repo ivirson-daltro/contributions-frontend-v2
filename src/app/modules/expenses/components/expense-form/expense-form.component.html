@@ -1,0 +1,75 @@
+<dialog #dialog aria-labelledby="expense-form-title" (cancel)="preventClose($event)">
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <header>
+      <div>
+        <h2 id="expense-form-title">{{ editing() ? 'Editar despesa' : 'Nova despesa' }}</h2>
+        <p>Registre os detalhes do lançamento.</p>
+      </div>
+      <button type="button" class="close" aria-label="Fechar" (click)="close()" [disabled]="saving() || busy()">×</button>
+    </header>
+    @if (uncertain()) {
+      <p class="notice" role="alert">Não foi possível confirmar o resultado. Tente novamente com os mesmos dados ou confira a listagem antes de refazer a operação.</p>
+    }
+    @if (stale()) {
+      <p class="notice" role="alert">Feche esta janela e atualize a despesa antes de tentar novamente.</p>
+    }
+    @if (editing(); as item) {
+      @if (item.isMonthClosed !== false) {
+        <p class="notice">O mês está fechado. Data, valor e categoria não podem ser alterados.</p>
+      }
+    }
+    <fieldset [disabled]="saving() || busy() || uncertain() || stale()">
+      <label class="wide">Descrição *
+        <input formControlName="description" maxlength="500" />
+      </label>
+      <label>Valor (R$) *
+        <app-currency-input formControlName="amount" [required]="true" />
+      </label>
+      <label>Data *
+        <input type="date" formControlName="occurredOn" />
+      </label>
+      <label class="wide">Categoria *
+        <select formControlName="categoryId">
+          <option value="">Selecione</option>
+          @if (editing(); as item) {
+            @if (item.category && !hasCategory(item.category.id)) {
+              <option [value]="item.category.id" disabled>{{ item.category.description }} (inativa)</option>
+            }
+          }
+          @for (category of categories(); track category.id) {
+            @if (category.active || category.id === editing()?.category?.id) {
+              <option [value]="category.id" [disabled]="!category.active">{{ category.description }}{{ category.active ? '' : ' (inativa)' }}</option>
+            }
+          }
+        </select>
+      </label>
+      <label class="wide">Observações
+        <textarea formControlName="notes" maxlength="2000" rows="3"></textarea>
+      </label>
+      <div class="wide attachments">
+        <label>Comprovantes
+          <input type="file" accept=".pdf,.png,.jpg,.jpeg,.heic,.webp,application/pdf,image/png,image/jpeg,image/heic,image/webp" multiple (change)="addFiles($event)" />
+        </label>
+        @if (limits(); as limit) {
+          <p>Até {{ limit.maxFiles }} arquivos, com {{ limit.maxMb }} MB por arquivo.</p>
+        } @else {
+          <p>Os limites de quantidade e tamanho serão verificados pela igreja ao enviar e salvar.</p>
+        }
+        <p>PDF, PNG, JPEG, HEIC ou WebP.</p>
+        @for (file of editing()?.attachments ?? []; track file.id) {
+          <div class="file"><span>{{ file.name }}</span><button type="button" (click)="removeExisting(file.id)">Remover</button></div>
+        }
+        @for (file of pendingFiles(); track file) {
+          <div class="file">
+            <span>{{ file.file.name }} · {{ file.state === 'ready' ? 'Enviado' : file.state === 'uploading' ? 'Enviando...' : 'Falha no envio' }}</span>
+            <button type="button" (click)="removePending(file)">Remover</button>
+          </div>
+        }
+      </div>
+    </fieldset>
+    <footer>
+      <button type="button" (click)="close()" [disabled]="saving() || busy()">Voltar</button>
+      <button type="submit" class="primary" [disabled]="saving() || busy() || stale()">{{ saving() ? 'Salvando...' : 'Salvar despesa' }}</button>
+    </footer>
+  </form>
+</dialog>

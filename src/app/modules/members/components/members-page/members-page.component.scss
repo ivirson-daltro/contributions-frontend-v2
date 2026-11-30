@@ -237,43 +237,6 @@ td:first-child {
   color: #63708d;
   cursor: pointer;
 }
-.row-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.member-row-actions button {
-  display: inline-grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: #2563eb;
-  color: #fff;
-  cursor: pointer;
-  vertical-align: middle;
-}
-.member-row-actions button.delete {
-  background: #b83e49;
-}
-.member-row-actions svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.8;
-}
-.member-row-actions button:not(:disabled):hover {
-  filter: brightness(0.9);
-}
-.member-row-actions button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
 .member-detail-dialog {
   width: min(760px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);

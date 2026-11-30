@@ -71,7 +71,7 @@
         } @else {
           <div class="table-scroll">
             <table>
-              <thead><tr><th>Nome</th><th>Tipo de membro</th><th>Contato</th><th>Situação</th><th>Ações</th></tr></thead>
+              <thead><tr><th>Nome</th><th>Tipo de membro</th><th>Contato</th><th>Situação</th><th class="table-actions">Ações</th></tr></thead>
               <tbody>
                 @for (member of result.data; track member.id) {
                   <tr>
@@ -79,21 +79,15 @@
                     <td>{{ member.memberType.description }}</td>
                     <td>{{ formatPhone(member.phone) }}</td>
                     <td><span class="status" [class.active]="member.status === 'ACTIVE'">{{ statusLabels[member.status] }}</span></td>
-                    <td>
-                      <div class="row-actions member-row-actions">
-                        <button type="button" (click)="openMember(member)" [disabled]="opening()" title="Ver detalhes"
-                          [attr.aria-label]="'Ver detalhes de ' + member.name">
-                          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/chevron-right.svg#chevron-right" /></svg>
-                        </button>
+                    <td class="table-actions">
+                      <div class="grid-actions">
+                        <app-grid-action icon="eye" label="Ver detalhes" [ariaLabel]="'Ver detalhes de ' + member.name"
+                          [disabled]="opening()" (action)="openMember(member)" />
                         @if (canEditSummary(member)) {
-                          <button type="button" (click)="openEditFromList(member)" [disabled]="opening()" title="Editar membro"
-                            [attr.aria-label]="'Editar ' + member.name">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/edit.svg#edit" /></svg>
-                          </button>
-                          <button type="button" class="delete" (click)="deleteFromList(member)" [disabled]="opening()" title="Excluir membro"
-                            [attr.aria-label]="'Excluir ' + member.name">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/delete.svg#delete" /></svg>
-                          </button>
+                          <app-grid-action icon="edit" label="Editar membro" [ariaLabel]="'Editar ' + member.name"
+                            [disabled]="opening()" (action)="openEditFromList(member)" />
+                          <app-grid-action icon="delete" label="Excluir membro" [ariaLabel]="'Excluir ' + member.name"
+                            [disabled]="opening()" (action)="deleteFromList(member)" />
                         }
                       </div>
                     </td>

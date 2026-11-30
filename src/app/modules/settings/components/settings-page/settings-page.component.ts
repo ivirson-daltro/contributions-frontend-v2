@@ -6,12 +6,13 @@ import { ToastService } from '../../../../core/ui/toast.service';
 import { CatalogItem, CatalogKind, CatalogPayload, ChurchSettings, FeeRule, LogoTheme, Preferences, SettingsService } from '../../services/settings.service';
 import { cnpjDigits, formatCnpj } from '../../../../shared/utils/cnpj-mask';
 import { TenantDashboardService } from '../../../dashboard/services/tenant-dashboard.service';
+import { GridActionComponent } from '../../../../shared/components/grid-action/grid-action.component';
 
 type Tab = 'church' | 'preferences' | 'catalogs' | 'fees';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [FormsModule],
+  imports: [FormsModule, GridActionComponent],
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

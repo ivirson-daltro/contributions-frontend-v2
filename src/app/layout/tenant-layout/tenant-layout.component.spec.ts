@@ -9,6 +9,7 @@ import { ContributionsService } from '../../modules/contributions/services/contr
 import { TenantDashboardService } from '../../modules/dashboard/services/tenant-dashboard.service';
 import { MembersService } from '../../modules/members/services/members.service';
 import { SettingsService } from '../../modules/settings/services/settings.service';
+import { ExpensesService } from '../../modules/expenses/services/expenses.service';
 import { TenantContextService } from '../../core/tenant/services/tenant-context.service';
 
 describe('Tenant routes', () => {
@@ -28,6 +29,7 @@ describe('Tenant routes', () => {
   const dashboard = { getSummary: vi.fn(), getSeries: vi.fn() };
   const members = { list: vi.fn(), listTypes: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() };
   const settings = { getLogo: vi.fn() };
+  const expenses = { list: vi.fn(), categories: vi.fn() };
   const contributions = {
     list: vi.fn(),
     listTypes: vi.fn(),
@@ -79,6 +81,10 @@ describe('Tenant routes', () => {
     members.list.mockReset().mockResolvedValue({ data: [], meta: { page: 1, pageSize: 8, total: 0 } });
     members.listTypes.mockReset().mockResolvedValue([{ id: 'type', description: 'Membro' }]);
     settings.getLogo.mockReset().mockRejectedValue(new HttpErrorResponse({ status: 404 }));
+    expenses.list.mockReset().mockResolvedValue({
+      data: [], meta: { page: 1, pageSize: 20, total: 0, totals: { amount: '0.00', count: 0 } },
+    });
+    expenses.categories.mockReset().mockResolvedValue([]);
 
     TestBed.configureTestingModule({
       providers: [
@@ -89,6 +95,7 @@ describe('Tenant routes', () => {
         { provide: ContributionsService, useValue: contributions },
         { provide: MembersService, useValue: members },
         { provide: SettingsService, useValue: settings },
+        { provide: ExpensesService, useValue: expenses },
       ],
     });
   });
@@ -301,12 +308,39 @@ describe('Tenant routes', () => {
         user: { id: 'user-id', displayName: 'User' },
         memberships: [{ ...membership, roles: ['FISCAL'] }],
       });
+
       const harness = await RouterTestingHarness.create('/tenant/igreja-central/members');
       await vi.waitFor(() => {
         harness.detectChanges();
         expect(harness.routeNativeElement?.textContent).toContain('perfis autorizados');
       });
       expect(members.list).not.toHaveBeenCalled();
+    });
+
+    it.each(['TREASURER', 'FISCAL', 'PRESIDENT'])('opens expenses directly for %s', async (role) => {
+      auth.getCurrentUser.mockResolvedValue({
+        user: { id: 'user-id', displayName: 'User' },
+        memberships: [{ ...membership, roles: [role] }],
+      });
+      const harness = await RouterTestingHarness.create('/tenant/igreja-central/expenses');
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(expenses.list).toHaveBeenCalledWith('token', 'tenant-id', expect.objectContaining({ page: 1 }));
+      });
+      expect(harness.routeNativeElement?.textContent).toContain('Nenhuma despesa encontrada');
+    });
+
+    it('denies expenses to roles without read permission', async () => {
+      auth.getCurrentUser.mockResolvedValue({
+        user: { id: 'user-id', displayName: 'User' },
+        memberships: [{ ...membership, roles: ['SECRETARY'] }],
+      });
+      const harness = await RouterTestingHarness.create('/tenant/igreja-central/expenses');
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(harness.routeNativeElement?.textContent).toContain('perfis autorizados');
+      });
+      expect(expenses.list).not.toHaveBeenCalled();
     });
 
     it('retries member access with the member-specific permissions', async () => {

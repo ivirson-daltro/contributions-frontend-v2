@@ -24,15 +24,12 @@ import { ContributionsService } from '../../services/contributions.service';
 import { isStaleContribution, mutationError } from '../../services/contribution-errors';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { DataPaginationComponent } from '../../../../shared/components/data-pagination/data-pagination.component';
-
-interface CalendarDay {
-  date: string;
-  day: number;
-}
+import { DateRangeComponent } from '../../../../shared/components/date-range/date-range.component';
+import { GridActionComponent } from '../../../../shared/components/grid-action/grid-action.component';
 
 @Component({
   selector: 'app-contributions',
-  imports: [ReactiveFormsModule, CustomConfirmComponent, ContributionFormComponent, MemberSelectComponent, DataPaginationComponent],
+  imports: [ReactiveFormsModule, CustomConfirmComponent, ContributionFormComponent, MemberSelectComponent, DataPaginationComponent, DateRangeComponent, GridActionComponent],
   templateUrl: './contributions.component.html',
 })
 export class ContributionsComponent implements OnInit {
@@ -92,8 +89,6 @@ export class ContributionsComponent implements OnInit {
     const start = (result.meta.page - 1) * result.meta.pageSize + 1;
     return { start, end: Math.min(start + result.data.length - 1, result.meta.total) };
   });
-  protected readonly calendarMonth = signal(this.firstOfMonth(new Date()));
-
   protected readonly filters = new FormGroup({
     q: new FormControl('', { nonNullable: true }),
     typeId: new FormControl('', { nonNullable: true }),
@@ -139,14 +134,14 @@ export class ContributionsComponent implements OnInit {
     void this.loadList(1);
   }
 
-  protected applyFilters(dateRange: HTMLDetailsElement): void {
+  protected applyFilters(dateRange: DateRangeComponent): void {
     const values = this.filters.getRawValue();
     if (values.from && values.to && values.from > values.to) {
       this.toast.warning('A data inicial deve ser anterior ou igual à data final.');
-      dateRange.open = true;
+      dateRange.setOpen(true);
       return;
     }
-    dateRange.open = false;
+    dateRange.setOpen(false);
     this.filterError.set('');
     const member = this.selectedFilterMember();
     this.appliedFilters = {
@@ -162,14 +157,14 @@ export class ContributionsComponent implements OnInit {
     void this.loadList(1);
   }
 
-  protected clearFilters(dateRange: HTMLDetailsElement): void {
+  protected clearFilters(dateRange: DateRangeComponent): void {
     this.memberFilter().clear();
     this.filters.reset();
     this.reportError.set('');
     this.applyFilters(dateRange);
   }
 
-  protected async generateReport(dateRange: HTMLDetailsElement): Promise<void> {
+  protected async generateReport(dateRange: DateRangeComponent): Promise<void> {
     if (this.reportLoading()) return;
     this.reportError.set('');
     const { from: start, to: end } = this.filters.getRawValue();
@@ -184,17 +179,17 @@ export class ContributionsComponent implements OnInit {
       new Date(endTime).toISOString().slice(0, 10) !== end
     ) {
       this.toast.warning('Selecione as datas inicial e final para gerar o relatório.');
-      dateRange.open = true;
+      dateRange.setOpen(true);
       return;
     }
     if (startTime > endTime) {
       this.toast.warning('A data inicial deve ser anterior ou igual à data final.');
-      dateRange.open = true;
+      dateRange.setOpen(true);
       return;
     }
     if (endTime - startTime > 365 * 86_400_000) {
       this.toast.warning('O período do relatório não pode ultrapassar 366 dias.');
-      dateRange.open = true;
+      dateRange.setOpen(true);
       return;
     }
 
@@ -231,73 +226,6 @@ export class ContributionsComponent implements OnInit {
     } finally {
       if (!this.destroyRef.destroyed) this.reportLoading.set(false);
     }
-  }
-
-  protected syncCalendarMonth(dateRange: HTMLDetailsElement): void {
-    if (!dateRange.open) return;
-    const start = this.filters.controls.from.value;
-    if (start) this.calendarMonth.set(this.firstOfMonth(this.parseDate(start)));
-  }
-
-  protected changeCalendarMonth(offset: number): void {
-    const month = this.calendarMonth();
-    this.calendarMonth.set(new Date(month.getFullYear(), month.getMonth() + offset, 1));
-  }
-
-  protected calendarMonthLabel(offset: number): string {
-    const month = this.calendarMonth();
-    return new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(
-      new Date(month.getFullYear(), month.getMonth() + offset, 1),
-    );
-  }
-
-  protected calendarDays(offset: number): Array<CalendarDay | null> {
-    const month = this.calendarMonth();
-    const year = month.getFullYear();
-    const monthIndex = month.getMonth() + offset;
-    const first = new Date(year, monthIndex, 1);
-    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-    const days: Array<CalendarDay | null> = Array(first.getDay()).fill(null);
-    for (let day = 1; day <= daysInMonth; day++) {
-      const date = new Date(year, monthIndex, day);
-      days.push({ date: this.toDateInputValue(date), day });
-    }
-    return days;
-  }
-
-  protected isDateInRange(date: string): boolean {
-    const { from, to } = this.filters.getRawValue();
-    return !!from && !!to && date >= from && date <= to;
-  }
-
-  protected isSelectedDate(date: string): boolean {
-    const { from, to } = this.filters.getRawValue();
-    return date === from || (!!to && date === to);
-  }
-
-  protected selectCalendarDate(date: string): void {
-    const { from, to } = this.filters.getRawValue();
-    if (!from || to) {
-      this.filters.patchValue({ from: date, to: '' });
-    } else if (date < from) {
-      this.filters.patchValue({ from: date, to: from });
-    } else {
-      this.filters.controls.to.setValue(date);
-    }
-    this.reportError.set('');
-  }
-
-  protected closeDateRange(dateRange: HTMLDetailsElement): void {
-    dateRange.open = false;
-    dateRange.querySelector('summary')?.focus();
-  }
-
-  protected dateRangeLabel(): string {
-    const { from: start, to: end } = this.filters.getRawValue();
-    if (start && end) return `${this.formatDate(start)} – ${this.formatDate(end)}`;
-    if (start) return `A partir de ${this.formatDate(start)}`;
-    if (end) return `Até ${this.formatDate(end)}`;
-    return 'Todas as datas';
   }
 
   protected async loadCatalogs(): Promise<void> {
@@ -378,22 +306,6 @@ export class ContributionsComponent implements OnInit {
     return new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' }).format(
       new Date(Date.UTC(year, month - 1, day)),
     );
-  }
-
-  private firstOfMonth(date: Date): Date {
-    return new Date(date.getFullYear(), date.getMonth(), 1);
-  }
-
-  private parseDate(value: string): Date {
-    const [year, month, day] = value.split('-').map(Number);
-    return new Date(year, month - 1, day);
-  }
-
-  private toDateInputValue(date: Date): string {
-    const year = date.getFullYear();
-    const month = `${date.getMonth() + 1}`.padStart(2, '0');
-    const day = `${date.getDate()}`.padStart(2, '0');
-    return `${year}-${month}-${day}`;
   }
 
 }

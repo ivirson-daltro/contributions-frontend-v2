@@ -93,6 +93,48 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'tenant/:slug/payables',
+    canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
+    data: { payableAccess: true },
+    loadComponent: () =>
+      import('./layout/tenant-layout/tenant-layout.component').then(
+        (module) => module.TenantLayoutComponent,
+      ),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('./modules/payables/components/payables-page/payables-page.component').then(
+            (module) => module.PayablesPageComponent,
+          ),
+        data: { breadcrumb: 'Contas a pagar' },
+        title: 'Contas a pagar | IBG Gestão',
+      },
+    ],
+  },
+  {
+    path: 'tenant/:slug/expenses',
+    canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
+    data: { expenseAccess: true },
+    loadComponent: () =>
+      import('./layout/tenant-layout/tenant-layout.component').then(
+        (module) => module.TenantLayoutComponent,
+      ),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('./modules/expenses/components/expenses-page/expenses-page.component').then(
+            (module) => module.ExpensesPageComponent,
+          ),
+        data: { breadcrumb: 'Despesas' },
+        title: 'Despesas | IBG Gestão',
+      },
+    ],
+  },
+  {
     path: 'tenant/:slug',
     canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
     loadComponent: () =>

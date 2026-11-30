@@ -6,6 +6,19 @@ table td.table-actions {
   text-align: center;
 }
 
+table td.table-actions {
+  white-space: nowrap;
+}
+
+/* Agrupa os botões padrão de ação das grids (app-grid-action). */
+.grid-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
 table thead th {
   height: 44px;
   background: var(--color-surface-subtle);
@@ -36,6 +49,14 @@ textarea {
   min-height: 72px;
   padding: 8px 10px;
   resize: vertical;
+}
+
+:is(app-expense-form, app-payable-form, app-payment-form) input:not([type='checkbox']):not([type='radio']):not([type='file']):disabled,
+:is(app-expense-form, app-payable-form, app-payment-form) select:disabled,
+:is(app-expense-form, app-payable-form, app-payment-form) textarea:disabled {
+  background: var(--color-disabled-background);
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
 }
 
 input:focus-visible,
@@ -128,9 +149,19 @@ textarea:focus-visible {
   --color-text-placeholder: var(--color-neutral-530);
   --color-border-default: var(--color-neutral-360);
   --color-border-accent: var(--color-violet-100);
+  --color-grid-action-background: var(--color-neutral-670);
+  --color-grid-action-background-hover: var(--color-neutral-810);
+  --color-grid-action-foreground: var(--color-neutral-000);
+  --color-grid-action-tooltip-background: var(--color-neutral-810);
+  --color-grid-action-tooltip-foreground: var(--color-neutral-000);
   --color-brand-foreground: var(--color-violet-760);
   --color-brand-solid: var(--color-violet-760);
   --color-brand-subtle: var(--color-neutral-280);
+  --color-filter-summary-background: #f0edff;
+  --color-filter-summary-divider: #dcd7fa;
+  --color-filter-summary-label: #7669cb;
+  --color-filter-summary-primary: #25283d;
+  --color-filter-summary-secondary: #797e91;
   --color-success-foreground: var(--color-green-500);
   --color-success-subtle: var(--color-neutral-170);
   --color-warning-foreground: var(--color-amber-1000);
@@ -311,9 +342,16 @@ textarea:focus-visible {
   --color-text-placeholder: var(--color-violet-430);
   --color-border-default: var(--color-violet-710);
   --color-border-accent: var(--color-violet-810);
+  --color-grid-action-background: var(--color-neutral-610);
+  --color-grid-action-background-hover: var(--color-neutral-580);
+  --color-grid-action-foreground: var(--color-neutral-000);
+  --color-grid-action-tooltip-background: var(--color-neutral-140);
+  --color-grid-action-tooltip-foreground: var(--color-neutral-810);
   --color-brand-foreground: var(--color-violet-290);
   --color-brand-solid: var(--color-violet-670);
   --color-brand-subtle: var(--color-violet-950);
+  --color-filter-summary-background: #302c49;
+  --color-filter-summary-primary: #f1f2f8;
   --color-success-foreground: var(--color-green-000);
   --color-success-subtle: var(--color-green-1000);
   --color-warning-foreground: var(--color-amber-000);
@@ -2041,28 +2079,6 @@ $spacing-sizes: (
     background: #fcfcff;
   }
 
-  .tenant-action-button {
-    min-height: 30px;
-    padding: 0 9px;
-    border: 1px solid #dcd8fa;
-    border-radius: 5px;
-    background: #faf9ff;
-    color: #5948d2;
-    cursor: pointer;
-    font-size: 0.625rem;
-    font-weight: 600;
-  }
-
-  .tenant-action-button:hover {
-    border-color: #b7b0ef;
-    background: #efedff;
-  }
-
-  .tenant-action-button:focus-visible {
-    outline: 3px solid #a99eff;
-    outline-offset: 2px;
-  }
-
   .tenant-action-unavailable {
     color: #a0a5b5;
   }
@@ -2448,15 +2464,6 @@ $spacing-sizes: (
       background: #2b3044;
     }
 
-    .tenant-action-button {
-      border-color: #514a78;
-      background: #332f49;
-      color: #c2b5ff;
-    }
-
-    .tenant-action-button:hover {
-      background: #40395c;
-    }
 
     .empty-tenants p,
     .platform-footer,

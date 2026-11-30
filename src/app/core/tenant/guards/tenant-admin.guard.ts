@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../../auth/services/auth.service';
 import { TenantContextService } from '../services/tenant-context.service';
-import { canManageMembers } from '../tenant-access';
+import { canManageMembers, canReadExpenses, canReadPayables } from '../tenant-access';
 
 export const tenantAdminGuard: CanActivateFn = (route, state) => {
   const authService = inject(AuthService);
@@ -34,7 +34,11 @@ export const tenantAdminGuard: CanActivateFn = (route, state) => {
 
       const allowed = membership && (route.data['memberAccess']
         ? canManageMembers(membership.roles)
-        : membership.roles.includes('TENANT_ADMIN'));
+        : route.data['expenseAccess']
+          ? canReadExpenses(membership.roles)
+          : route.data['payableAccess']
+            ? canReadPayables(membership.roles)
+          : membership.roles.includes('TENANT_ADMIN'));
       if (!membership || !allowed) {
         context.current.set(null);
         context.displayName.set('');

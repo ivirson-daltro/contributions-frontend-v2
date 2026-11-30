@@ -1,0 +1,49 @@
+<div class="date-range-field">
+  <span [id]="idPrefix() + '-label'">Período</span>
+  <details #details class="date-range" (toggle)="syncCalendarMonth(details)" (keydown.escape)="close(details)">
+    <summary [attr.aria-labelledby]="idPrefix() + '-label ' + idPrefix() + '-value'">
+      <span [id]="idPrefix() + '-value'">{{ dateRangeLabel() }}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/chevron-down.svg#chevron-down" /></svg>
+    </summary>
+    <div #popover class="date-range-popover">
+      <div class="range-calendars">
+        @for (offset of months; track offset) {
+          <section class="range-calendar" [attr.aria-label]="calendarMonthLabel(offset)">
+            <header>
+              @if (offset === 0) {
+                <button type="button" class="calendar-navigation" aria-label="Mês anterior" (click)="changeCalendarMonth(-1)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/chevron-left.svg#chevron-left" /></svg>
+                </button>
+              } @else { <span aria-hidden="true"></span> }
+              <strong>{{ calendarMonthLabel(offset) }}</strong>
+              @if (offset === 1) {
+                <button type="button" class="calendar-navigation" aria-label="Próximo mês" (click)="changeCalendarMonth(1)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/chevron-right.svg#chevron-right" /></svg>
+                </button>
+              } @else { <span aria-hidden="true"></span> }
+            </header>
+            <div class="calendar-grid calendar-weekdays" aria-hidden="true">
+              <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+            </div>
+            <div class="calendar-grid">
+              @for (day of calendarDays(offset); track $index) {
+                @if (day; as calendarDay) {
+                  <button type="button" class="calendar-day" [class.in-range]="isDateInRange(calendarDay.date)"
+                    [class.selected]="isSelectedDate(calendarDay.date)" [attr.aria-label]="formatDate(calendarDay.date)"
+                    [attr.aria-pressed]="isSelectedDate(calendarDay.date)" (click)="selectCalendarDate(calendarDay.date)">
+                    {{ calendarDay.day }}
+                  </button>
+                } @else { <span class="calendar-day empty" aria-hidden="true"></span> }
+              }
+            </div>
+          </section>
+        }
+      </div>
+      <div class="date-range-inputs">
+        <label><span>Data inicial</span><input type="date" [formControl]="from()" /></label>
+        <label><span>Data final</span><input type="date" [formControl]="to()" /></label>
+      </div>
+      <footer><button type="button" class="finish-button" (click)="close(details)">Concluir</button></footer>
+    </div>
+  </details>
+</div>

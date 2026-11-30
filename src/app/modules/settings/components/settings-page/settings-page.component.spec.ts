@@ -22,7 +22,7 @@ describe('SettingsPageComponent', () => {
   let element: HTMLElement;
 
   function click(text: string): void {
-    const button = [...element.querySelectorAll('button')].find((item) => item.textContent?.trim() === text);
+    const button = [...element.querySelectorAll('button')].find((item) => item.textContent?.trim() === text || item.getAttribute('aria-label')?.startsWith(text + ' '));
     expect(button).toBeDefined();
     button!.click();
     fixture.detectChanges();

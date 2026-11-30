@@ -78,123 +78,12 @@
           }
         </select>
       </label>
-      <div class="date-range-field">
-        <span id="contributions-period-label">Período</span>
-        <details
-          #dateRange
-          class="date-range"
-          (toggle)="syncCalendarMonth(dateRange)"
-          (keydown.escape)="closeDateRange(dateRange)"
-        >
-          <summary aria-labelledby="contributions-period-label contributions-period-value">
-            <span id="contributions-period-value">{{ dateRangeLabel() }}</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <use href="icons/chevron-down.svg#chevron-down" />
-            </svg>
-          </summary>
-          <div class="date-range-popover">
-            <div class="range-calendars">
-              <section class="range-calendar" [attr.aria-label]="calendarMonthLabel(0)">
-                <header>
-                  <button
-                    type="button"
-                    class="calendar-navigation"
-                    aria-label="Mês anterior"
-                    (click)="changeCalendarMonth(-1)"
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <use href="icons/chevron-left.svg#chevron-left" />
-                    </svg>
-                  </button>
-                  <strong>{{ calendarMonthLabel(0) }}</strong>
-                  <span aria-hidden="true"></span>
-                </header>
-                <div class="calendar-grid calendar-weekdays" aria-hidden="true">
-                  <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span
-                  ><span>S</span><span>S</span>
-                </div>
-                <div class="calendar-grid">
-                  @for (day of calendarDays(0); track $index) {
-                    @if (day; as calendarDay) {
-                      <button
-                        type="button"
-                        class="calendar-day"
-                        [class.in-range]="isDateInRange(calendarDay.date)"
-                        [class.selected]="isSelectedDate(calendarDay.date)"
-                        [attr.aria-label]="formatDate(calendarDay.date)"
-                        [attr.aria-pressed]="isSelectedDate(calendarDay.date)"
-                        (click)="selectCalendarDate(calendarDay.date)"
-                      >
-                        {{ calendarDay.day }}
-                      </button>
-                    } @else {
-                      <span class="calendar-day empty" aria-hidden="true"></span>
-                    }
-                  }
-                </div>
-              </section>
-              <section class="range-calendar" [attr.aria-label]="calendarMonthLabel(1)">
-                <header>
-                  <span aria-hidden="true"></span>
-                  <strong>{{ calendarMonthLabel(1) }}</strong>
-                  <button
-                    type="button"
-                    class="calendar-navigation"
-                    aria-label="Próximo mês"
-                    (click)="changeCalendarMonth(1)"
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <use href="icons/chevron-right.svg#chevron-right" />
-                    </svg>
-                  </button>
-                </header>
-                <div class="calendar-grid calendar-weekdays" aria-hidden="true">
-                  <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span
-                  ><span>S</span><span>S</span>
-                </div>
-                <div class="calendar-grid">
-                  @for (day of calendarDays(1); track $index) {
-                    @if (day; as calendarDay) {
-                      <button
-                        type="button"
-                        class="calendar-day"
-                        [class.in-range]="isDateInRange(calendarDay.date)"
-                        [class.selected]="isSelectedDate(calendarDay.date)"
-                        [attr.aria-label]="formatDate(calendarDay.date)"
-                        [attr.aria-pressed]="isSelectedDate(calendarDay.date)"
-                        (click)="selectCalendarDate(calendarDay.date)"
-                      >
-                        {{ calendarDay.day }}
-                      </button>
-                    } @else {
-                      <span class="calendar-day empty" aria-hidden="true"></span>
-                    }
-                  }
-                </div>
-              </section>
-            </div>
-            <div class="date-range-inputs">
-              <label>
-                <span>Data inicial</span>
-                <input type="date" formControlName="from" (input)="reportError.set('')" />
-              </label>
-              <label>
-                <span>Data final</span>
-                <input type="date" formControlName="to" (input)="reportError.set('')" />
-              </label>
-            </div>
-            <footer>
-              <button
-                type="button"
-                class="contributions-button secondary"
-                (click)="closeDateRange(dateRange)"
-              >
-                Concluir
-              </button>
-            </footer>
-          </div>
-        </details>
-      </div>
+      <app-date-range
+        #dateRange
+        [from]="filters.controls.from"
+        [to]="filters.controls.to"
+        idPrefix="contributions-period"
+      />
       <button type="submit" class="contributions-button primary">Filtrar</button>
       <button type="button" class="contributions-button text" (click)="clearFilters(dateRange)">
         Limpar filtros
@@ -239,43 +128,33 @@
                   <td class="contribution-amount">{{ formatCurrency(item.amount) }}</td>
                   <td class="table-actions contribution-row-actions">
                     @if (item.status === 'ACTIVE') {
-                      <button
-                        type="button"
-                        (click)="openDialog(item)"
-                        [disabled]="
-                          catalogLoading() ||
-                          !!catalogError() ||
-                          !types().length ||
-                          !methods().length
-                        "
-                        [attr.aria-label]="
-                          'Editar contribuição de ' +
-                          (item.member?.name ?? 'membro não informado') +
-                          ', ' +
-                          formatDate(item.occurredOn)
-                        "
-                        title="Editar contribuição"
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <use href="icons/edit.svg#edit" />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        class="delete"
-                        (click)="openDelete(item)"
-                        [attr.aria-label]="
-                          'Excluir contribuição de ' +
-                          (item.member?.name ?? 'membro não informado') +
-                          ', ' +
-                          formatDate(item.occurredOn)
-                        "
-                        title="Excluir contribuição"
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <use href="icons/delete.svg#delete" />
-                        </svg>
-                      </button>
+                      <div class="grid-actions">
+                        <app-grid-action
+                          icon="edit"
+                          label="Editar contribuição"
+                          [ariaLabel]="
+                            'Editar contribuição de ' +
+                            (item.member?.name ?? 'membro não informado') +
+                            ', ' +
+                            formatDate(item.occurredOn)
+                          "
+                          [disabled]="
+                            catalogLoading() || !!catalogError() || !types().length || !methods().length
+                          "
+                          (action)="openDialog(item)"
+                        />
+                        <app-grid-action
+                          icon="delete"
+                          label="Excluir contribuição"
+                          [ariaLabel]="
+                            'Excluir contribuição de ' +
+                            (item.member?.name ?? 'membro não informado') +
+                            ', ' +
+                            formatDate(item.occurredOn)
+                          "
+                          (action)="openDelete(item)"
+                        />
+                      </div>
                     }
                   </td>
                 </tr>

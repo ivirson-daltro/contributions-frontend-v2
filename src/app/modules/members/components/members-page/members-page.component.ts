@@ -15,13 +15,14 @@ import { MemberSelectComponent } from '../../../../shared/components/member-sele
 import { MemberLookup } from '../../../../shared/dtos/member-lookup.dto';
 import { formatPhoneMask } from '../../../../shared/utils/phone-mask';
 import { DataPaginationComponent } from '../../../../shared/components/data-pagination/data-pagination.component';
+import { GridActionComponent } from '../../../../shared/components/grid-action/grid-action.component';
 
 type MembersView = 'list' | 'detail' | 'create' | 'edit';
 type MembersTab = 'members' | 'contributors';
 
 @Component({
   selector: 'app-members-page',
-  imports: [DatePipe, ReactiveFormsModule, MemberFormComponent, MemberSelectComponent, DataPaginationComponent],
+  imports: [DatePipe, ReactiveFormsModule, MemberFormComponent, MemberSelectComponent, DataPaginationComponent, GridActionComponent],
   templateUrl: './members-page.component.html',
   styleUrl: './members-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

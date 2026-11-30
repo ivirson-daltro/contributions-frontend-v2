@@ -8,11 +8,12 @@ import { PlatformTenant } from '../../dtos/platform-tenant.dto';
 import { PlatformService } from '../../services/platform.service';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { cnpjDigits, formatCnpj } from '../../../../shared/utils/cnpj-mask';
+import { GridActionComponent } from '../../../../shared/components/grid-action/grid-action.component';
 
 type PlatformView = 'loading' | 'ready' | 'enroll' | 'verify' | 'denied';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, GridActionComponent],
   selector: 'app-platform',
   templateUrl: './platform.component.html',
 })

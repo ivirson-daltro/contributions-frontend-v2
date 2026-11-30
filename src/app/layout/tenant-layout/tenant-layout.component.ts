@@ -12,7 +12,7 @@ import { AuthService } from '../../core/auth/services/auth.service';
 import { TenantContextService } from '../../core/tenant/services/tenant-context.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { ToastService } from '../../core/ui/toast.service';
-import { canManageMembers } from '../../core/tenant/tenant-access';
+import { canManageMembers, canReadExpenses, canReadPayables } from '../../core/tenant/tenant-access';
 import { SettingsService } from '../../modules/settings/services/settings.service';
 
 type TenantView = 'loading' | 'ready' | 'error' | 'denied';
@@ -35,6 +35,8 @@ export class TenantLayoutComponent implements OnInit {
   protected readonly view = signal<TenantView>('loading');
   protected readonly feedback = signal('');
   protected readonly tenant = this.context.current;
+  protected readonly canReadExpenses = canReadExpenses;
+  protected readonly canReadPayables = canReadPayables;
   protected readonly displayName = this.context.displayName;
   protected readonly isDarkTheme = this.theme.isDarkTheme;
   protected readonly logoUrl = signal<string | null>(null);
@@ -84,7 +86,11 @@ export class TenantLayoutComponent implements OnInit {
       );
       const allowed = membership && (this.route.snapshot.data['memberAccess']
         ? canManageMembers(membership.roles)
-        : membership.roles.includes('TENANT_ADMIN'));
+        : this.route.snapshot.data['expenseAccess']
+          ? canReadExpenses(membership.roles)
+          : this.route.snapshot.data['payableAccess']
+            ? canReadPayables(membership.roles)
+          : membership.roles.includes('TENANT_ADMIN'));
       if (!membership || !allowed) {
         this.context.current.set(null);
         this.context.displayName.set('');

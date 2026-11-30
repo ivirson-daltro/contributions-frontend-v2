@@ -85,8 +85,6 @@ app-contributions {
 
 .report-button svg,
 .new-contribution-button svg,
-.date-range summary svg,
-.calendar-navigation svg,
 .contributions-pagination svg,
 .dialog-close svg {
   width: 16px;
@@ -122,7 +120,7 @@ app-contributions {
   gap: 30px;
   padding: 16px 20px;
   border-radius: 8px;
-  background: #f0edff;
+  background: var(--color-filter-summary-background);
 }
 
 .contributions-totals > div {
@@ -132,22 +130,23 @@ app-contributions {
 
 .contributions-totals > div + div {
   padding-left: 24px;
-  border-left: 1px solid #dcd7fa;
+  border-left: 1px solid var(--color-filter-summary-divider);
 }
 
 .contributions-totals strong {
+  color: var(--color-filter-summary-primary);
   font-size: 1.125rem;
 }
 
 .contributions-totals span,
 .contributions-totals p {
   margin: 0;
-  color: #797e91;
+  color: var(--color-filter-summary-secondary);
   font-size: 0.5625rem;
 }
 
 .contributions-totals > div:first-child span {
-  color: #7669cb;
+  color: var(--color-filter-summary-label);
   font-weight: 700;
 }
 
@@ -190,7 +189,6 @@ app-contributions {
 
 .contributions-filters input:not([type='checkbox']),
 .contributions-filters select,
-.date-range summary,
 .contribution-form-grid input,
 .contribution-form-grid select {
   box-sizing: border-box;
@@ -204,183 +202,6 @@ app-contributions {
   color: #30354a;
   font: inherit;
   font-size: 0.6875rem;
-}
-
-.date-range-field {
-  display: grid;
-  min-width: 0;
-  flex: 1 1 190px;
-  gap: 6px;
-  color: #42485f;
-  font-size: 0.625rem;
-  font-weight: 600;
-}
-
-.date-range {
-  position: relative;
-}
-
-.date-range summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  cursor: pointer;
-  list-style: none;
-}
-
-.date-range summary::-webkit-details-marker {
-  display: none;
-}
-
-.date-range summary span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.date-range-popover {
-  position: absolute;
-  z-index: 5;
-  top: calc(100% + 6px);
-  right: 0;
-  display: grid;
-  box-sizing: border-box;
-  width: min(560px, calc(100vw - 32px));
-  gap: 14px;
-  padding: 14px;
-  border: 1px solid #e1e4ed;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 8px 24px #17192b26;
-}
-
-.range-calendars {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.range-calendar {
-  min-width: 0;
-}
-
-.range-calendar > header {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 28px;
-  align-items: center;
-  min-height: 30px;
-  text-align: center;
-}
-
-.range-calendar > header strong {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: capitalize;
-}
-
-.calendar-navigation {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: #777d90;
-  cursor: pointer;
-  font-size: 1.1875rem;
-}
-
-.calendar-navigation:hover {
-  background: #f0edff;
-  color: #6251df;
-}
-
-.calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
-  margin-top: 5px;
-}
-
-.calendar-weekdays {
-  color: #858b9d;
-  font-size: 0.5625rem;
-  text-align: center;
-}
-
-.calendar-weekdays span {
-  display: grid;
-  min-height: 22px;
-  place-items: center;
-}
-
-.calendar-day {
-  display: grid;
-  min-width: 0;
-  min-height: 30px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: #42485f;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.625rem;
-}
-
-.calendar-day:not(.empty):hover {
-  background: #f0edff;
-}
-
-.calendar-day.in-range {
-  border-radius: 0;
-  background: #eeebff;
-  color: #4a3cac;
-}
-
-.calendar-day.selected,
-.calendar-day.selected:hover {
-  border-radius: 4px;
-  background: #6251df;
-  color: #fff;
-}
-
-.date-range-inputs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.date-range-inputs label {
-  display: grid;
-  min-width: 0;
-  gap: 5px;
-  color: #42485f;
-  font-size: 0.5625rem;
-  font-weight: 600;
-}
-
-.date-range-inputs input {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  height: 32px;
-  padding: 0 7px;
-  border: 1px solid #e1e4ed;
-  border-radius: 5px;
-  background: #fff;
-  color: #30354a;
-  font: inherit;
-  font-size: 0.625rem;
-}
-
-.date-range-popover > footer {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 10px;
-  border-top: 1px solid #edf0f5;
 }
 
 .contributions-list h2 {
@@ -425,47 +246,6 @@ app-contributions {
   max-width: 20rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.contribution-row-actions button {
-  display: inline-grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: #2563eb;
-  color: #fff;
-  cursor: pointer;
-  vertical-align: middle;
-}
-
-.contribution-row-actions button + button {
-  margin-left: 6px;
-}
-
-.contribution-row-actions button.delete {
-  background: #b83e49;
-}
-
-.contribution-row-actions svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.8;
-}
-
-.contribution-row-actions button:not(:disabled):hover {
-  filter: brightness(0.9);
-}
-
-.contribution-row-actions button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
 }
 
 .contributions-list .voided {
@@ -682,7 +462,6 @@ app-contributions {
 .contribution-dialog button:focus-visible,
 .contributions-content input:focus-visible,
 .contributions-content select:focus-visible,
-.date-range summary:focus-visible,
 .contribution-dialog input:focus-visible,
 .contribution-dialog select:focus-visible {
   outline: 3px solid #a99eff;
@@ -693,18 +472,11 @@ app-contributions {
   color: #f1f2f8;
 }
 
-.dark-theme .contributions-totals {
-  background: #302c49;
-}
-
 .dark-theme .contributions-list,
 .dark-theme .contribution-dialog,
 .dark-theme .contributions-button.secondary,
 .dark-theme .contributions-filters input:not([type='checkbox']),
 .dark-theme .contributions-filters select,
-.dark-theme .date-range summary,
-.dark-theme .date-range-popover,
-.dark-theme .date-range-inputs input,
 .dark-theme .contribution-form-grid input,
 .dark-theme .contribution-form-grid select {
   border-color: #3a4055;
@@ -713,34 +485,8 @@ app-contributions {
 }
 
 .dark-theme .contributions-filters label,
-.dark-theme .date-range-field,
-.dark-theme .date-range-inputs label,
 .dark-theme .contribution-form-grid label {
   color: #c1c5d4;
-}
-
-.dark-theme .calendar-day {
-  color: #c1c5d4;
-}
-
-.dark-theme .calendar-day.in-range {
-  background: #393255;
-  color: #ded8ff;
-}
-
-.dark-theme .calendar-day.selected,
-.dark-theme .calendar-day.selected:hover {
-  background: #6251df;
-  color: #fff;
-}
-
-.dark-theme .calendar-navigation:hover,
-.dark-theme .calendar-day:not(.empty):hover {
-  background: #30364b;
-}
-
-.dark-theme .calendar-navigation:hover {
-  color: #b7adff;
 }
 
 .dark-theme .contributions-button.text {
@@ -753,7 +499,6 @@ app-contributions {
 
 .dark-theme .contributions-list th,
 .dark-theme .contributions-list td,
-.dark-theme .date-range-popover > footer,
 .dark-theme .contribution-dialog footer,
 .dark-theme .member-results {
   border-color: #3a4055;

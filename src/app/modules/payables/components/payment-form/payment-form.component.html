@@ -1,0 +1,31 @@
+<dialog #dialog aria-labelledby="payment-form-title" (cancel)="preventClose($event)">
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <header>
+      <div><h2 id="payment-form-title">Registrar pagamento</h2><p>{{ occurrence()?.description || 'Conta a pagar' }}</p></div>
+      <button type="button" class="close" aria-label="Fechar" (click)="close()" [disabled]="saving() || attachments.busy()">×</button>
+    </header>
+    <p class="notice">O pagamento quita toda a ocorrência, mesmo quando o valor é diferente do previsto.</p>
+    @if (uncertain()) {
+      <p class="notice" role="alert">Não foi possível confirmar o resultado. Tente novamente com os mesmos dados ou confira a listagem antes de refazer a operação.</p>
+    }
+    @if (stale()) { <p class="notice" role="alert">Feche a janela e atualize a ocorrência antes de tentar novamente.</p> }
+    <fieldset [disabled]="saving() || attachments.busy() || uncertain() || stale()">
+      <label>Data do pagamento *<input type="date" formControlName="paidAt" /></label>
+      <label>Valor pago (R$) *<app-currency-input formControlName="amount" [required]="true" /></label>
+      <label class="wide">Categoria *
+        <select formControlName="categoryId">
+          <option value="">Selecione</option>
+          @for (category of categories(); track category.id) {
+            @if (category.active) { <option [value]="category.id">{{ category.description }}</option> }
+          }
+        </select>
+      </label>
+      <label class="wide">Observações<textarea formControlName="notes" maxlength="2000" rows="3"></textarea></label>
+      <app-payable-attachments #attachments class="wide" [token]="token()" [tenantId]="tenantId()" [config]="config()"
+        purpose="PAYMENT" [disabled]="uncertain() || stale() || saving()" />
+      @if (config().requirePaymentReceipt) { <p class="wide notice">O comprovante é obrigatório para registrar o pagamento.</p> }
+    </fieldset>
+    <footer><button type="button" (click)="close()" [disabled]="saving() || attachments.busy()">Voltar</button>
+      <button type="submit" class="primary" [disabled]="saving() || attachments.busy() || stale()">{{ saving() ? 'Salvando...' : 'Registrar pagamento' }}</button></footer>
+  </form>
+</dialog>

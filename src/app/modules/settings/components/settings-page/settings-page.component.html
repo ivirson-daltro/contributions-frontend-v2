@@ -394,7 +394,7 @@
                 <th>Descrição</th>
                 <th>Status</th>
                 <th>Usos</th>
-                <th>Ações</th>
+                <th class="table-actions">Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -404,18 +404,23 @@
                     <td>{{ item.description }}</td>
                     <td>{{ item.active ? 'Ativo' : 'Inativo' }}</td>
                     <td>{{ item.usageCount }}</td>
-                    <td>
-                      <button type="button" (click)="editCatalog(item)" [disabled]="saving()">
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        (click)="deleteCatalog(item)"
-                        [disabled]="saving() || item.usageCount > 0"
-                        title="Itens em uso devem ser inativados"
-                      >
-                        Excluir
-                      </button>
+                    <td class="table-actions">
+                      <div class="grid-actions">
+                        <app-grid-action
+                          icon="edit"
+                          label="Editar"
+                          [ariaLabel]="'Editar ' + item.description"
+                          [disabled]="saving()"
+                          (action)="editCatalog(item)"
+                        />
+                        <app-grid-action
+                          icon="delete"
+                          [label]="item.usageCount > 0 ? 'Itens em uso devem ser inativados' : 'Excluir'"
+                          [ariaLabel]="'Excluir ' + item.description"
+                          [disabled]="saving() || item.usageCount > 0"
+                          (action)="deleteCatalog(item)"
+                        />
+                      </div>
                     </td>
                   </tr>
                 }

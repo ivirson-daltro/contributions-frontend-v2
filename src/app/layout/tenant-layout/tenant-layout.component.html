@@ -43,18 +43,24 @@
         </svg>
         Contribuições
       </a>
-      <button class="navigation-item" type="button" disabled>
+      }
+      @if (canReadExpenses(tenant()?.membership?.roles ?? [])) {
+      <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLink]="['/tenant', tenantSlug, 'expenses']">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/arrow-down.svg#arrow-down" />
         </svg>
         Despesas
-      </button>
-      <button class="navigation-item" type="button" disabled>
+      </a>
+      }
+      @if (canReadPayables(tenant()?.membership?.roles ?? [])) {
+      <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLink]="['/tenant', tenantSlug, 'payables']">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/wallet.svg#wallet" />
         </svg>
         Contas a pagar
-      </button>
+      </a>
+      }
+      @if (tenant()?.membership?.roles?.includes('TENANT_ADMIN')) {
       <button class="navigation-item" type="button" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/calendar-details.svg#calendar-details" />
@@ -143,7 +149,7 @@
     @if (view() === 'denied') {
       <section class="dashboard-state" role="alert">
         <h1>Acesso não disponível</h1>
-        <p>Esta área é exclusiva para {{ route.snapshot.data['memberAccess'] ? 'perfis autorizados' : 'administradores ativos' }} da igreja.</p>
+        <p>Esta área é exclusiva para {{ route.snapshot.data['memberAccess'] || route.snapshot.data['expenseAccess'] || route.snapshot.data['payableAccess'] ? 'perfis autorizados' : 'administradores ativos' }} da igreja.</p>
         <a routerLink="/select-church">Voltar para seleção de igreja</a>
       </section>
     } @else if (view() === 'error') {

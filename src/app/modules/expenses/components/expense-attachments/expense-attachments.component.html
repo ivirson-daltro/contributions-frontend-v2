@@ -1,0 +1,34 @@
+<dialog #dialog class="attachments-dialog" aria-labelledby="attachments-title" (close)="onClosed()">
+  <h2 id="attachments-title">{{ title() }}</h2>
+  @if (current(); as file) {
+    <div class="attachment">
+      <span>{{ file.name }}</span>
+      <button type="button" (click)="download()" [disabled]="downloading()">Baixar</button>
+    </div>
+    <div class="preview" aria-live="polite">
+      @if (preview(); as state) {
+        @switch (state.kind) {
+          @case ('loading') { <p role="status">Carregando prévia...</p> }
+          @case ('error') {
+            <div role="alert">
+              <p>Não foi possível exibir a prévia. Você pode tentar novamente ou baixar o comprovante.</p>
+              <button type="button" (click)="loadPreview()">Tentar novamente</button>
+            </div>
+          }
+          @case ('image') { <img [src]="state.url" [alt]="'Prévia de ' + file.name" (error)="onImageError()" /> }
+          @case ('pdf') { <app-expense-pdf-preview [file]="state.file" [fileName]="file.name" /> }
+        }
+      }
+    </div>
+    @if (attachments().length > 1) {
+      <nav class="navigation" aria-label="Navegação dos comprovantes">
+        <button type="button" (click)="navigate(-1)" [disabled]="index() === 0" aria-label="Comprovante anterior">Anterior</button>
+        <span aria-live="polite">{{ index() + 1 }} de {{ attachments().length }}</span>
+        <button type="button" (click)="navigate(1)" [disabled]="index() === attachments().length - 1" aria-label="Próximo comprovante">Próximo</button>
+      </nav>
+    }
+  } @else {
+    <p>Nenhum comprovante encontrado.</p>
+  }
+  <footer><button type="button" (click)="close()">Fechar</button></footer>
+</dialog>

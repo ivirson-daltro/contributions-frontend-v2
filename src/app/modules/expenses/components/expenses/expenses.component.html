@@ -1,0 +1,127 @@
+<div class="expenses-content">
+  <header class="heading">
+    <div><h1>Despesas</h1><p>Acompanhe e registre as saídas da sua igreja.</p></div>
+  </header>
+
+  @if (canWrite()) {
+    <div class="actions-bar">
+      <label>Mês do relatório <input type="month" [formControl]="reportMonth" /></label>
+      <button type="button" (click)="report()" [disabled]="reportLoading()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/pdf.svg#pdf" /></svg>
+        {{ reportLoading() ? 'Gerando...' : 'Relatório mensal' }}
+      </button>
+      <button type="button" class="primary" (click)="openNew()" [disabled]="catalogLoading() || catalogError()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/plus.svg#plus" /></svg> Nova despesa
+      </button>
+    </div>
+  }
+  @if (catalogError()) {
+    <div class="feedback" role="alert">Não foi possível carregar as categorias.
+      <button type="button" (click)="loadCategories()">Tentar novamente</button>
+    </div>
+  }
+  <section class="totals" aria-label="Total das despesas filtradas">
+    <div><span>TOTAL DO FILTRO</span><strong>{{ list() ? formatMoney(list()!.meta.totals.amount) : '—' }}</strong></div>
+    <div><strong>{{ list()?.meta?.totals?.count ?? '—' }}</strong><span>despesas ativas</span></div>
+    <p>Os totais consideram todas as despesas ativas do filtro, não apenas esta página.</p>
+  </section>
+
+  <section class="list-panel" aria-labelledby="expenses-list-title">
+    <h2 id="expenses-list-title">Despesas</h2>
+    <form class="filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
+      <label>Buscar descrição<input formControlName="q" maxlength="120" placeholder="Buscar despesa" /></label>
+      <label>Categoria
+        <select formControlName="categoryId">
+          <option value="">Todas as categorias</option>
+          @for (category of categories(); track category.id) { <option [value]="category.id">{{ category.description }}</option> }
+        </select>
+      </label>
+      <label>Origem
+        <select formControlName="origin">
+          <option value="">Todas as origens</option><option value="MANUAL">Manual</option><option value="PAYABLE">Contas a pagar</option>
+        </select>
+      </label>
+      <label>Status
+        <select formControlName="status">
+          <option value="ACTIVE">Ativas</option><option value="VOIDED">Canceladas</option><option value="ALL">Todas</option>
+        </select>
+      </label>
+      <app-date-range [from]="filters.controls.from" [to]="filters.controls.to" idPrefix="expenses-period" />
+      <button type="submit" class="primary">Filtrar</button>
+      <button type="button" class="text-button" (click)="clearFilters()">Limpar filtros</button>
+    </form>
+
+    @if (loading()) { <p role="status">Carregando despesas...</p> }
+    @if (listError()) {
+      <div role="alert">Não foi possível carregar as despesas. <button type="button" (click)="loadList(applied.page)">Tentar novamente</button></div>
+    }
+    @if (list(); as result) {
+      @if (result.data.length) {
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th [attr.aria-sort]="applied.sort === 'date' ? (applied.order === 'asc' ? 'ascending' : 'descending') : 'none'"><button type="button" (click)="sortBy('date')">Data ↕</button></th>
+              <th [attr.aria-sort]="applied.sort === 'description' ? (applied.order === 'asc' ? 'ascending' : 'descending') : 'none'"><button type="button" (click)="sortBy('description')">Descrição ↕</button></th>
+              <th [attr.aria-sort]="applied.sort === 'category' ? (applied.order === 'asc' ? 'ascending' : 'descending') : 'none'"><button type="button" (click)="sortBy('category')">Categoria ↕</button></th>
+              <th>Origem</th>
+              <th>Observação</th>
+              <th [attr.aria-sort]="applied.sort === 'amount' ? (applied.order === 'asc' ? 'ascending' : 'descending') : 'none'"><button type="button" (click)="sortBy('amount')">Valor ↕</button></th>
+              <th>Comprovantes</th>
+              <th class="table-actions">Ações</th>
+            </tr></thead>
+            <tbody>
+              @for (item of result.data; track item.id) {
+                <tr>
+                  <td>{{ formatDate(item.occurredOn) }}</td>
+                  <td>{{ item.description || 'Sem descrição' }} @if (item.status === 'VOIDED') { <span class="voided">Cancelada</span> }</td>
+                  <td>{{ item.category?.description ?? 'Não informada' }}</td>
+                  <td><span class="badge" [attr.title]="item.origin === 'PAYABLE' ? 'Despesa vinculada a pagamento; a correção depende do estorno da baixa.' : null">{{ item.origin === 'PAYABLE' ? 'Contas a pagar' : 'Manual' }}</span></td>
+                  <td class="expense-notes">
+                    {{ item.notes || '—' }}
+                    @if (item.status === 'VOIDED' && item.voidReason) { <div>Motivo do cancelamento: {{ item.voidReason }}</div> }
+                  </td>
+                  <td><strong>{{ formatMoney(item.amount) }}</strong></td>
+                  <td>
+                    @if (item.attachmentsCount) {
+                      <button type="button" class="attachment-link" (click)="openAttachments(item)" [disabled]="opening()" [attr.aria-label]="'Ver comprovantes de ' + (item.description || 'despesa')">{{ item.attachmentsCount }} {{ item.attachmentsCount === 1 ? 'comprovante' : 'comprovantes' }}</button>
+                    } @else { — }
+                  </td>
+                  <td class="table-actions">
+                    @if (canWrite()) {
+                      <div class="grid-actions">
+                        <app-grid-action icon="edit" label="Editar despesa" [ariaLabel]="'Editar ' + (item.description || 'despesa')" (action)="openEdit(item)"
+                          [disabled]="opening() || item.origin === 'PAYABLE' || item.status !== 'ACTIVE' || catalogLoading() || !!catalogError()" />
+                        <app-grid-action icon="ban" [label]="item.isMonthClosed ? 'Mês fechado: cancelamento indisponível' : 'Cancelar despesa'"
+                          [ariaLabel]="'Cancelar ' + (item.description || 'despesa')" (action)="openVoid(item)"
+                          [disabled]="item.origin === 'PAYABLE' || item.status !== 'ACTIVE' || item.isMonthClosed !== false" />
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (!loading()) {
+        <p>Nenhuma despesa encontrada para os filtros selecionados.</p>
+      }
+      <app-data-pagination [rangeText]="rangeText()" [page]="result.meta.page" [pageCount]="pageCount()"
+        [pageSize]="result.meta.pageSize" [pageSizeOptions]="pageSizes" [loading]="loading()"
+        (pageChange)="loadList($event)" (pageSizeChange)="changePageSize($event)" />
+    }
+  </section>
+
+  <app-expense-attachments [accessToken]="accessToken()" [tenantId]="tenantId()" />
+
+  <app-expense-form [accessToken]="accessToken()" [tenantId]="tenantId()" [categories]="categories()" [limits]="limits()"
+    (saved)="loadList(applied.page)" (refreshRequested)="loadList(applied.page)" />
+
+  <app-custom-confirm title="Cancelar despesa" message="A despesa será cancelada, mas continuará no histórico."
+    confirmLabel="Confirmar cancelamento" [busy]="voidBusy()" [confirmDisabled]="voidStale() || voidReason.value.trim().length < 5"
+    (confirmed)="confirmVoid()" (closed)="onVoidClosed()">
+    <label class="void-label">Motivo do cancelamento *
+      <textarea [formControl]="voidReason" maxlength="2000" rows="4"></textarea>
+    </label>
+    @if (voidStale()) { <p role="alert">Feche a janela e atualize a despesa antes de tentar novamente.</p> }
+  </app-custom-confirm>
+</div>

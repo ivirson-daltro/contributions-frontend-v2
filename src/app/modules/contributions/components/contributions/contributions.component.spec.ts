@@ -6,6 +6,7 @@ import { ContributionsService } from '../../services/contributions.service';
 import { ContributionsComponent } from './contributions.component';
 import { ContributionFormComponent } from '../contribution-form/contribution-form.component';
 import { ToastService } from '../../../../core/ui/toast.service';
+import { DateRangeComponent } from '../../../../shared/components/date-range/date-range.component';
 
 function toastMessages(): string {
   return TestBed.inject(ToastService).toasts().map((toast) => toast.message).join(' ');
@@ -334,8 +335,9 @@ describe('ContributionsComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
     const component = fixture.componentInstance;
     const details = element.querySelector<HTMLDetailsElement>('.date-range')!;
-    component['calendarMonth'].set(new Date(2026, 10, 1));
+    component['filters'].patchValue({ from: '2026-11-01', to: '2026-11-01' });
     details.open = true;
+    details.dispatchEvent(new Event('toggle'));
     fixture.detectChanges();
 
     element.querySelector<HTMLButtonElement>('[aria-label="10/11/2026"]')!.click();
@@ -416,7 +418,7 @@ describe('ContributionsComponent', () => {
   it('downloads the PDF for the selected period and prevents duplicate requests', async () => {
     const fixture = await createComponent();
     const component = fixture.componentInstance;
-    const details = (fixture.nativeElement as HTMLElement).querySelector<HTMLDetailsElement>('.date-range')!;
+    const dateRange = fixture.debugElement.query(By.directive(DateRangeComponent)).componentInstance as DateRangeComponent;
     component['filters'].patchValue({ from: '2024-01-01', to: '2024-12-31', q: 'Ana' });
     let resolveReport!: (pdf: Blob) => void;
     service.report.mockReturnValue(new Promise<Blob>((resolve) => { resolveReport = resolve; }));
@@ -430,8 +432,8 @@ describe('ContributionsComponent', () => {
     });
     vi.useFakeTimers();
     try {
-      const pending = component['generateReport'](details);
-      await component['generateReport'](details);
+      const pending = component['generateReport'](dateRange);
+      await component['generateReport'](dateRange);
       expect(service.report).toHaveBeenCalledTimes(1);
       expect(service.report).toHaveBeenCalledWith('token', 'tenant', {
         from: '2024-01-01', to: '2024-12-31',
@@ -456,15 +458,15 @@ describe('ContributionsComponent', () => {
   it('shows report permission and invalid-response errors without downloading', async () => {
     const fixture = await createComponent();
     const component = fixture.componentInstance;
-    const details = (fixture.nativeElement as HTMLElement).querySelector<HTMLDetailsElement>('.date-range')!;
+    const dateRange = fixture.debugElement.query(By.directive(DateRangeComponent)).componentInstance as DateRangeComponent;
     component['filters'].patchValue({ from: '2026-11-01', to: '2026-11-30' });
     service.report.mockRejectedValueOnce(new HttpErrorResponse({ status: 403 }));
-    await component['generateReport'](details);
+    await component['generateReport'](dateRange);
     expect(toastMessages()).toContain('permissão');
     expect(component['reportLoading']()).toBe(false);
 
     service.report.mockResolvedValueOnce(new Blob(['not a PDF'], { type: 'text/plain' }));
-    await component['generateReport'](details);
+    await component['generateReport'](dateRange);
     expect(toastMessages()).toContain('Não foi possível gerar');
     expect(component['reportLoading']()).toBe(false);
   });
@@ -586,7 +588,7 @@ describe('ContributionsComponent', () => {
     const dialog = element.querySelector<HTMLDialogElement>('app-custom-confirm dialog')!;
     dialog.showModal = vi.fn();
     dialog.close = vi.fn();
-    element.querySelector<HTMLButtonElement>('.contribution-row-actions .delete')!.click();
+    element.querySelector<HTMLButtonElement>('.contribution-row-actions [aria-label^="Excluir"]')!.click();
     dialog.querySelector<HTMLButtonElement>('.cancel')!.click();
     expect(dialog.close).toHaveBeenCalled();
     expect(service.void).not.toHaveBeenCalled();
@@ -598,7 +600,7 @@ describe('ContributionsComponent', () => {
     const dialog = element.querySelector<HTMLDialogElement>('app-custom-confirm dialog')!;
     dialog.showModal = vi.fn();
     dialog.close = vi.fn();
-    element.querySelector<HTMLButtonElement>('.contribution-row-actions .delete')!.click();
+    element.querySelector<HTMLButtonElement>('.contribution-row-actions [aria-label^="Excluir"]')!.click();
     fixture.detectChanges();
     expect(dialog.showModal).toHaveBeenCalledOnce();
     expect(service.void).not.toHaveBeenCalled();
@@ -631,7 +633,7 @@ describe('ContributionsComponent', () => {
     const dialog = element.querySelector<HTMLDialogElement>('app-custom-confirm dialog')!;
     dialog.showModal = vi.fn();
     dialog.close = vi.fn(() => dialog.dispatchEvent(new Event('close')));
-    element.querySelector<HTMLButtonElement>('.contribution-row-actions .delete')!.click();
+    element.querySelector<HTMLButtonElement>('.contribution-row-actions [aria-label^="Excluir"]')!.click();
     service.void.mockRejectedValue(new HttpErrorResponse({
       status: 409, error: { code: 'VERSION_MISMATCH' },
     }));

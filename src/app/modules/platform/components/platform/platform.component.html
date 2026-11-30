@@ -349,17 +349,15 @@
                     <td>{{ formatDate(tenant.trialEndsAt) }}</td>
                     <td class="table-actions">
                       @if (!tenant.hasActiveTenantAdmin && tenant.status !== 'CANCELLED') {
-                        <button
-                          class="tenant-action-button"
-                          type="button"
-                          (click)="startAdminInvitationReissue(tenant)"
-                        >
-                          {{
+                        <app-grid-action
+                          icon="mail"
+                          [label]="
                             tenant.pendingAdminInvitationExpiresAt
-                              ? 'Gerar novo link'
+                              ? 'Gerar novo link de convite'
                               : 'Convidar TENANT_ADMIN'
-                          }}
-                        </button>
+                          "
+                          (action)="startAdminInvitationReissue(tenant)"
+                        />
                       } @else {
                         <span class="tenant-action-unavailable">—</span>
                       }

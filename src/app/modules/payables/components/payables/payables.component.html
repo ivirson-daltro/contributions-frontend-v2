@@ -1,0 +1,176 @@
+<div class="payables-content">
+  <header class="heading">
+    <div><h1>Contas a pagar</h1><p>Acompanhe contas, vencimentos e pagamentos da sua igreja.</p></div>
+    @if (canWrite()) {
+      <button type="button" class="primary" (click)="openNew()" [disabled]="!config() || !catalogLoaded() || !hasActiveCategories()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/plus.svg#plus" /></svg> Nova conta
+      </button>
+    }
+  </header>
+  @if (configError()) {
+    <div class="feedback" role="alert">Não foi possível carregar as configurações de anexos. <button type="button" (click)="loadConfig()">Tentar novamente</button></div>
+  }
+  @if (catalogError() && canWrite()) {
+    <div class="feedback" role="alert">Não foi possível carregar as categorias. <button type="button" (click)="loadCategories()">Tentar novamente</button></div>
+  }
+  @if (canWrite() && catalogLoaded() && !hasActiveCategories()) {
+    <div class="feedback" role="status">Cadastre uma categoria de despesa ativa para criar contas e registrar pagamentos.</div>
+  }
+
+  <nav class="tabs" aria-label="Contas e pagamentos">
+    <button type="button" [class.active]="tab() === 'occurrences'" [attr.aria-current]="tab() === 'occurrences' ? 'page' : null" (click)="setTab('occurrences')">Vencimentos</button>
+    <button type="button" [class.active]="tab() === 'payables'" [attr.aria-current]="tab() === 'payables' ? 'page' : null" (click)="setTab('payables')">Cadastro de contas</button>
+    <button type="button" [class.active]="tab() === 'payments'" [attr.aria-current]="tab() === 'payments' ? 'page' : null" (click)="setTab('payments')">Pagamentos</button>
+  </nav>
+  @if (tab() === 'occurrences' && occurrences(); as result) {
+    <section class="totals" aria-label="Totais das ocorrências filtradas">
+      <div><span>VALOR EM ABERTO</span><strong>{{ money(result.meta.totals.openAmount) }}</strong></div>
+      <div><span>EM ABERTO</span><strong>{{ result.meta.totals.openCount }}</strong></div>
+      <div><span>VENCIDAS</span><strong>{{ result.meta.totals.overdueCount }}</strong></div>
+      <p>Os totais consideram todas as ocorrências do filtro, não apenas esta página.</p>
+    </section>
+  }
+  @if (tab() === 'payments' && payments(); as result) {
+    <section class="totals" aria-label="Total dos pagamentos filtrados">
+      <div><span>PAGAMENTOS ATIVOS</span><strong>{{ money(result.meta.totals.activeAmount) }}</strong></div>
+      <p>O total considera todos os pagamentos ativos do filtro, não apenas esta página.</p>
+    </section>
+  }
+
+  <section class="list-panel">
+    @if (tab() === 'payables') {
+      <h2>Cadastro de contas</h2>
+      <form class="filters" [formGroup]="accountFilters" (ngSubmit)="applyFilters()">
+        <label>Buscar descrição<input formControlName="q" maxlength="120" placeholder="Buscar conta" /></label>
+        <label>Situação<select formControlName="active"><option value="true">Ativas</option><option value="false">Inativas</option><option value="all">Todas</option></select></label>
+        <button type="submit" class="primary">Filtrar</button><button type="button" class="text-button" (click)="clearFilters()">Limpar filtros</button>
+      </form>
+    } @else if (tab() === 'occurrences') {
+      <h2>Vencimentos</h2>
+      <form class="filters" [formGroup]="occurrenceFilters" (ngSubmit)="applyFilters()">
+        <app-date-range [from]="occurrenceFilters.controls.from" [to]="occurrenceFilters.controls.to" idPrefix="payable-occurrences-period" />
+        <label>Status<select formControlName="status"><option value="OPEN">Em aberto</option><option value="PAID">Pagas</option><option value="CANCELED">Canceladas</option><option value="ALL">Todas</option></select></label>
+        <button type="submit" class="primary">Filtrar</button><button type="button" class="text-button" (click)="clearFilters()">Limpar filtros</button>
+      </form>
+      @if (occurrencePayable(); as selected) { <p>Conta selecionada: {{ selected.description }}</p> }
+    } @else {
+      <h2>Pagamentos</h2>
+      <form class="filters" [formGroup]="paymentFilters" (ngSubmit)="applyFilters()">
+        <app-date-range [from]="paymentFilters.controls.from" [to]="paymentFilters.controls.to" idPrefix="payments-period" />
+        <label>Status<select formControlName="status"><option value="ALL">Todos</option><option value="ACTIVE">Ativos</option><option value="REVERSED">Estornados</option></select></label>
+        <button type="submit" class="primary">Filtrar</button><button type="button" class="text-button" (click)="clearFilters()">Limpar filtros</button>
+      </form>
+      @if (selectedOccurrence()) { <p>Exibindo pagamentos da ocorrência selecionada. Use Limpar filtros para ver todos.</p> }
+    }
+
+    @if (loading()) { <p role="status">Carregando...</p> }
+    @if (error()) { <div role="alert">Não foi possível carregar os dados. <button type="button" (click)="load(1)">Tentar novamente</button></div> }
+    @if (!error()) {
+      <div class="table-wrap">
+        @if (tab() === 'payables' && payables(); as result) {
+          <table><thead><tr><th>Conta</th><th>Categoria</th><th>Tipo</th><th>Vencimento</th><th>Valor previsto</th><th>Situação</th><th class="table-actions">Ações</th></tr></thead>
+            <tbody>@for (item of result.data; track item.id) {
+              <tr><td>{{ item.description }}</td><td>{{ item.category?.description ?? 'Não informada' }}</td>
+                <td>{{ item.type === 'MONTHLY' ? 'Mensal' : 'Avulsa' }}</td>
+                <td>{{ item.type === 'MONTHLY' ? 'Dia ' + item.dueDay : (item.dueDate ? date(item.dueDate) : '—') }}</td>
+                <td>{{ money(item.amount) }}</td><td>{{ item.active ? 'Ativa' : 'Inativa' }}
+                  @if (item.attachments.length) { <div><button type="button" class="text-button" (click)="showAttachments(item.attachments, 'Anexos')">{{ item.attachments.length }} anexo(s)</button></div> }
+                </td>
+                <td class="table-actions"><div class="grid-actions">
+                  <app-grid-action icon="calendar-details" label="Vencimentos" [ariaLabel]="'Vencimentos de ' + item.description" (action)="showOccurrences(item)" />
+                  @if (canWrite()) {
+                    <app-grid-action icon="edit" label="Editar conta" [ariaLabel]="'Editar ' + item.description" (action)="edit(item)"
+                      [disabled]="!item.active || loadingDetail() || !config() || !catalogLoaded() || !hasActiveCategories()" />
+                    <app-grid-action [icon]="item.active ? 'power' : 'refresh'" [label]="item.active ? 'Inativar conta' : 'Reativar conta'"
+                      [ariaLabel]="(item.active ? 'Inativar ' : 'Reativar ') + item.description" (action)="askState(item)" />
+                  }
+                </div></td>
+              </tr>
+            } @empty { <tr><td colspan="7">Nenhuma conta encontrada.</td></tr> }</tbody>
+          </table>
+        } @else if (tab() === 'occurrences' && occurrences(); as result) {
+          <table><thead><tr><th>Vencimento</th><th>Conta</th><th>Categoria</th><th>Valor previsto</th><th>Status</th><th class="table-actions">Ações</th></tr></thead>
+            <tbody>@for (item of result.data; track item.id) {
+              @let dueState = item.status === 'OPEN' ? dueDateState(item.dueDate) : null;
+              <tr><td>{{ date(item.dueDate) }}</td><td>{{ item.description || 'Conta' }}</td><td>{{ item.category?.description ?? 'Não informada' }}</td>
+                <td>{{ money(item.amount) }}</td><td><span class="occurrence-status" [class.overdue]="dueState === 'overdue'"
+                  [class.due-today]="dueState === 'today'" [class.upcoming]="dueState === 'upcoming'"
+                  [class.inactive-status]="item.status !== 'OPEN'">
+                  {{ item.status === 'PAID' ? 'Paga' : item.status === 'CANCELED' ? 'Cancelada'
+                    : dueState === 'overdue' ? 'Vencida' : dueState === 'today' ? 'Vence hoje' : 'Em aberto' }}
+                </span></td>
+                <td class="table-actions"><div class="grid-actions">
+                  <app-grid-action icon="history" label="Histórico" [ariaLabel]="'Histórico de ' + (item.description || 'conta')" (action)="showHistory(item)" [disabled]="loadingDetail()" />
+                  @if (item.status === 'PAID') {
+                    <app-grid-action icon="receipt" label="Pagamentos" [ariaLabel]="'Pagamentos de ' + (item.description || 'conta')" (action)="showPayments(item)" />
+                  }
+                  @if (canWrite() && item.status === 'OPEN') {
+                    <app-grid-action icon="dollar" label="Pagar" [ariaLabel]="'Pagar ' + (item.description || 'conta')" (action)="pay(item)"
+                      [disabled]="!config() || !catalogLoaded() || !hasActiveCategories()" />
+                    <app-grid-action icon="ban" label="Cancelar ocorrência" [ariaLabel]="'Cancelar ' + (item.description || 'conta')" (action)="askCancel(item)" />
+                  }
+                </div></td>
+              </tr>
+            } @empty { <tr><td colspan="6">Nenhuma ocorrência encontrada.</td></tr> }</tbody>
+          </table>
+        } @else if (tab() === 'payments' && payments(); as result) {
+          <table><thead><tr><th>Data do pagamento</th><th>Valor</th><th>Status</th><th>Observação</th><th>Comprovantes</th><th class="table-actions">Ações</th></tr></thead>
+            <tbody>@for (item of result.data; track item.id) {
+              <tr><td>{{ date(item.paidAt) }}</td><td>{{ money(item.amount) }}</td>
+                <td>{{ item.status === 'ACTIVE' ? 'Ativo' : 'Estornado' }}</td>
+                <td>{{ item.notes || '—' }} @if (item.reverseReason) { <div>Motivo do estorno: {{ item.reverseReason }}</div> }</td>
+                <td>@if (item.attachments.length) { <button type="button" class="text-button" (click)="showAttachments(item.attachments, 'Comprovantes')">{{ item.attachments.length }} comprovante(s)</button> } @else { — }</td>
+                <td class="table-actions"><div class="grid-actions">
+                  <app-grid-action icon="history" label="Histórico" [ariaLabel]="'Histórico do pagamento de ' + date(item.paidAt)" (action)="showPaymentHistory(item)" [disabled]="loadingDetail()" />
+                  @if (canWrite()) {
+                    <app-grid-action icon="undo" [label]="item.isMonthClosed ? 'Mês fechado: estorno indisponível' : 'Estornar pagamento'"
+                      ariaLabel="Estornar" (action)="askReverse(item)" [disabled]="item.status !== 'ACTIVE' || item.isMonthClosed !== false" />
+                  }
+                </div></td>
+              </tr>
+            } @empty { <tr><td colspan="6">Nenhum pagamento encontrado.</td></tr> }</tbody>
+          </table>
+        }
+      </div>
+      @if (currentPage(); as meta) {
+        <app-data-pagination [rangeText]="rangeText()" [page]="meta.page" [pageCount]="pageCount()" [pageSize]="meta.pageSize"
+          [pageSizeOptions]="[10, 20, 50, 100]" [loading]="loading()" (pageChange)="load($event)" (pageSizeChange)="changePageSize($event)" />
+      }
+    }
+  </section>
+
+  @if (config(); as settings) {
+    <app-payable-form [token]="token()" [tenantId]="tenantId()" [categories]="categories()" [config]="settings"
+      (saved)="load(1)" (refreshRequested)="load(1)" />
+    <app-payment-form [token]="token()" [tenantId]="tenantId()" [categories]="categories()" [config]="settings"
+      (saved)="load(1)" (refreshRequested)="load(1)" />
+  }
+
+  <app-custom-confirm [title]="confirmationTitle()"
+    [message]="confirmation()?.kind === 'state' ? 'A alteração afeta apenas ocorrências abertas com vencimento posterior a hoje. A reativação não recria ocorrências canceladas.' : confirmation()?.kind === 'cancel' ? 'A ocorrência será cancelada e permanecerá no histórico.' : 'O estorno preserva o histórico e poderá reabrir a ocorrência.'"
+    confirmLabel="Confirmar" [busy]="confirming()" [confirmDisabled]="confirmStale() || (confirmation()?.kind !== 'state' && reason.value.trim().length < 5)"
+    (confirmed)="confirmAction()" (closed)="onConfirmClosed()">
+    @if (confirmation()?.kind !== 'state') {
+      <label class="confirm-reason">Motivo *<textarea [formControl]="reason" maxlength="2000" rows="3"></textarea></label>
+    }
+    @if (confirmStale()) { <p role="alert">Feche a janela e atualize a listagem antes de tentar novamente.</p> }
+  </app-custom-confirm>
+
+  <dialog #historyDialog aria-labelledby="history-title">
+    <div class="history">
+      <header><h2 id="history-title">Histórico da ocorrência</h2><button type="button" (click)="historyDialog.close()" aria-label="Fechar">×</button></header>
+      @if (history(); as item) {
+        <p>{{ item.description }} · vencimento {{ date(item.dueDate) }}</p>
+        @if (item.cancelReason) { <p>Motivo do cancelamento: {{ item.cancelReason }}</p> }
+        @for (payment of item.payments; track payment.id) {
+          <div class="history-entry">
+            <strong>{{ date(payment.paidAt) }} · {{ money(payment.amount) }} · {{ payment.status === 'ACTIVE' ? 'Ativo' : 'Estornado' }}</strong>
+            @if (payment.reverseReason) { <p>Motivo do estorno: {{ payment.reverseReason }}</p> }
+            @if (payment.attachments.length) { <button type="button" (click)="showAttachments(payment.attachments, 'Comprovantes')">Ver comprovantes</button> }
+          </div>
+        } @empty { <p>Nenhum pagamento registrado.</p> }
+      }
+    </div>
+  </dialog>
+  <app-expense-attachments [accessToken]="token()" [tenantId]="tenantId()" [source]="attachmentSource" [title]="attachmentTitle()" />
+</div>
