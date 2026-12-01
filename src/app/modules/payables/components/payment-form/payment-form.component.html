@@ -12,11 +12,19 @@
     <fieldset [disabled]="saving() || attachments.busy() || uncertain() || stale()">
       <label>Data do pagamento *<input type="date" formControlName="paidAt" /></label>
       <label>Valor pago (R$) *<app-currency-input formControlName="amount" [required]="true" /></label>
-      <label class="wide">Categoria *
+      <label>Categoria *
         <select formControlName="categoryId">
           <option value="">Selecione</option>
           @for (category of categories(); track category.id) {
             @if (category.active) { <option [value]="category.id">{{ category.description }}</option> }
+          }
+        </select>
+      </label>
+      <label>Meio de pagamento *
+        <select formControlName="paymentMethodId">
+          <option value="">Selecione</option>
+          @for (method of paymentMethods(); track method.id) {
+            @if (method.active) { <option [value]="method.id">{{ method.description }}</option> }
           }
         </select>
       </label>

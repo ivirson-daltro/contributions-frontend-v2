@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { TenantContextService } from '../../../../core/tenant/services/tenant-context.service';
 import { TenantDashboardComponent } from './tenant-dashboard.component';
+import { FeeCalculatorComponent } from '../../../fees/components/fee-calculator/fee-calculator.component';
 import { DashboardSeriesResponse } from '../../dtos/dashboard-series-response.dto';
 import { DashboardSummaryResponse } from '../../dtos/dashboard-summary-response.dto';
 import { TenantDashboardService } from '../../services/tenant-dashboard.service';
@@ -172,15 +173,20 @@ describe('TenantDashboardComponent', () => {
     expect(card.querySelector('select')).toBeNull();
   });
 
-  it('shows decorative icons on the dashboard actions while keeping fee calculation disabled', async () => {
+  it('shows decorative icons on the dashboard actions and opens the fee calculator for the dashboard month', async () => {
     const fixture = TestBed.createComponent(TenantDashboardComponent);
     fixture.detectChanges();
     await waitForSummary(fixture);
 
     const buttons = (fixture.nativeElement as HTMLElement)
       .querySelectorAll<HTMLButtonElement>('.dashboard-status-actions button');
-    expect(buttons[0].disabled).toBe(true);
+    expect(buttons[0].disabled).toBe(false);
     expect(buttons[0].textContent).toContain('Calcular taxas');
+    const calculator = fixture.debugElement.query((node) => node.componentInstance instanceof FeeCalculatorComponent);
+    const open = vi.spyOn(calculator.componentInstance as FeeCalculatorComponent, 'open').mockImplementation(() => undefined);
+    buttons[0].click();
+    const period = (fixture.componentInstance as unknown as { summary: () => { period: { year: number; month: number } } }).summary().period;
+    expect(open).toHaveBeenCalledWith({ year: period.year, month: period.month });
     expect(buttons[0].querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(buttons[0].querySelector('use')?.getAttribute('href')).toBe('icons/calculator.svg#calculator');
     expect(buttons[1].disabled).toBe(false);

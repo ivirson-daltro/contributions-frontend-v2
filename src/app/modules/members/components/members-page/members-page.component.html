@@ -118,7 +118,7 @@
             {{ contributorReportLoading() ? 'Gerando...' : 'Gerar relatório' }}
           </button>
         </header>
-        <form class="contributors-filters" (ngSubmit)="applyContributorFilters()">
+        <form class="contributors-filters" (submit)="$event.preventDefault(); applyContributorFilters()">
           <label>
             <span>Buscar contribuinte</span>
             <input [formControl]="contributorSearch" maxlength="120" type="search" placeholder="Buscar por nome" />

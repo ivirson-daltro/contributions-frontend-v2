@@ -6,6 +6,8 @@ export interface ContributionQuery {
   from?: string;
   to?: string;
   status?: 'ACTIVE' | 'ALL';
+  sort?: 'date' | 'amount' | 'member';
+  order?: 'asc' | 'desc';
   page: number;
   pageSize: number;
 }

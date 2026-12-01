@@ -9,7 +9,7 @@ import { GridActionComponent } from '../../../../shared/components/grid-action/g
 import { ExpensesService } from '../../../expenses/services/expenses.service';
 import { ExpenseAttachmentsComponent } from '../../../expenses/components/expense-attachments/expense-attachments.component';
 import {
-  ExpenseAttachment, ExpenseCategory, Occurrence, OccurrenceDetail, OccurrenceStatus, OccurrenceTotals,
+  ExpenseAttachment, ExpenseCategory, ExpensePaymentMethod, Occurrence, OccurrenceDetail, OccurrenceStatus, OccurrenceTotals,
   Page, Payable, PayableConfig, Payment, PaymentStatus, PaymentTotals,
 } from '../../models/payable';
 import { payableError } from '../../services/payable-error';
@@ -50,6 +50,7 @@ export class PayablesComponent implements OnInit {
   protected readonly configError = signal(false);
   protected readonly config = signal<PayableConfig | null>(null);
   protected readonly categories = signal<ExpenseCategory[]>([]);
+  protected readonly paymentMethods = signal<ExpensePaymentMethod[]>([]);
   protected readonly catalogError = signal(false);
   protected readonly catalogLoaded = signal(false);
   protected readonly hasActiveCategories = computed(() => this.categories().some((category) => category.active));
@@ -123,9 +124,13 @@ export class PayablesComponent implements OnInit {
     this.catalogError.set(false);
     this.catalogLoaded.set(false);
     try {
-      const categories = await this.expenses.categories(this.token(), this.tenantId());
+      const [categories, paymentMethods] = await Promise.all([
+        this.expenses.categories(this.token(), this.tenantId()),
+        this.expenses.paymentMethods(this.token(), this.tenantId()),
+      ]);
       if (!this.destroyRef.destroyed) {
         this.categories.set(categories);
+        this.paymentMethods.set(paymentMethods);
         this.catalogLoaded.set(true);
       }
     } catch (error) {

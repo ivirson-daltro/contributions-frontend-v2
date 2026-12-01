@@ -30,12 +30,14 @@
             }
           </div>
           <div class="dashboard-status-actions">
-            <button type="button" disabled>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <use href="icons/calculator.svg#calculator" />
-              </svg>
-              Calcular taxas
-            </button>
+            @if (canCalculateFees()) {
+              <button type="button" (click)="openFees()" [disabled]="!summary()">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="icons/calculator.svg#calculator" />
+                </svg>
+                Calcular taxas
+              </button>
+            }
             <button type="button" (click)="loadDashboard()" [disabled]="view() === 'loading'">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <use href="icons/refresh.svg#refresh" />
@@ -341,4 +343,7 @@
         </div>
 
         <footer class="tenant-footer">IBG Gestão <span>·</span> {{ membership()?.name }}</footer>
+        @if (canCalculateFees()) {
+          <app-fee-calculator [token]="accessToken" [tenantId]="tenantId" />
+        }
       </div>

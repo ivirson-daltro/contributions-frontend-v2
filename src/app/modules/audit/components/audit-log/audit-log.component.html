@@ -1,0 +1,173 @@
+<div class="audit-content">
+  <header class="heading">
+    <div>
+      <h1>Auditoria</h1>
+      <p>Histórico imutável das operações da sua igreja.</p>
+    </div>
+    <button type="button" class="primary" (click)="exportCsv()" [disabled]="exporting() || loading()">
+      {{ exporting() ? 'Exportando...' : 'Exportar CSV' }}
+    </button>
+  </header>
+
+  <section class="panel">
+    <div class="filters">
+      <fieldset class="period">
+        <legend>Período</legend>
+        <div>
+          <input type="date" aria-label="Início do período" [value]="filters().from ?? ''" (change)="setFilter('from', valueOf($event))" />
+          <span>a</span>
+          <input type="date" aria-label="Fim do período" [value]="filters().to ?? ''" (change)="setFilter('to', valueOf($event))" />
+        </div>
+      </fieldset>
+      <label>Responsável
+        <select [value]="filters().actor ?? ''" (change)="setFilter('actor', valueOf($event))">
+          <option value="">Todos</option>
+          @for (actor of options().actors; track actor.id) { <option [value]="actor.id">{{ actor.name }}</option> }
+          @if (options().hasSystem) { <option value="SYSTEM">Sistema</option> }
+          @if (options().hasV1) { <option value="V1">Sistema anterior (v1)</option> }
+        </select>
+      </label>
+      <label>Entidade
+        <select [value]="filters().entity ?? ''" (change)="setFilter('entity', valueOf($event))">
+          <option value="">Todas</option>
+          @for (entity of options().entities; track entity) { <option [value]="entity">{{ entityLabel(entity) }}</option> }
+        </select>
+      </label>
+      <label>Ação
+        <select [value]="filters().action ?? ''" (change)="setFilter('action', valueOf($event))">
+          <option value="">Todas</option>
+          @for (action of actionOptions(); track action) { <option [value]="action">{{ actionLabel(action) }}</option> }
+        </select>
+      </label>
+      <label class="record">Registro
+        <input type="search" maxlength="120" placeholder="ID ou referência do registro (opcional)"
+          [value]="filters().q ?? ''" (change)="setFilter('q', valueOf($event))" />
+      </label>
+    </div>
+
+    <div class="table-wrap" [attr.aria-busy]="loading()">
+      <table>
+        <thead><tr><th>Data e hora</th><th>Responsável</th><th>Ação</th><th>Registro</th><th>Origem</th></tr></thead>
+        <tbody>
+          @for (entry of items(); track entry.id) {
+            <tr>
+              <td class="nowrap">{{ formatDateTime(entry.at) }}</td>
+              <td>{{ entry.actor }}</td>
+              <td>
+                <button type="button" class="link" (click)="open(entry)" [attr.aria-label]="actionLabel(entry.action) + ': ver detalhes'">
+                  {{ actionLabel(entry.action) }}
+                </button>
+              </td>
+              <td>{{ entry.record }}</td>
+              <td class="source">{{ entry.source }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="empty">
+              @if (loading()) { Carregando registros... }
+              @else if (error()) { Não foi possível carregar a auditoria. <button type="button" class="link" (click)="load()">Tentar novamente</button> }
+              @else { Nenhum registro encontrado para os filtros. <button type="button" class="link" (click)="clearFilters()">Limpar filtros</button> }
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (nextCursor()) {
+      <button type="button" class="more" (click)="loadMore()" [disabled]="loadingMore()">
+        {{ loadingMore() ? 'Carregando...' : 'Carregar mais registros' }}
+      </button>
+    }
+    <p class="muted footnote">Os registros não podem ser alterados ou excluídos.</p>
+  </section>
+</div>
+
+<dialog #detailDialog class="drawer" aria-labelledby="audit-detail-title" (cancel)="closeDetail()">
+  <header>
+    <div>
+      <h2 id="audit-detail-title">{{ detail() ? actionLabel(detail()!.action) : 'Detalhe do registro' }}</h2>
+      @if (detail(); as d) {
+        <p>{{ formatDateTime(d.at) }} · {{ d.actor }}</p>
+        <p>Registro: {{ d.record }} · Origem: {{ sourceLabel(d.source) }}</p>
+      }
+    </div>
+    <button type="button" class="close" aria-label="Fechar detalhe" (click)="closeDetail()">×</button>
+  </header>
+  <div class="drawer-body">
+    @if (detail(); as d) {
+      @if (d.snapshot.before && d.snapshot.after) {
+        <section class="changes">
+          <h3>Campos alterados</h3>
+          @if (changes().length) {
+            <div class="change-grid" role="table" aria-label="Campos alterados, antes e depois">
+              <div class="row head" role="row"><span role="columnheader"></span><span role="columnheader">Antes</span><span role="columnheader">Depois</span></div>
+              @for (change of changes(); track change.key) {
+                <div class="row" role="row">
+                  <span role="rowheader">{{ change.label }}</span>
+                  <span role="cell" class="before">{{ change.before }}</span>
+                  <span role="cell" class="after">{{ change.after }}</span>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="muted">Nenhum dado do registro mudou nesta operação.</p>
+          }
+        </section>
+      }
+      @if (d.reason) {
+        <div class="notice">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/info.svg#info" /></svg>
+          <div><strong>Justificativa registrada</strong><span>{{ d.reason }}</span></div>
+        </div>
+      }
+
+      @if (portraitValues().length) {
+        <section class="portrait" [class.single]="!(d.snapshot.before && d.snapshot.after)">
+          <h3>{{ d.snapshot.before && d.snapshot.after ? 'Demais dados do registro' : d.snapshot.after ? 'Dados registrados' : 'Dados no momento da exclusão' }}</h3>
+          <p class="muted">
+            @if (d.snapshot.before && d.snapshot.after) { Campos de {{ d.record }} que não mudaram nesta operação. }
+            @else if (d.snapshot.after) { Como {{ d.record }} foi registrado nesta operação. }
+            @else { Como {{ d.record }} estava quando foi excluído. }
+            @if (d.snapshot.reconstructed) { Montado com as operações anteriores deste mesmo registro. }
+          </p>
+          <dl>
+            @for (row of portraitValues(); track row.key) {
+              <div><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>
+            }
+          </dl>
+        </section>
+      }
+
+      @if (d.history.length > 1) {
+        <section class="history">
+          <h3>Histórico deste registro</h3>
+          <ol>
+            @for (item of d.history; track item.id) {
+              <li [class.current]="item.id === d.id">
+                @if (item.id === d.id) {
+                  <strong>{{ actionLabel(item.action) }}</strong> <span>· esta operação</span>
+                } @else {
+                  <button type="button" class="link" (click)="open(item)">{{ actionLabel(item.action) }}</button>
+                }
+                <small>{{ formatDateTime(item.at) }} · {{ item.actor }}{{ item.reason ? ' · ' + item.reason : '' }}</small>
+              </li>
+            }
+          </ol>
+        </section>
+      }
+
+      <dl class="meta">
+        <dt>Identificador da solicitação</dt>
+        <dd>{{ d.requestId || '—' }}</dd>
+        <dt>Registro</dt>
+        <dd>{{ entityLabel(d.entity) }}{{ d.entityId ? ' · ' + d.entityId : '' }}</dd>
+      </dl>
+      <details class="raw">
+        <summary>Dados técnicos gravados nesta operação</summary>
+        <pre>{{ rawJson() }}</pre>
+      </details>
+    } @else if (detailLoading()) {
+      <p role="status">Carregando detalhe...</p>
+    }
+  </div>
+  <footer><button type="button" (click)="closeDetail()">Fechar detalhe</button></footer>
+</dialog>

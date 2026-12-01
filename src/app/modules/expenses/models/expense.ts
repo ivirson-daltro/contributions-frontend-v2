@@ -8,6 +8,8 @@ export interface Expense {
   amount: string;
   occurredOn: string;
   category: { id: string; description: string } | null;
+  /** Null em despesas antigas, lançadas antes do campo existir ("não informado"). */
+  paymentMethod: { id: string; description: string; kind: string } | null;
   notes: string | null;
   status: ExpenseStatus;
   origin: ExpenseOrigin;
@@ -57,6 +59,13 @@ export interface ExpenseList {
   meta: { page: number; pageSize: number; total: number; totals: { amount: string; count: number } };
 }
 
+export interface ExpensePaymentMethod {
+  id: string;
+  description: string;
+  kind: string;
+  active: boolean;
+}
+
 export interface ExpenseCategory {
   id: string;
   description: string;
@@ -68,6 +77,7 @@ export interface ExpenseFields {
   amount: string;
   occurredOn: string;
   categoryId: string;
+  paymentMethodId: string;
   notes: string | null;
 }
 

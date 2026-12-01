@@ -114,9 +114,9 @@
             } @empty { <tr><td colspan="6">Nenhuma ocorrência encontrada.</td></tr> }</tbody>
           </table>
         } @else if (tab() === 'payments' && payments(); as result) {
-          <table><thead><tr><th>Data do pagamento</th><th>Valor</th><th>Status</th><th>Observação</th><th>Comprovantes</th><th class="table-actions">Ações</th></tr></thead>
+          <table><thead><tr><th>Data do pagamento</th><th>Valor</th><th>Meio</th><th>Status</th><th>Observação</th><th>Comprovantes</th><th class="table-actions">Ações</th></tr></thead>
             <tbody>@for (item of result.data; track item.id) {
-              <tr><td>{{ date(item.paidAt) }}</td><td>{{ money(item.amount) }}</td>
+              <tr><td>{{ date(item.paidAt) }}</td><td>{{ money(item.amount) }}</td><td [class.muted-cell]="!item.paymentMethod">{{ item.paymentMethod?.description ?? 'Não informado' }}</td>
                 <td>{{ item.status === 'ACTIVE' ? 'Ativo' : 'Estornado' }}</td>
                 <td>{{ item.notes || '—' }} @if (item.reverseReason) { <div>Motivo do estorno: {{ item.reverseReason }}</div> }</td>
                 <td>@if (item.attachments.length) { <button type="button" class="text-button" (click)="showAttachments(item.attachments, 'Comprovantes')">{{ item.attachments.length }} comprovante(s)</button> } @else { — }</td>
@@ -128,7 +128,7 @@
                   }
                 </div></td>
               </tr>
-            } @empty { <tr><td colspan="6">Nenhum pagamento encontrado.</td></tr> }</tbody>
+            } @empty { <tr><td colspan="7">Nenhum pagamento encontrado.</td></tr> }</tbody>
           </table>
         }
       </div>
@@ -142,7 +142,7 @@
   @if (config(); as settings) {
     <app-payable-form [token]="token()" [tenantId]="tenantId()" [categories]="categories()" [config]="settings"
       (saved)="load(1)" (refreshRequested)="load(1)" />
-    <app-payment-form [token]="token()" [tenantId]="tenantId()" [categories]="categories()" [config]="settings"
+    <app-payment-form [token]="token()" [tenantId]="tenantId()" [categories]="categories()" [paymentMethods]="paymentMethods()" [config]="settings"
       (saved)="load(1)" (refreshRequested)="load(1)" />
   }
 
@@ -164,7 +164,7 @@
         @if (item.cancelReason) { <p>Motivo do cancelamento: {{ item.cancelReason }}</p> }
         @for (payment of item.payments; track payment.id) {
           <div class="history-entry">
-            <strong>{{ date(payment.paidAt) }} · {{ money(payment.amount) }} · {{ payment.status === 'ACTIVE' ? 'Ativo' : 'Estornado' }}</strong>
+            <strong>{{ date(payment.paidAt) }} · {{ money(payment.amount) }} · {{ payment.paymentMethod?.description ?? 'Meio não informado' }} · {{ payment.status === 'ACTIVE' ? 'Ativo' : 'Estornado' }}</strong>
             @if (payment.reverseReason) { <p>Motivo do estorno: {{ payment.reverseReason }}</p> }
             @if (payment.attachments.length) { <button type="button" (click)="showAttachments(payment.attachments, 'Comprovantes')">Ver comprovantes</button> }
           </div>

@@ -259,6 +259,10 @@ export class SettingsPageComponent {
     });
   }
 
+  protected hasLegacyFee(): boolean {
+    return this.fees.some((rule) => rule.rounding === 'LEGACY_CENTS_09');
+  }
+
   protected addFee(): void {
     this.fees = [...this.fees, { name: '', percent: '0', rounding: 'HALF_UP_2', active: true, sortOrder: this.fees.length }];
   }

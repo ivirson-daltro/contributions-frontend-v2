@@ -112,6 +112,46 @@ describe('ContributionsComponent', () => {
     );
   });
 
+  it('sorts by date on the server, toggling the order and keeping it when filters change', async () => {
+    const fixture = await createComponent();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(service.list).toHaveBeenLastCalledWith(
+      'token',
+      'tenant',
+      expect.objectContaining({ sort: 'date', order: 'desc', page: 1 }),
+    );
+    const header = () => element.querySelector<HTMLTableCellElement>('th[aria-sort]')!;
+    expect(header().getAttribute('aria-sort')).toBe('descending');
+
+    header().querySelector('button')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(service.list).toHaveBeenLastCalledWith(
+      'token',
+      'tenant',
+      expect.objectContaining({ sort: 'date', order: 'asc', page: 1 }),
+    );
+    expect(header().getAttribute('aria-sort')).toBe('ascending');
+    expect(header().querySelector('use')?.getAttribute('href')).toBe('icons/arrow-up.svg#arrow-up');
+
+    element.querySelector<HTMLFormElement>('.contributions-filters')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(service.list).toHaveBeenLastCalledWith(
+      'token',
+      'tenant',
+      expect.objectContaining({ sort: 'date', order: 'asc', page: 1 }),
+    );
+
+    fixture.detectChanges();
+    header().querySelector('button')!.click();
+    await fixture.whenStable();
+    expect(service.list).toHaveBeenLastCalledWith(
+      'token',
+      'tenant',
+      expect.objectContaining({ sort: 'date', order: 'desc' }),
+    );
+  });
+
   it('filters suggestions by fragment and applies the selected member without duplicating requests', async () => {
     service.listAllMembers.mockResolvedValue([
       { id: '1', name: 'Ana Paula', memberType: { id: 'type', description: 'Membro' } },
@@ -389,7 +429,7 @@ describe('ContributionsComponent', () => {
     expect(service.list).toHaveBeenLastCalledWith(
       'token',
       'tenant',
-      { q: '', typeId: '', methodId: '', from: '', to: '', status: 'ACTIVE', page: 1, pageSize: 20 },
+      { q: '', typeId: '', methodId: '', from: '', to: '', status: 'ACTIVE', sort: 'date', order: 'desc', page: 1, pageSize: 20 },
     );
   });
 
@@ -545,6 +585,57 @@ describe('ContributionsComponent', () => {
     });
     dialog.querySelector<HTMLButtonElement>('app-member-select .member-select-options button')!.click();
     expect(contributionForm(fixture)['selectedMember']()?.id).toBe('member');
+  });
+
+  it('prefills a new contribution with the local current date', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 30, 23, 30));
+    try {
+      const fixture = await createComponent();
+      const element = fixture.nativeElement as HTMLElement;
+      element.querySelector('dialog')!.showModal = vi.fn();
+      const newButton = element.querySelector<HTMLButtonElement>('.new-contribution-button')!;
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(newButton.disabled).toBe(false);
+      });
+      newButton.click();
+      fixture.detectChanges();
+      expect(contributionForm(fixture)['form'].controls.occurredOn.value).toBe('2026-11-30');
+      expect(element.querySelector<HTMLInputElement>('dialog input[type="date"]')!.value).toBe('2026-11-30');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('clears the member search after closing the dialog', async () => {
+    const fixture = await createComponent();
+    const element = fixture.nativeElement as HTMLElement;
+    const dialog = element.querySelector('dialog')!;
+    dialog.showModal = vi.fn();
+    dialog.close = vi.fn(() => dialog.dispatchEvent(new Event('close')));
+    const newButton = element.querySelector<HTMLButtonElement>('.new-contribution-button')!;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(newButton.disabled).toBe(false);
+    });
+    newButton.click();
+    fixture.detectChanges();
+
+    const search = dialog.querySelector<HTMLInputElement>('app-member-select input')!;
+    search.value = 'Fulano';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(search.value).toBe('Fulano');
+
+    dialog.querySelector<HTMLButtonElement>('.dialog-close')!.click();
+    fixture.detectChanges();
+    expect(search.value).toBe('');
+
+    newButton.click();
+    fixture.detectChanges();
+    expect(dialog.querySelector<HTMLInputElement>('app-member-select input')!.value).toBe('');
+    expect(contributionForm(fixture)['selectedMember']()).toBeNull();
   });
 
   it('edits an existing contribution using its version without sending attachments', async () => {

@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, inp
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { CurrencyInputComponent } from '../../../../shared/components/currency-input/currency-input.component';
-import { ExpenseCategory, Occurrence, PayableConfig, PaymentFields } from '../../models/payable';
+import { ExpenseCategory, ExpensePaymentMethod, Occurrence, PayableConfig, PaymentFields } from '../../models/payable';
 import { payableError } from '../../services/payable-error';
 import { PayablesService } from '../../services/payables.service';
 import { PayableAttachmentsComponent } from '../payable-attachments/payable-attachments.component';
@@ -19,6 +19,7 @@ export class PaymentFormComponent {
   readonly token = input.required<string>();
   readonly tenantId = input.required<string>();
   readonly categories = input.required<ExpenseCategory[]>();
+  readonly paymentMethods = input.required<ExpensePaymentMethod[]>();
   readonly config = input.required<PayableConfig>();
   readonly saved = output<void>();
   readonly refreshRequested = output<void>();
@@ -37,6 +38,7 @@ export class PaymentFormComponent {
     paidAt: new FormControl('', { nonNullable: true, validators: Validators.required }),
     amount: new FormControl('', { nonNullable: true, validators: Validators.required }),
     categoryId: new FormControl('', { nonNullable: true, validators: Validators.required }),
+    paymentMethodId: new FormControl('', { nonNullable: true, validators: Validators.required }),
     notes: new FormControl('', { nonNullable: true, validators: Validators.maxLength(2000) }),
   });
 
@@ -47,7 +49,7 @@ export class PaymentFormComponent {
     this.uncertain.set(false);
     this.stale.set(false);
     this.attachments().reset();
-    this.form.reset({ paidAt: '', amount: item.amount ?? '', categoryId: item.categoryId ?? '', notes: '' });
+    this.form.reset({ paidAt: '', amount: item.amount ?? '', categoryId: item.categoryId ?? '', paymentMethodId: '', notes: '' });
     this.dialog().nativeElement.showModal();
   }
   protected async close(): Promise<void> {
@@ -66,8 +68,9 @@ export class PaymentFormComponent {
     if (!item || this.saving() || this.attachments().busy() || this.stale()) return;
     const value = this.form.getRawValue();
     if (this.form.invalid || !/^\d{1,12}(\.\d{1,2})?$/.test(value.amount) || !/[1-9]/.test(value.amount) ||
-      !this.categories().some((category) => category.active && category.id === value.categoryId)) {
-      this.toast.warning('Informe a data, um valor positivo e uma categoria ativa.');
+      !this.categories().some((category) => category.active && category.id === value.categoryId) ||
+      !this.paymentMethods().some((method) => method.active && method.id === value.paymentMethodId)) {
+      this.toast.warning('Informe a data, um valor positivo, uma categoria e um meio de pagamento ativos.');
       return;
     }
     if (this.attachments().hasErrors()) {
@@ -80,7 +83,7 @@ export class PaymentFormComponent {
       return;
     }
     const body: PaymentFields = {
-      paidAt: value.paidAt, amount: value.amount, categoryId: value.categoryId,
+      paidAt: value.paidAt, amount: value.amount, categoryId: value.categoryId, paymentMethodId: value.paymentMethodId,
       notes: value.notes.trim() || null, attachmentIds,
     };
     const serialized = JSON.stringify(body);

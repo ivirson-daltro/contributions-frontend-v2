@@ -33,7 +33,7 @@ describe('ExpensesService', () => {
   });
 
   it('uses the idempotency key and the versioned update and cancellation contracts', async () => {
-    const payload = { description: 'Água', amount: '315.50', occurredOn: '2026-11-12', categoryId: 'category', notes: null, attachmentIds: ['upload'] };
+    const payload = { description: 'Água', amount: '315.50', occurredOn: '2026-11-12', categoryId: 'category', paymentMethodId: 'cash', notes: null, attachmentIds: ['upload'] };
     const created = service.create('token', 'tenant', payload, 'same-key');
     const create = http.expectOne(`${environment.apiUrl}/expenses`);
     expect(create.request.method).toBe('POST');

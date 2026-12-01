@@ -1,0 +1,1088 @@
+<div class="closing-content">
+  @if (data(); as d) {
+    <header class="heading">
+      <div>
+        @if (firstUse()) {
+          <h1>Defina o saldo de abertura</h1>
+          <p>Primeiro uso · Nenhum saldo será presumido como zero.</p>
+        } @else if (closed()) {
+          <h1>Fechamento mensal</h1>
+          <p>Confira os números e encerre cada mês com segurança.</p>
+        } @else {
+          <h1>Fechamento de {{ monthLabel(d.period) }}</h1>
+          <p>
+            {{ d.isCurrentMonth ? 'Valores em tempo real' : 'Mês em aberto' }} ·
+            {{ periodLabel(d.period) }}
+          </p>
+        }
+      </div>
+      <div class="month-picker" role="group" aria-label="Selecionar mês">
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Mês anterior"
+          (click)="navigate(-1)"
+          [disabled]="loading()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <use href="icons/chevron-left.svg#chevron-left" />
+          </svg>
+        </button>
+        <span class="month-label">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <use href="icons/calendar.svg#calendar" />
+          </svg>
+          {{ periodLabel(d.period) }}
+        </span>
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Próximo mês"
+          (click)="navigate(1)"
+          [disabled]="loading()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <use href="icons/chevron-right.svg#chevron-right" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="status-bar">
+      <div class="status-info">
+        @if (closed()) {
+          <span class="status success">Mês fechado</span>
+          @if (d.closed; as info) {
+            <span class="status-detail"
+              >Fechado em {{ formatDateTime(info.at) }}{{ info.by ? ' por ' + info.by : '' }}</span
+            >
+          }
+        } @else if (!d.checks.openingDefined) {
+          <span class="status warning">Abertura não definida</span>
+        } @else {
+          <span class="status success">Mês em aberto</span>
+          @if (d.reopened; as info) {
+            <span class="status-detail"
+              >Reaberto em {{ formatDateTime(info.at)
+              }}{{ info.reason ? ' · ' + info.reason : '' }}</span
+            >
+          }
+        }
+      </div>
+      <div class="actions">
+        @if (canReport() && !firstUse()) {
+          <button type="button" (click)="report()" [disabled]="reportLoading()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/pdf.svg#pdf" /></svg>
+            {{ reportLoading() ? 'Gerando...' : 'Relatório mensal' }}
+          </button>
+        }
+        @if (closed()) {
+          @if (canReopen()) {
+            <button type="button" (click)="openReopen()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/lock.svg#lock" /></svg>
+              Reabrir mês
+            </button>
+          }
+        } @else if (canClose()) {
+          <button
+            type="button"
+            class="primary"
+            (click)="openClose()"
+            [disabled]="!d.canClose || busy()"
+            [attr.title]="d.canClose ? null : 'Resolva as conferências antes de fechar'"
+          >
+            Fechar mês
+          </button>
+        }
+      </div>
+    </div>
+
+    <section class="kpis" aria-label="Resumo do mês">
+      <article class="kpi">
+        <span>Saldo de abertura</span>
+        <strong [class.undefined]="d.opening.amount === null">{{
+          formatMoney(d.opening.amount)
+        }}</strong>
+        @if (!firstUse()) {
+          <small>{{ sourceLabel(d.opening.source, d.opening.inheritedFrom) }}</small>
+        }
+      </article>
+      <article class="kpi">
+        <span>Entradas</span>
+        <strong>{{ formatMoney(d.totals.income) }}</strong>
+        @if (!firstUse()) {
+          <small
+            >{{ d.totals.incomeCount }}
+            {{ d.totals.incomeCount === 1 ? 'contribuição' : 'contribuições' }}</small
+          >
+        }
+      </article>
+      <article class="kpi">
+        <span>Saídas</span>
+        <strong>{{ formatMoney(d.totals.expense) }}</strong>
+        @if (!firstUse()) {
+          <small
+            >{{ d.totals.expenseCount }}
+            {{ d.totals.expenseCount === 1 ? 'despesa' : 'despesas' }}</small
+          >
+        }
+      </article>
+      <article class="kpi">
+        <span>Saldo do mês</span>
+        <strong>{{ formatMoney(d.totals.balance) }}</strong>
+        @if (!firstUse()) {
+          <small>Entradas − saídas</small>
+        }
+      </article>
+      <article class="kpi">
+        <span>Saldo em mãos</span>
+        <strong [class.undefined]="cashNegative()">{{ formatMoney(d.totals.cashOnHand) }}</strong>
+        @if (!firstUse()) {
+          <small>{{ d.cashOnHand.legacy ? 'Informado no fechamento' : 'Calculado · parte do acumulado' }}</small>
+        }
+      </article>
+      <article class="kpi" [class.highlight]="d.totals.accumulated !== null">
+        <span>Saldo acumulado</span>
+        <strong [class.undefined]="d.totals.accumulated === null">{{
+          formatMoney(d.totals.accumulated)
+        }}</strong>
+        @if (!firstUse()) {
+          <small
+            >{{ d.cashOnHand.legacy ? 'Abertura + saldo do mês + saldo em mãos' : 'Abertura + saldo do mês' }}
+            @if (d.totals.bank !== null) {
+              <br />No banco {{ formatMoney(d.totals.bank) }} · em mãos {{ formatMoney(d.totals.cashOnHand) }}
+            }</small
+          >
+        }
+      </article>
+    </section>
+
+    @if (firstUse()) {
+      <section class="panel empty-state">
+        <span class="round-icon warning" aria-hidden="true"
+          ><svg viewBox="0 0 24 24"><use href="icons/info.svg#info" /></svg
+        ></span>
+        <h2>Um ponto de partida para o financeiro</h2>
+        <p>
+          Informe o saldo disponível antes do primeiro mês de uso.<br />
+          Sem essa informação, o saldo acumulado fica indefinido<br />e o fechamento permanece
+          bloqueado.
+        </p>
+        @if (canEditOpening()) {
+          <button type="button" class="primary wide-button" (click)="openOpening()">
+            Definir saldo de abertura
+          </button>
+        } @else if (canClose()) {
+          <p class="muted">Este mês ainda não começou.</p>
+        } @else {
+          <p class="muted">
+            Peça a um administrador ou tesoureiro para definir o saldo de abertura.
+          </p>
+        }
+        <small class="muted"
+          >Primeiro período: abertura manual. Meses seguintes: saldo herdado do fechamento
+          anterior.</small
+        >
+      </section>
+    } @else if (closed()) {
+      <div class="notice info lock-notice">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/lock.svg#lock" /></svg>
+        <div>
+          <strong>Os números deste mês estão protegidos.</strong>
+          <span
+            >Lançamentos, pagamentos, saldo de abertura e saldo em mãos só podem ser alterados após
+            a reabertura, com motivo obrigatório.</span
+          >
+        </div>
+      </div>
+
+      <div class="columns">
+        <section class="panel">
+          <h2>Composição das entradas</h2>
+          <p class="subtitle">Valores preservados no fechamento</p>
+          @if (composition().length) {
+            <ul class="bars">
+              @for (item of composition(); track item.label; let index = $index) {
+                <li>
+                  <span class="bar-label">{{ item.label }}</span>
+                  <span class="bar-track"
+                    ><span
+                      class="bar-fill"
+                      [class.secondary]="index > 0"
+                      [style.width.%]="item.percent"
+                    ></span
+                  ></span>
+                  <strong>{{ formatMoney(item.amount) }}</strong>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p>Nenhuma entrada registrada neste mês.</p>
+          }
+        </section>
+        <section class="panel">
+          <h2>Conferências do fechamento</h2>
+          <ul class="checks compact">
+            <li class="ok">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/check.svg#check" /></svg>
+              <div>
+                <strong>{{
+                  d.checks.previousMonth.required ? 'Mês anterior fechado' : 'Primeiro período'
+                }}</strong>
+                <span>{{
+                  d.checks.previousMonth.required
+                    ? periodLabel(d.checks.previousMonth)
+                    : 'Abertura informada manualmente'
+                }}</span>
+              </div>
+            </li>
+            <li class="ok">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/check.svg#check" /></svg>
+              <div>
+                <strong>Saldo de abertura definido</strong>
+                <span>{{
+                  d.opening.source === 'CARRIED_OVER'
+                    ? 'Herdado automaticamente'
+                    : sourceLabel(d.opening.source, d.opening.inheritedFrom)
+                }}</span>
+              </div>
+            </li>
+            @if (d.checks.overduePayables > 0) {
+              <li class="warn">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="icons/alert.svg#alert" />
+                </svg>
+                <div>
+                  <strong
+                    >{{ d.checks.overduePayables }}
+                    {{ d.checks.overduePayables === 1 ? 'conta estava' : 'contas estavam' }} em
+                    atraso</strong
+                  >
+                  <span>Aviso registrado, sem bloquear</span>
+                </div>
+              </li>
+            } @else {
+              <li class="ok">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="icons/check.svg#check" />
+                </svg>
+                <div>
+                  <strong>Nenhuma conta em atraso</strong
+                  ><span>Contas a pagar em dia no fechamento</span>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+      </div>
+    } @else {
+      <div class="columns">
+        <section class="panel">
+          <h2>Confira antes de fechar</h2>
+          <ul class="checks">
+            @if (d.checks.previousMonth.required) {
+              @if (d.checks.previousMonth.closed) {
+                <li class="ok">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="icons/check.svg#check" />
+                  </svg>
+                  <div>
+                    <strong>Mês anterior fechado</strong
+                    ><span>{{ periodLabel(d.checks.previousMonth) }} · Saldo preservado</span>
+                  </div>
+                </li>
+              } @else {
+                <li class="fail">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="icons/close.svg#close" />
+                  </svg>
+                  <div>
+                    <strong>Mês anterior em aberto</strong>
+                    <span>Feche {{ periodLabel(d.checks.previousMonth) }} antes deste mês.</span>
+                    <button type="button" class="link" (click)="goTo(d.checks.previousMonth)">
+                      Ir para {{ monthLabel(d.checks.previousMonth) }}
+                    </button>
+                  </div>
+                </li>
+              }
+            } @else {
+              <li class="ok">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="icons/check.svg#check" />
+                </svg>
+                <div>
+                  <strong>Primeiro período</strong><span>Sem mês anterior para conferir</span>
+                </div>
+              </li>
+            }
+            @if (d.checks.openingDefined) {
+              <li class="ok">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="icons/check.svg#check" />
+                </svg>
+                <div>
+                  <strong>Abertura definida</strong
+                  ><span
+                    >{{ formatMoney(d.opening.amount) }} ·
+                    {{ sourceLabel(d.opening.source, d.opening.inheritedFrom) }}</span
+                  >
+                </div>
+              </li>
+            } @else {
+              <li class="fail">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="icons/close.svg#close" />
+                </svg>
+                <div>
+                  <strong>Abertura não definida</strong
+                  ><span>O fechamento permanece bloqueado até informar o saldo.</span>
+                </div>
+              </li>
+            }
+            @if (d.checks.overduePayables > 0) {
+              <li class="warn">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="icons/alert.svg#alert" />
+                </svg>
+                <div>
+                  <strong
+                    >{{ d.checks.overduePayables }}
+                    {{
+                      d.checks.overduePayables === 1 ? 'conta em atraso' : 'contas em atraso'
+                    }}</strong
+                  >
+                  <span>Aviso: não impede o fechamento</span>
+                </div>
+              </li>
+            } @else {
+              <li class="ok">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="icons/check.svg#check" />
+                </svg>
+                <div>
+                  <strong>Nenhuma conta em atraso</strong><span>Contas a pagar em dia</span>
+                </div>
+              </li>
+            }
+            @if (d.isFutureMonth) {
+              <li class="fail">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="icons/close.svg#close" />
+                </svg>
+                <div>
+                  <strong>Mês ainda não começou</strong
+                  ><span>O fechamento fica disponível a partir do primeiro dia do mês.</span>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+        <aside class="side">
+          <div class="notice info">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/info.svg#info" /></svg>
+            <div>
+              <strong>O que muda após fechar</strong>
+              <span
+                >Os valores são preservados. Criar, editar e cancelar lançamentos ou pagamentos fica
+                bloqueado para este mês.</span
+              >
+            </div>
+          </div>
+          @if (canEditOpening()) {
+            <button type="button" class="side-button" (click)="openOpening()">
+              {{ hasOpening() ? 'Ajustar saldo de abertura' : 'Definir saldo de abertura' }}
+            </button>
+          }
+          @if (d.isCurrentMonth) {
+            <div class="notice warning">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+              <div>
+                <strong>Mês ainda em andamento</strong>
+                <span
+                  >Os dados incluem lançamentos até {{ formatDate(d.today) }}. Confira com a
+                  tesouraria antes de encerrar.</span
+                >
+              </div>
+            </div>
+          }
+        </aside>
+      </div>
+
+      @if (carriedEntry(); as entry) {
+        <section class="panel carried">
+          <h2>Saldo de abertura herdado automaticamente</h2>
+          <p>
+            O saldo acumulado do fechamento de {{ monthLabel(d.opening.inheritedFrom!) }} passou a
+            ser a abertura de {{ monthLabel(d.period) }}.
+          </p>
+          <small class="muted"
+            >{{ formatDateTime(entry.at) }} · Sistema · Origem: encadeamento mensal</small
+          >
+        </section>
+      } @else if (d.opening.source === 'ADJUSTED' && d.opening.adjustmentReason) {
+        <section class="panel carried">
+          <h2>Saldo de abertura ajustado manualmente</h2>
+          <p>{{ d.opening.adjustmentReason }}</p>
+        </section>
+      }
+    }
+
+    @if (!firstUse() && d.cashOnHand.weeks.length) {
+      <section class="panel cash-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Saldo em mãos</h2>
+            <p class="subtitle">
+              Calculado a partir dos lançamentos. Já faz parte do saldo acumulado: o restante está no
+              banco.
+            </p>
+          </div>
+          <strong class="cash-total">{{ formatMoney(d.cashOnHand.total) }}</strong>
+        </div>
+        @if (d.cashOnHand.legacy) {
+          <p class="muted">
+            Mês fechado antes do cálculo automático: o valor acima foi informado manualmente no
+            fechamento.
+          </p>
+        } @else {
+          <dl class="summary">
+            <div><dt>Abertura em mãos</dt><dd>{{ formatMoney(d.cashOnHand.opening) }}</dd></div>
+            <div><dt>+ Contribuições em dinheiro</dt><dd>{{ formatMoney(d.cashOnHand.cashIn) }}</dd></div>
+            <div><dt>− Despesas pagas em dinheiro</dt><dd>{{ formatMoney(d.cashOnHand.cashOut) }}</dd></div>
+            <div><dt>− Depósitos no banco</dt><dd>{{ formatMoney(d.cashOnHand.deposits) }}</dd></div>
+            <div><dt>+ Saques do banco</dt><dd>{{ formatMoney(d.cashOnHand.withdrawals) }}</dd></div>
+            <div><dt><strong>= Saldo em mãos</strong></dt><dd>{{ formatMoney(d.cashOnHand.total) }}</dd></div>
+          </dl>
+          @if (cashNegative()) {
+            <div class="notice warning" role="alert">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+              <div>
+                <strong>O saldo em mãos calculado está negativo</strong>
+                <span
+                  >Saiu mais dinheiro do que entrou. Confira a abertura em mãos, o meio de pagamento das
+                  despesas e os depósitos lançados.</span
+                >
+              </div>
+            </div>
+          }
+        }
+
+        <h3 class="muted">Conferência semanal</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Semana</th>
+                <th>Calculado</th>
+                <th>Contado</th>
+                <th>Diferença</th>
+                <th>Observação</th>
+                <th>Informado por</th>
+                <th aria-label="Ações"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (week of d.cashOnHand.weeks; track week.start) {
+                <tr [class.future]="week.isFuture">
+                  <td>{{ weekLabel(week) }}</td>
+                  <td>{{ week.expected === null ? '—' : formatMoney(week.expected) }}</td>
+                  <td>
+                    @if (week.amount !== null) {
+                      <strong>{{ formatMoney(week.amount) }}</strong>
+                    } @else {
+                      <span class="muted">{{ week.isFuture ? 'Semana futura' : 'Não conferido' }}</span>
+                    }
+                  </td>
+                  <td>
+                    @if (week.difference !== null) {
+                      <span
+                        class="status"
+                        [class.success]="week.difference === '0.00'"
+                        [class.warning]="week.difference !== '0.00'"
+                        >{{ week.difference === '0.00' ? 'Confere' : signedMoney(week.difference) }}</span
+                      >
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td>{{ week.notes || '—' }}</td>
+                  <td>
+                    {{
+                      week.updatedBy
+                        ? week.updatedBy +
+                          (week.updatedAt ? ' · ' + formatDateTime(week.updatedAt) : '')
+                        : '—'
+                    }}
+                  </td>
+                  <td class="row-action">
+                    @if (canEditCash() && !week.isFuture) {
+                      <button
+                        type="button"
+                        class="link"
+                        (click)="openCash(week)"
+                        [attr.aria-label]="
+                          (week.amount === null ? 'Conferir' : 'Editar conferência de') +
+                          ' dinheiro em mãos da semana ' +
+                          weekLabel(week)
+                        "
+                      >
+                        {{ week.amount === null ? 'Conferir' : 'Editar' }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (closed()) {
+          <small class="muted">Valores preservados no fechamento. Reabra o mês para alterar.</small>
+        } @else {
+          <small class="muted"
+            >Conte o dinheiro em mãos no fim da semana e informe o total contado: ele é comparado com o
+            calculado e não altera os saldos.</small
+          >
+        }
+      </section>
+    }
+
+    @if (!firstUse() && !d.isFutureMonth) {
+      <section class="panel cash-panel transfers-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Depósitos e saques</h2>
+            <p class="subtitle">
+              Depósito leva o dinheiro em mãos para o banco; saque traz do banco para as mãos. Não são
+              entradas nem saídas: o saldo do mês e o acumulado não mudam.
+            </p>
+          </div>
+          @if (canEditCash()) {
+            <button type="button" class="primary" (click)="openTransfer()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/plus.svg#plus" /></svg>
+              Registrar
+            </button>
+          }
+        </div>
+        <div class="status-info">
+          <span class="status-detail">Depositado <strong>{{ formatMoney(d.cashTransfers.deposits) }}</strong></span>
+          <span class="status-detail">Sacado <strong>{{ formatMoney(d.cashTransfers.withdrawals) }}</strong></span>
+        </div>
+        @if (d.cashTransfers.items.length) {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Tipo</th>
+                  <th>Valor</th>
+                  <th>Observação</th>
+                  <th>Informado por</th>
+                  @if (canEditCash()) {
+                    <th class="table-actions">Ações</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of d.cashTransfers.items; track item.id) {
+                  <tr>
+                    <td>{{ formatDate(item.occurredOn) }}</td>
+                    <td>
+                      <span
+                        class="status"
+                        [class.success]="item.direction === 'DEPOSIT'"
+                        [class.warning]="item.direction === 'WITHDRAWAL'"
+                      >
+                        {{ directionLabel(item.direction) }}
+                      </span>
+                    </td>
+                    <td><strong>{{ formatMoney(item.amount) }}</strong></td>
+                    <td>{{ item.notes || '—' }}</td>
+                    <td>{{ (item.updatedBy || '—') + ' · ' + formatDateTime(item.updatedAt) }}</td>
+                    @if (canEditCash()) {
+                      <td class="table-actions">
+                        <app-grid-action
+                          icon="edit"
+                          label="Editar"
+                          [ariaLabel]="'Editar ' + transferTarget(item)"
+                          (action)="openTransfer(item)"
+                        />
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="muted">Nenhum depósito ou saque registrado neste mês.</p>
+        }
+        @if (closed()) {
+          <small class="muted">Valores preservados no fechamento. Reabra o mês para alterar.</small>
+        }
+      </section>
+    }
+
+    @if (!firstUse() && d.history.length) {
+      <section class="panel">
+        <h2>Histórico do período</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data e hora</th>
+                <th>Ação</th>
+                <th>Responsável</th>
+                <th>Detalhe</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of d.history; track entry.at + entry.action) {
+                <tr>
+                  <td>{{ formatDateTime(entry.at) }}</td>
+                  <td>{{ actionLabel(entry) }}</td>
+                  <td>{{ actorLabel(entry) }}</td>
+                  <td>{{ detailLabel(entry) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  } @else if (loading()) {
+    <p role="status">Carregando fechamento...</p>
+  } @else if (error()) {
+    <div class="panel" role="alert">
+      Não foi possível carregar o fechamento.
+      <button type="button" (click)="reload()">Tentar novamente</button>
+    </div>
+  }
+</div>
+
+<dialog #openingDialog aria-labelledby="opening-title" (cancel)="preventWhileBusy($event)">
+  @if (data(); as d) {
+    <form (submit)="$event.preventDefault(); saveOpening()">
+      <header>
+        <div>
+          <h2 id="opening-title">
+            {{ hasOpening() ? 'Ajustar saldo de abertura' : 'Definir saldo de abertura' }}
+          </h2>
+          <p>
+            {{ periodLabel(d.period) }} ·
+            {{ hasOpening() ? 'Ajuste auditado' : 'Primeiro período' }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="close"
+          aria-label="Fechar"
+          (click)="dismiss(openingDialog)"
+          [disabled]="busy()"
+        >
+          ×
+        </button>
+      </header>
+      <div class="dialog-body">
+        @if (hasOpening()) {
+          <div class="notice info">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/info.svg#info" /></svg>
+            <div>
+              <strong>Valor atual: {{ formatMoney(d.opening.amount) }}</strong>
+              <span>
+                @if (d.opening.inheritedFrom && d.opening.source !== 'ADJUSTED') {
+                  Abertura herdada do fechamento de {{ monthLabel(d.opening.inheritedFrom) }}.
+                }
+                Um ajuste manual exige justificativa.
+              </span>
+            </div>
+          </div>
+        } @else {
+          <p>
+            Informe o saldo disponível antes do primeiro mês de uso. Os meses seguintes herdarão o
+            saldo do fechamento anterior.
+          </p>
+        }
+        <label
+          >{{ hasOpening() ? 'Novo saldo de abertura *' : 'Saldo de abertura *' }}
+          <app-currency-input [formControl]="openingAmount" [required]="true" />
+        </label>
+        <label
+          >Dos quais em mãos (dinheiro físico)
+          <app-currency-input [formControl]="openingCash" />
+          <small class="muted">O restante é considerado no banco. Deixe zero se não havia dinheiro em mãos.</small>
+        </label>
+        @if (hasOpening()) {
+          <label
+            >Motivo do ajuste *
+            <textarea
+              [formControl]="openingReason"
+              maxlength="2000"
+              rows="4"
+              placeholder="Ex.: Conferência do saldo inicial com a tesouraria."
+            ></textarea>
+          </label>
+          <small class="muted">O relatório passará a indicar "saldo ajustado manualmente".</small>
+        }
+      </div>
+      <footer>
+        <button type="button" (click)="dismiss(openingDialog)" [disabled]="busy()">Voltar</button>
+        <button type="submit" class="primary" [disabled]="busy() || !openingValid()">
+          {{ busy() ? 'Salvando...' : hasOpening() ? 'Salvar ajuste' : 'Definir saldo' }}
+        </button>
+      </footer>
+    </form>
+  }
+</dialog>
+
+<dialog #closeDialog aria-labelledby="close-title" (cancel)="preventWhileBusy($event)">
+  @if (data(); as d) {
+    <header>
+      <div>
+        <h2 id="close-title">Fechar {{ monthLabel(d.period) }} de {{ d.period.year }}</h2>
+        <p>Confira o resultado antes de bloquear o mês.</p>
+      </div>
+      <button
+        type="button"
+        class="close"
+        aria-label="Fechar"
+        (click)="dismiss(closeDialog)"
+        [disabled]="busy()"
+      >
+        ×
+      </button>
+    </header>
+    <div class="dialog-body">
+      <dl class="summary">
+        <div>
+          <dt>Abertura</dt>
+          <dd>{{ formatMoney(d.opening.amount) }}</dd>
+        </div>
+        <div>
+          <dt>Entradas</dt>
+          <dd>{{ formatMoney(d.totals.income) }}</dd>
+        </div>
+        <div>
+          <dt>Saídas</dt>
+          <dd>{{ formatMoney(d.totals.expense) }}</dd>
+        </div>
+        <div>
+          <dt>Saldo do mês</dt>
+          <dd>{{ formatMoney(d.totals.balance) }}</dd>
+        </div>
+        <div>
+          <dt>Saldo acumulado</dt>
+          <dd>{{ formatMoney(d.totals.accumulated) }}</dd>
+        </div>
+        <div>
+          <dt>Em mãos</dt>
+          <dd>{{ formatMoney(d.totals.cashOnHand) }}</dd>
+        </div>
+        @if (d.totals.bank !== null) {
+          <div>
+            <dt>No banco</dt>
+            <dd>{{ formatMoney(d.totals.bank) }}</dd>
+          </div>
+        }
+      </dl>
+      @if (cashNegative()) {
+        <div class="notice warning">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+          <div>
+            <strong>O saldo em mãos calculado está negativo</strong>
+            <span>Ele será levado assim para a abertura do mês seguinte. Confira antes de fechar.</span>
+          </div>
+        </div>
+      }
+      @if (cashMismatchWeeks(); as weeks) {
+        <div class="notice warning">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+          <div>
+            <strong
+              >{{ weeks === 1 ? '1 semana conferida não bate' : weeks + ' semanas conferidas não batem' }}
+              com o calculado</strong
+            >
+            <span>A conferência não altera os saldos: o fechamento usa o valor calculado.</span>
+          </div>
+        </div>
+      }
+      @if (d.checks.overduePayables > 0) {
+        <div class="notice warning">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+          <div>
+            <strong>{{
+              d.checks.overduePayables === 1
+                ? 'Existe 1 conta vencida'
+                : 'Existem ' + d.checks.overduePayables + ' contas vencidas'
+            }}</strong>
+            <span>Você pode fechar mesmo assim. O aviso ficará registrado.</span>
+          </div>
+        </div>
+      }
+      <div class="notice info">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/info.svg#info" /></svg>
+        <div>
+          <strong>Após confirmar, os lançamentos ficam bloqueados</strong>
+          <span>Para corrigir o mês depois, será necessário reabrir com um motivo.</span>
+        </div>
+      </div>
+    </div>
+    <footer>
+      <button type="button" (click)="dismiss(closeDialog)" [disabled]="busy()">Voltar</button>
+      <button type="button" class="primary" (click)="confirmClose()" [disabled]="busy()">
+        {{ busy() ? 'Fechando...' : 'Confirmar fechamento' }}
+      </button>
+    </footer>
+  }
+</dialog>
+
+<dialog #reopenDialog aria-labelledby="reopen-title" (cancel)="preventWhileBusy($event)">
+  @if (data(); as d) {
+    <header>
+      <div>
+        <h2 id="reopen-title">Reabrir {{ monthLabel(d.period) }} de {{ d.period.year }}</h2>
+        <p>
+          {{
+            d.laterClosedMonths.length
+              ? 'Somente administradores podem usar a reabertura em cascata.'
+              : 'Os lançamentos do mês voltam a aceitar alterações.'
+          }}
+        </p>
+      </div>
+      <button
+        type="button"
+        class="close"
+        aria-label="Fechar"
+        (click)="dismiss(reopenDialog)"
+        [disabled]="busy()"
+      >
+        ×
+      </button>
+    </header>
+    <div class="dialog-body">
+      @if (d.laterClosedMonths.length) {
+        <div class="notice warning">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+          <div>
+            <strong>
+              @if (d.laterClosedMonths.length === 1) {
+                {{ monthTitle(d.laterClosedMonths[0]) }} também está fechado
+              } @else {
+                {{ d.laterClosedMonths.length }} meses posteriores também estão fechados
+              }
+            </strong>
+            <span
+              >Reabra primeiro o mês mais recente ou use a cascata autorizada para esta
+              igreja.</span
+            >
+          </div>
+        </div>
+        @if (cascadeAllowed()) {
+          <label class="cascade">
+            <input type="checkbox" [formControl]="cascade" />
+            <div>
+              <strong
+                >Reabrir também
+                {{
+                  d.laterClosedMonths.length === 1
+                    ? monthLabel(d.laterClosedMonths[0]) + ' de ' + d.laterClosedMonths[0].year
+                    : 'os meses posteriores'
+                }}</strong
+              >
+              <span
+                >Ordem de reabertura:
+                @for (item of reopenChain(); track item.year * 100 + item.month; let last = $last) {
+                  {{ monthLabel(item) }}{{ last ? '.' : ' → ' }}
+                }
+                @if (remainsOpen(); as next) {
+                  {{ monthTitle(next) }} permanece aberto.
+                }
+              </span>
+              <small>Administrador da igreja · Opção habilitada nas preferências</small>
+            </div>
+          </label>
+        } @else {
+          <p class="muted">
+            {{
+              d.cascadeReopenEnabled
+                ? 'Somente o administrador da igreja pode reabrir em cascata.'
+                : 'A reabertura em cascata está desativada nas configurações da igreja.'
+            }}
+            Reabra primeiro {{ periodLabel(d.laterClosedMonths[0]) }}.
+          </p>
+          <button
+            type="button"
+            class="link"
+            (click)="dismiss(reopenDialog); goTo(d.laterClosedMonths[0])"
+          >
+            Ir para {{ monthLabel(d.laterClosedMonths[0]) }}
+          </button>
+        }
+      }
+      <label
+        >Motivo da reabertura *
+        <textarea
+          [formControl]="reopenReason"
+          maxlength="2000"
+          rows="4"
+          placeholder="Ex.: Revisar um lançamento identificado na conferência."
+        ></textarea>
+      </label>
+      <small class="muted">A operação e a justificativa ficam registradas na auditoria.</small>
+    </div>
+    <footer>
+      <button type="button" (click)="dismiss(reopenDialog)" [disabled]="busy()">Voltar</button>
+      <button
+        type="button"
+        class="primary"
+        (click)="confirmReopen()"
+        [disabled]="busy() || !reopenValid()"
+      >
+        {{
+          busy()
+            ? 'Reabrindo...'
+            : reopenChain().length > 1
+              ? 'Reabrir ' + reopenChain().length + ' meses'
+              : 'Reabrir mês'
+        }}
+      </button>
+    </footer>
+  }
+</dialog>
+
+<dialog #cashDialog aria-labelledby="cash-title" (cancel)="preventWhileBusy($event)">
+  @if (cashWeek(); as week) {
+    <form (submit)="$event.preventDefault(); saveCash()">
+      <header>
+        <div>
+          <h2 id="cash-title">Conferência do dinheiro em mãos · semana {{ weekLabel(week) }}</h2>
+          <p>{{ data() ? periodLabel(data()!.period) : '' }} · Alteração auditada</p>
+        </div>
+        <button
+          type="button"
+          class="close"
+          aria-label="Fechar"
+          (click)="dismiss(cashDialog)"
+          [disabled]="busy()"
+        >
+          ×
+        </button>
+      </header>
+      <div class="dialog-body">
+        <div class="notice info">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/info.svg#info" /></svg>
+          <div>
+            <strong>Conte todo o dinheiro em mãos no fim da semana</strong>
+            <span
+              >Informe o total contado. Ele é comparado com o saldo calculado
+              @if (week.expected !== null) {
+                ({{ formatMoney(week.expected) }})
+              }
+              e não altera os saldos do mês.</span
+            >
+          </div>
+        </div>
+        <label
+          >Total contado em mãos *
+          <app-currency-input [formControl]="cashAmount" [required]="true" />
+        </label>
+        <label
+          >Observação
+          <textarea
+            [formControl]="cashNotes"
+            maxlength="500"
+            rows="3"
+            placeholder="Ex.: Contado por Ana e João após o culto de domingo."
+          ></textarea>
+        </label>
+        @if (cashPreview(); as preview) {
+          <small class="muted"
+            >Diferença para o calculado:
+            <strong>{{ preview === '0.00' ? 'confere' : signedMoney(preview) }}</strong></small
+          >
+        }
+      </div>
+      <footer>
+        @if (week.amount !== null) {
+          <button type="button" class="danger" (click)="removeCash()" [disabled]="busy()">
+            Remover
+          </button>
+        }
+        <button type="button" (click)="dismiss(cashDialog)" [disabled]="busy()">Voltar</button>
+        <button type="submit" class="primary" [disabled]="busy() || !cashValid()">
+          {{ busy() ? 'Salvando...' : 'Salvar' }}
+        </button>
+      </footer>
+    </form>
+  }
+</dialog>
+
+<dialog #transferDialog aria-labelledby="transfer-title" (cancel)="preventWhileBusy($event)">
+  @if (transferEditing(); as editing) {
+    <form (submit)="$event.preventDefault(); saveTransfer()">
+      <header>
+        <div>
+          <h2 id="transfer-title">
+            {{ editing === 'new' ? 'Registrar depósito ou saque' : 'Editar ' + directionLabel(editing.direction).toLowerCase() }}
+          </h2>
+          <p>{{ data() ? periodLabel(data()!.period) : '' }} · Alteração auditada</p>
+        </div>
+        <button
+          type="button"
+          class="close"
+          aria-label="Fechar"
+          (click)="dismiss(transferDialog)"
+          [disabled]="busy()"
+        >
+          ×
+        </button>
+      </header>
+      <div class="dialog-body">
+        <div class="side" role="radiogroup" aria-labelledby="transfer-direction-label">
+          <span id="transfer-direction-label" class="muted">Tipo *</span>
+          <label class="cascade">
+            <input type="radio" value="DEPOSIT" [formControl]="transferDirection" />
+            <div><strong>Depósito</strong><span>Dinheiro em mãos levado ao banco</span></div>
+          </label>
+          <label class="cascade">
+            <input type="radio" value="WITHDRAWAL" [formControl]="transferDirection" />
+            <div><strong>Saque</strong><span>Dinheiro retirado do banco para pagar em espécie</span></div>
+          </label>
+        </div>
+        <label
+          >Data *
+          <input
+            type="date"
+            [formControl]="transferDate"
+            [min]="transferDateMin()"
+            [max]="transferDateMax()"
+            required
+          />
+        </label>
+        <label
+          >Valor *
+          <app-currency-input [formControl]="transferAmount" [required]="true" />
+        </label>
+        <label
+          >Observação
+          <textarea
+            [formControl]="transferNotes"
+            maxlength="500"
+            rows="3"
+            placeholder="Ex.: Depósito das ofertas de domingo na agência."
+          ></textarea>
+        </label>
+      </div>
+      <footer>
+        @if (editing !== 'new') {
+          <button type="button" class="danger" (click)="removeTransfer()" [disabled]="busy()">
+            Remover
+          </button>
+        }
+        <button type="button" (click)="dismiss(transferDialog)" [disabled]="busy()">Voltar</button>
+        <button type="submit" class="primary" [disabled]="busy() || !transferValid()">
+          {{ busy() ? 'Salvando...' : 'Salvar' }}
+        </button>
+      </footer>
+    </form>
+  }
+</dialog>

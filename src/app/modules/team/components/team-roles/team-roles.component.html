@@ -1,0 +1,67 @@
+<div class="roles-content">
+  @if (user(); as u) {
+    <header>
+      <h1>Editar perfis de {{ firstName() }}</h1>
+      <p>As permissões efetivas são a união dos perfis selecionados.</p>
+    </header>
+
+    <div class="layout">
+      <form class="panel" (ngSubmit)="save()">
+        <h2>{{ u.name || u.email }}</h2>
+        <p class="muted">{{ u.email }} · Associação {{ statusLabels[u.status] === 'Ativo' ? 'ativa' : statusLabels[u.status].toLowerCase() }}</p>
+
+        <fieldset [disabled]="u.isSelf || busy()">
+          <legend class="sr-hidden">Perfis</legend>
+          @for (item of roles; track item.role) {
+            <label class="role-option">
+              <input type="checkbox" [checked]="selected().includes(item.role)" (change)="toggle(item.role, $any($event.target).checked)" />
+              <span><strong>{{ item.label }}</strong><small>{{ item.description }}</small></span>
+            </label>
+          }
+        </fieldset>
+        @if (!selected().length) {
+          <small class="error">Selecione ao menos um perfil. Para tirar o acesso, altere a situação do usuário.</small>
+        }
+
+        <label class="reason">Motivo da alteração *
+          <input type="text" [formControl]="reason" maxlength="2000" placeholder="Ex.: Ricardo passa a apoiar a administração da igreja."
+            [readonly]="u.isSelf" />
+        </label>
+
+        <footer>
+          <button type="button" (click)="back()" [disabled]="busy()">Cancelar</button>
+          <button type="submit" class="primary" [disabled]="busy() || !valid()">{{ busy() ? 'Salvando...' : 'Salvar perfis' }}</button>
+        </footer>
+      </form>
+
+      <aside>
+        <section class="preview">
+          <h2>Prévia das permissões</h2>
+          @if (preview().length) {
+            <ul>
+              @for (permission of preview(); track permission) {
+                <li><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/check.svg#check" /></svg>{{ permission }}</li>
+              }
+            </ul>
+          } @else {
+            <p class="muted">Nenhum perfil selecionado.</p>
+          }
+        </section>
+        <div class="notice warning">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+          <div>
+            <strong>Proteção da administração</strong>
+            <span>Você não pode alterar os próprios perfis. A igreja sempre deve manter um administrador ativo.</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  } @else if (loading()) {
+    <p role="status">Carregando usuário...</p>
+  } @else if (notFound()) {
+    <div class="panel" role="alert">
+      <p>Este usuário não tem mais acesso à igreja.</p>
+      <button type="button" (click)="back()">Voltar para usuários</button>
+    </div>
+  }
+</div>

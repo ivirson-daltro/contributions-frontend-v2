@@ -1,0 +1,94 @@
+<dialog #dialog aria-labelledby="fee-title" (cancel)="close()">
+  <header>
+    <div>
+      <h2 id="fee-title">Taxas associativas</h2>
+      @if (period(); as p) {
+        <div class="period">
+          <button type="button" class="icon" aria-label="Mês anterior" (click)="navigate(-1)" [disabled]="loading()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/chevron-left.svg#chevron-left" /></svg>
+          </button>
+          <p>{{ periodLabel(p) }} · Consulta, sem gerar despesa.{{ data()?.closed ? ' Mês fechado.' : '' }}</p>
+          <button type="button" class="icon" aria-label="Próximo mês" (click)="navigate(1)" [disabled]="loading()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/chevron-right.svg#chevron-right" /></svg>
+          </button>
+        </div>
+      }
+    </div>
+    <button type="button" class="close" aria-label="Fechar" (click)="close()">×</button>
+  </header>
+
+  <div class="body" [attr.aria-busy]="loading()">
+    @if (data(); as d) {
+      <section class="base">
+        <h3>Base de cálculo</h3>
+        <dl>
+          @for (line of d.base.byType; track line.typeId) {
+            <div><dt>{{ line.description }} · {{ countLabel(line.count) }}</dt><dd>{{ money(line.total) }}</dd></div>
+          } @empty {
+            <div><dt>Nenhum lançamento que entra na base neste mês</dt><dd>{{ money('0') }}</dd></div>
+          }
+          <div class="total"><dt>Total da base</dt><dd>{{ money(d.base.total) }}</dd></div>
+        </dl>
+      </section>
+
+      @if (d.rules.length) {
+        <div class="rules">
+          @for (rule of d.rules; track rule.ruleId) {
+            <article class="rule">
+              <h3>{{ rule.name }} · {{ percentLabel(rule.percent) }}</h3>
+              <small>{{ roundingLabel(rule.rounding) }}{{ rule.final !== rule.gross ? ' · calculado ' + money(rule.gross) : '' }}</small>
+              <div>
+                <strong>{{ money(rule.final) }}</strong>
+                <button type="button" class="copy" (click)="copy(rule.final, rule.name)" [attr.aria-label]="'Copiar valor de ' + rule.name">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/copy.svg#copy" /></svg>
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <p class="muted">Nenhuma regra ativa. Configure as regras em Configurações › Taxas.</p>
+      }
+
+      @if (legacyRules().length || d.excluded.length) {
+        <div class="notice">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+          <div>
+            <strong>{{ legacyRules().length ? 'Compatibilidade com o histórico' : 'Fora da base de cálculo' }}</strong>
+            <span>
+              @if (legacyRules().length) {
+                {{ legacyRules()[0].name }} usa centavos fixos em ,09.
+              }
+              @if (d.excluded.length) {
+                @for (line of d.excluded; track line.typeId; let last = $last) {
+                  {{ line.description }} ({{ money(line.total) }}){{ last ? '' : ', ' }}
+                }
+                {{ d.excluded.length === 1 ? 'fica' : 'ficam' }} fora da base.
+              }
+            </span>
+          </div>
+        </div>
+      }
+
+      <section class="combined">
+        <div>
+          <small>Total combinado</small>
+          <strong>{{ money(d.total) }}</strong>
+        </div>
+        <button type="button" class="copy" (click)="copy(d.total, 'Total combinado')" aria-label="Copiar total combinado">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/copy.svg#copy" /></svg>
+        </button>
+      </section>
+      <small class="muted">O cálculo apenas consulta os lançamentos ativos do mês.</small>
+    } @else if (loading()) {
+      <p role="status">Calculando...</p>
+    } @else if (error()) {
+      <p role="alert">Não foi possível calcular as taxas. <button type="button" class="link" (click)="load(period()!)">Tentar novamente</button></p>
+    }
+  </div>
+
+  <footer>
+    <button type="button" (click)="close()">Voltar</button>
+    <button type="button" class="primary" (click)="close()">Concluir</button>
+  </footer>
+</dialog>

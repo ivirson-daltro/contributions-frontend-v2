@@ -28,7 +28,7 @@
       <label>Data *
         <input type="date" formControlName="occurredOn" />
       </label>
-      <label class="wide">Categoria *
+      <label>Categoria *
         <select formControlName="categoryId">
           <option value="">Selecione</option>
           @if (editing(); as item) {
@@ -39,6 +39,21 @@
           @for (category of categories(); track category.id) {
             @if (category.active || category.id === editing()?.category?.id) {
               <option [value]="category.id" [disabled]="!category.active">{{ category.description }}{{ category.active ? '' : ' (inativa)' }}</option>
+            }
+          }
+        </select>
+      </label>
+      <label>Meio de pagamento *
+        <select formControlName="paymentMethodId">
+          <option value="">{{ form.controls.paymentMethodId.disabled ? 'Não informado' : 'Selecione' }}</option>
+          @if (editing()?.paymentMethod; as current) {
+            @if (!hasPaymentMethod(current.id)) {
+              <option [value]="current.id" disabled>{{ current.description }}</option>
+            }
+          }
+          @for (method of paymentMethods(); track method.id) {
+            @if (method.active || method.id === editing()?.paymentMethod?.id) {
+              <option [value]="method.id" [disabled]="!method.active">{{ method.description }}{{ method.active ? '' : ' (inativo)' }}</option>
             }
           }
         </select>

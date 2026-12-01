@@ -29,7 +29,7 @@ describe('Tenant routes', () => {
   const dashboard = { getSummary: vi.fn(), getSeries: vi.fn() };
   const members = { list: vi.fn(), listTypes: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() };
   const settings = { getLogo: vi.fn() };
-  const expenses = { list: vi.fn(), categories: vi.fn() };
+  const expenses = { list: vi.fn(), categories: vi.fn(), paymentMethods: vi.fn() };
   const contributions = {
     list: vi.fn(),
     listTypes: vi.fn(),
@@ -85,6 +85,7 @@ describe('Tenant routes', () => {
       data: [], meta: { page: 1, pageSize: 20, total: 0, totals: { amount: '0.00', count: 0 } },
     });
     expenses.categories.mockReset().mockResolvedValue([]);
+    expenses.paymentMethods.mockReset().mockResolvedValue([]);
 
     TestBed.configureTestingModule({
       providers: [

@@ -99,7 +99,22 @@
           <table>
             <thead>
               <tr>
-                <th>Data</th>
+                @let dateOrder = dateSortOrder();
+                <th [attr.aria-sort]="dateOrder === 'asc' ? 'ascending' : dateOrder === 'desc' ? 'descending' : 'none'">
+                  <button
+                    type="button"
+                    class="sort-header"
+                    [class.active]="!!dateOrder"
+                    [disabled]="listLoading()"
+                    [title]="dateOrder === 'desc' ? 'Ordenar das mais antigas para as mais recentes' : 'Ordenar das mais recentes para as mais antigas'"
+                    (click)="toggleDateSort()"
+                  >
+                    Data
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <use [attr.href]="dateOrder === 'asc' ? 'icons/arrow-up.svg#arrow-up' : 'icons/arrow-down.svg#arrow-down'" />
+                    </svg>
+                  </button>
+                </th>
                 <th>Membro</th>
                 <th>Tipo</th>
                 <th>Meio</th>

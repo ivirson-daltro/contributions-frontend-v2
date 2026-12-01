@@ -60,27 +60,34 @@
         Contas a pagar
       </a>
       }
-      @if (tenant()?.membership?.roles?.includes('TENANT_ADMIN')) {
-      <button class="navigation-item" type="button" disabled>
+      @if (canReadClosings(tenant()?.membership?.roles ?? [])) {
+      <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }" [routerLink]="['/tenant', tenantSlug, 'closing']">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/calendar-details.svg#calendar-details" />
         </svg>
         Fechamento mensal
-      </button>
-
+      </a>
+      }
+      @if (tenant()?.membership?.roles?.includes('TENANT_ADMIN') || canReadAudit(tenant()?.membership?.roles ?? [])) {
       <span class="navigation-label administration-label">ADMINISTRAÇÃO</span>
-      <button class="navigation-item" type="button" disabled>
+      }
+      @if (tenant()?.membership?.roles?.includes('TENANT_ADMIN')) {
+      <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLink]="['/tenant', tenantSlug, 'users']">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/users.svg#users" />
         </svg>
         Usuários e convites
-      </button>
-      <button class="navigation-item" type="button" disabled>
+      </a>
+      }
+      @if (canReadAudit(tenant()?.membership?.roles ?? [])) {
+      <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLink]="['/tenant', tenantSlug, 'audit']">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/shield-check.svg#shield-check" />
         </svg>
         Auditoria
-      </button>
+      </a>
+      }
+      @if (tenant()?.membership?.roles?.includes('TENANT_ADMIN')) {
       <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLink]="['/tenant', tenantSlug, 'settings']">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/settings.svg#settings" />

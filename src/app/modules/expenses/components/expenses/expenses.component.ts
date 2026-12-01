@@ -8,7 +8,7 @@ import { DataPaginationComponent } from '../../../../shared/components/data-pagi
 import { DateRangeComponent } from '../../../../shared/components/date-range/date-range.component';
 import { GridActionComponent } from '../../../../shared/components/grid-action/grid-action.component';
 import { SettingsService } from '../../../settings/services/settings.service';
-import { Expense, ExpenseCategory, ExpenseDetail, ExpenseList, ExpenseQuery, ExpenseSort } from '../../models/expense';
+import { Expense, ExpenseCategory, ExpenseDetail, ExpenseList, ExpensePaymentMethod, ExpenseQuery, ExpenseSort } from '../../models/expense';
 import { expenseError, isStaleExpense } from '../../services/expense-errors';
 import { ExpensesService } from '../../services/expenses.service';
 import { ExpenseAttachmentsComponent } from '../expense-attachments/expense-attachments.component';
@@ -37,6 +37,7 @@ export class ExpensesComponent implements OnInit {
   private expenseRequest = 0;
   protected readonly canWrite = computed(() => canWriteExpenses(this.roles()));
   protected readonly categories = signal<ExpenseCategory[]>([]);
+  protected readonly paymentMethods = signal<ExpensePaymentMethod[]>([]);
   protected readonly catalogError = signal(false);
   protected readonly catalogLoading = signal(true);
   protected readonly limits = signal<{ maxMb: number; maxFiles: number } | null>(null);
@@ -105,8 +106,14 @@ export class ExpensesComponent implements OnInit {
     this.catalogLoading.set(true);
     this.catalogError.set(false);
     try {
-      const categories = await this.service.categories(this.accessToken(), this.tenantId());
-      if (!this.destroyRef.destroyed) this.categories.set(categories);
+      const [categories, paymentMethods] = await Promise.all([
+        this.service.categories(this.accessToken(), this.tenantId()),
+        this.service.paymentMethods(this.accessToken(), this.tenantId()),
+      ]);
+      if (!this.destroyRef.destroyed) {
+        this.categories.set(categories);
+        this.paymentMethods.set(paymentMethods);
+      }
     } catch (error) {
       if (!this.destroyRef.destroyed) {
         this.catalogError.set(true);

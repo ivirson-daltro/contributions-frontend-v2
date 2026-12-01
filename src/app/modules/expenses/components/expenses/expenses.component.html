@@ -16,7 +16,7 @@
     </div>
   }
   @if (catalogError()) {
-    <div class="feedback" role="alert">Não foi possível carregar as categorias.
+    <div class="feedback" role="alert">Não foi possível carregar as categorias e os meios de pagamento.
       <button type="button" (click)="loadCategories()">Tentar novamente</button>
     </div>
   }
@@ -63,6 +63,7 @@
               <th [attr.aria-sort]="applied.sort === 'date' ? (applied.order === 'asc' ? 'ascending' : 'descending') : 'none'"><button type="button" (click)="sortBy('date')">Data ↕</button></th>
               <th [attr.aria-sort]="applied.sort === 'description' ? (applied.order === 'asc' ? 'ascending' : 'descending') : 'none'"><button type="button" (click)="sortBy('description')">Descrição ↕</button></th>
               <th [attr.aria-sort]="applied.sort === 'category' ? (applied.order === 'asc' ? 'ascending' : 'descending') : 'none'"><button type="button" (click)="sortBy('category')">Categoria ↕</button></th>
+              <th>Meio</th>
               <th>Origem</th>
               <th>Observação</th>
               <th [attr.aria-sort]="applied.sort === 'amount' ? (applied.order === 'asc' ? 'ascending' : 'descending') : 'none'"><button type="button" (click)="sortBy('amount')">Valor ↕</button></th>
@@ -75,6 +76,7 @@
                   <td>{{ formatDate(item.occurredOn) }}</td>
                   <td>{{ item.description || 'Sem descrição' }} @if (item.status === 'VOIDED') { <span class="voided">Cancelada</span> }</td>
                   <td>{{ item.category?.description ?? 'Não informada' }}</td>
+                  <td [class.muted-cell]="!item.paymentMethod">{{ item.paymentMethod?.description ?? 'Não informado' }}</td>
                   <td><span class="badge" [attr.title]="item.origin === 'PAYABLE' ? 'Despesa vinculada a pagamento; a correção depende do estorno da baixa.' : null">{{ item.origin === 'PAYABLE' ? 'Contas a pagar' : 'Manual' }}</span></td>
                   <td class="expense-notes">
                     {{ item.notes || '—' }}
@@ -113,7 +115,7 @@
 
   <app-expense-attachments [accessToken]="accessToken()" [tenantId]="tenantId()" />
 
-  <app-expense-form [accessToken]="accessToken()" [tenantId]="tenantId()" [categories]="categories()" [limits]="limits()"
+  <app-expense-form [accessToken]="accessToken()" [tenantId]="tenantId()" [categories]="categories()" [paymentMethods]="paymentMethods()" [limits]="limits()"
     (saved)="loadList(applied.page)" (refreshRequested)="loadList(applied.page)" />
 
   <app-custom-confirm title="Cancelar despesa" message="A despesa será cancelada, mas continuará no histórico."

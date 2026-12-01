@@ -57,7 +57,7 @@ export class ContributionsComponent implements OnInit {
   };
   protected readonly selectedFilterMember = signal<MemberLookup | null>(null);
   protected readonly pageSizes = [10, 20, 50, 100];
-  protected appliedFilters: ContributionQuery = { page: 1, pageSize: 20, status: 'ACTIVE' };
+  protected appliedFilters: ContributionQuery = { page: 1, pageSize: 20, status: 'ACTIVE', sort: 'date', order: 'desc' };
   protected pendingPage = 1;
 
   protected readonly list = signal<ContributionList | null>(null);
@@ -151,10 +151,23 @@ export class ContributionsComponent implements OnInit {
       from: values.from,
       to: values.to,
       status: 'ACTIVE',
+      sort: this.appliedFilters.sort,
+      order: this.appliedFilters.order,
       page: 1,
       pageSize: this.appliedFilters.pageSize,
     };
     void this.loadList(1);
+  }
+
+  /** Alterna a ordenação por data (mais recentes ↔ mais antigas) e volta para a primeira página. */
+  protected toggleDateSort(): void {
+    const order = this.appliedFilters.sort === 'date' && this.appliedFilters.order === 'desc' ? 'asc' : 'desc';
+    this.appliedFilters = { ...this.appliedFilters, sort: 'date', order, page: 1 };
+    void this.loadList(1);
+  }
+
+  protected dateSortOrder(): 'asc' | 'desc' | null {
+    return this.appliedFilters.sort === 'date' ? (this.appliedFilters.order ?? 'desc') : null;
   }
 
   protected clearFilters(dateRange: DateRangeComponent): void {

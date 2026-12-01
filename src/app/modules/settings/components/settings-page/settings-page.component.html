@@ -547,17 +547,25 @@
             </div>
             @if (fee.rounding === 'LEGACY_CENTS_09') {
               <p class="warning">
-                Compatibilidade v1: o resultado terá centavos fixos em 09, inclusive para base zero.
+                Compatibilidade: descarta os centavos e fixa ,09, inclusive com base zero (base zero resulta em R$ 0,09).
               </p>
+            } @else {
+              <p>Meio para cima em 2 casas. Base zero resulta em R$ 0,00.</p>
             }
             <div class="actions">
               <label class="inline"
                 ><input type="checkbox" [name]="'feeActive' + i" [(ngModel)]="fee.active" />
-                Ativa</label
+                Regra ativa</label
               >
               <button type="button" (click)="removeFee(i)" [disabled]="saving()">Remover</button>
             </div>
           </div>
+        }
+        @if (hasLegacyFee()) {
+          <p class="warning">
+            <strong>Use o modo legado apenas para compatibilidade.</strong> Igrejas novas usam o centavo mais próximo.
+            Alterar as regras não cria contas nem despesas automaticamente.
+          </p>
         }
         <div class="actions">
           <button type="button" (click)="addFee()" [disabled]="saving()">Adicionar regra</button>

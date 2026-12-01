@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, inp
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CurrencyInputComponent } from '../../../../shared/components/currency-input/currency-input.component';
 import { ToastService } from '../../../../core/ui/toast.service';
-import { CreateExpense, ExpenseCategory, ExpenseDetail, ExpenseFields, UpdateExpense } from '../../models/expense';
+import { CreateExpense, ExpenseCategory, ExpenseDetail, ExpenseFields, ExpensePaymentMethod, UpdateExpense } from '../../models/expense';
 import { expenseError, isStaleExpense } from '../../services/expense-errors';
 import { ExpensesService } from '../../services/expenses.service';
 
@@ -33,6 +33,7 @@ export class ExpenseFormComponent {
   readonly accessToken = input.required<string>();
   readonly tenantId = input.required<string>();
   readonly categories = input.required<ExpenseCategory[]>();
+  readonly paymentMethods = input.required<ExpensePaymentMethod[]>();
   readonly limits = input<{ maxMb: number; maxFiles: number } | null>(null);
   readonly saved = output<void>();
   readonly refreshRequested = output<void>();
@@ -55,6 +56,7 @@ export class ExpenseFormComponent {
     amount: new FormControl('', { nonNullable: true, validators: Validators.required }),
     occurredOn: new FormControl('', { nonNullable: true, validators: Validators.required }),
     categoryId: new FormControl('', { nonNullable: true, validators: Validators.required }),
+    paymentMethodId: new FormControl('', { nonNullable: true, validators: Validators.required }),
     notes: new FormControl('', { nonNullable: true, validators: Validators.maxLength(2000) }),
   });
 
@@ -82,22 +84,29 @@ export class ExpenseFormComponent {
       amount: item?.amount ?? '',
       occurredOn: item?.occurredOn ?? '',
       categoryId: item?.category?.id ?? '',
+      paymentMethodId: item?.paymentMethod?.id ?? '',
       notes: item?.notes ?? '',
     });
     if (item && item.isMonthClosed !== false) {
       this.form.controls.amount.disable();
       this.form.controls.occurredOn.disable();
       this.form.controls.categoryId.disable();
+      this.form.controls.paymentMethodId.disable();
     } else {
       this.form.controls.amount.enable();
       this.form.controls.occurredOn.enable();
       this.form.controls.categoryId.enable();
+      this.form.controls.paymentMethodId.enable();
     }
     this.dialog().nativeElement.showModal();
   }
 
   protected hasCategory(id: string): boolean {
     return this.categories().some((category) => category.id === id);
+  }
+
+  protected hasPaymentMethod(id: string): boolean {
+    return this.paymentMethods().some((method) => method.id === id);
   }
 
   protected preventClose(event: Event): void {
@@ -206,13 +215,19 @@ export class ExpenseFormComponent {
       this.toast.warning('Preencha os campos obrigatórios, com categoria ativa e valor positivo.');
       return;
     }
+    const currentMethodId = this.editing()?.paymentMethod?.id;
+    if (this.form.controls.paymentMethodId.enabled && value.paymentMethodId !== currentMethodId &&
+        !this.paymentMethods().some((method) => method.active && method.id === value.paymentMethodId)) {
+      this.toast.warning('Selecione um meio de pagamento ativo.');
+      return;
+    }
     if (this.pendingFiles().some((file) => file.state !== 'ready' || !file.id)) {
       this.toast.warning('Remova os comprovantes com erro antes de salvar.');
       return;
     }
     const fields: ExpenseFields = {
       description: value.description.trim(), amount: value.amount, occurredOn: value.occurredOn,
-      categoryId: value.categoryId, notes: value.notes.trim() || null,
+      categoryId: value.categoryId, paymentMethodId: value.paymentMethodId, notes: value.notes.trim() || null,
     };
     const attachmentIds = this.pendingFiles().flatMap((file) => file.id ? [file.id] : []);
     const item = this.editing();
@@ -223,6 +238,9 @@ export class ExpenseFormComponent {
       if (item.isMonthClosed === false && fields.amount !== item.amount) update.amount = fields.amount;
       if (item.isMonthClosed === false && fields.occurredOn !== item.occurredOn) update.occurredOn = fields.occurredOn;
       if (item.isMonthClosed === false && fields.categoryId !== item.category?.id) update.categoryId = fields.categoryId;
+      if (item.isMonthClosed === false && fields.paymentMethodId !== item.paymentMethod?.id) {
+        update.paymentMethodId = fields.paymentMethodId;
+      }
       if (fields.notes !== item.notes) update.notes = fields.notes;
       if (attachmentIds.length) update.attachmentIds = attachmentIds;
       if (Object.keys(update).length === 1) {

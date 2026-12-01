@@ -11,7 +11,8 @@ import { ExpensesComponent } from './expenses.component';
 describe('ExpensesComponent', () => {
   const manual: ExpenseDetail = {
     id: 'manual', description: 'Água', amount: '315.50', occurredOn: '2026-11-12',
-    category: { id: 'category', description: 'Serviços' }, notes: null, status: 'ACTIVE', origin: 'MANUAL',
+    category: { id: 'category', description: 'Serviços' }, paymentMethod: { id: 'cash', description: 'Dinheiro', kind: 'CASH' },
+    notes: null, status: 'ACTIVE', origin: 'MANUAL',
     voidReason: null, attachmentsCount: 0, isMonthClosed: false, version: 3, attachments: [], payment: null, createdBy: null,
   };
   const payable: ExpenseDetail = { ...manual, id: 'payable', description: 'Aluguel', origin: 'PAYABLE', attachmentsCount: 1,
@@ -21,7 +22,7 @@ describe('ExpensesComponent', () => {
   const list: ExpenseList = {
     data: [manual, payable], meta: { page: 1, pageSize: 20, total: 40, totals: { amount: '5000.00', count: 40 } },
   };
-  const service = { list: vi.fn(), categories: vi.fn(), get: vi.fn(), void: vi.fn(), report: vi.fn(), attachmentBlob: vi.fn(), attachmentDownloadUrl: vi.fn() };
+  const service = { list: vi.fn(), categories: vi.fn(), paymentMethods: vi.fn(), get: vi.fn(), void: vi.fn(), report: vi.fn(), attachmentBlob: vi.fn(), attachmentDownloadUrl: vi.fn() };
   const settings = { getPreferences: vi.fn() };
   const toast = { warning: vi.fn(), error: vi.fn(), success: vi.fn() };
   let fixture: ComponentFixture<ExpensesComponent>;
@@ -32,6 +33,7 @@ describe('ExpensesComponent', () => {
     vi.clearAllMocks();
     service.list.mockReset().mockResolvedValue(list);
     service.categories.mockReset().mockResolvedValue([{ id: 'category', description: 'Serviços', active: true }]);
+    service.paymentMethods.mockReset().mockResolvedValue([{ id: 'cash', description: 'Dinheiro', kind: 'CASH', active: true }]);
     service.get.mockReset().mockImplementation((_token, _tenant, id) => Promise.resolve(id === 'payable' ? payable : manual));
     service.attachmentBlob.mockReset().mockRejectedValue(new Error('Prévia indisponível'));
     service.void.mockReset().mockResolvedValue({ ...manual, status: 'VOIDED' });
@@ -53,6 +55,8 @@ describe('ExpensesComponent', () => {
     fixture.componentRef.setInput('roles', ['TENANT_ADMIN']);
     fixture.detectChanges();
     await fixture.whenStable();
+    // Categorias e meios de pagamento carregam em paralelo antes de liberar a edição
+    await vi.waitFor(() => expect(fixture.componentInstance['catalogLoading']()).toBe(false));
     fixture.detectChanges();
   });
 
@@ -181,6 +185,17 @@ describe('ExpensesComponent', () => {
     fixture.detectChanges();
     expect(element.querySelector('app-expense-form h2')?.textContent).toContain('Editar despesa');
     expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalled();
+  });
+
+  it('shows the payment method of each expense and "Não informado" for legacy ones', async () => {
+    service.list.mockResolvedValue({ ...list, data: [manual, { ...payable, paymentMethod: null }] });
+    fixture.componentInstance['applyFilters']();
+    const rows = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr'));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(rows()[1]?.querySelector('td.muted-cell')?.textContent?.trim()).toBe('Não informado');
+    });
+    expect(rows()[0].textContent).toContain('Dinheiro');
   });
 
   it('keeps observations and cancellation reasons available in the grid', async () => {

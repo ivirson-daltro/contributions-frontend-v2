@@ -21,3 +21,34 @@ export function canReadPayables(roles: readonly string[]): boolean {
 export function canWritePayables(roles: readonly string[]): boolean {
   return roles.some((role) => ['TENANT_ADMIN', 'TREASURER'].includes(role));
 }
+
+export function canReadClosings(roles: readonly string[]): boolean {
+  return roles.some((role) => ['TENANT_ADMIN', 'TREASURER', 'FISCAL', 'PRESIDENT'].includes(role));
+}
+
+/** Espelha `fees:calculate` do backend */
+export function canCalculateFees(roles: readonly string[]): boolean {
+  return roles.some((role) => ['TENANT_ADMIN', 'TREASURER'].includes(role));
+}
+
+/** Espelha `audit:read` do backend */
+export function canReadAudit(roles: readonly string[]): boolean {
+  return roles.some((role) => ['TENANT_ADMIN', 'FISCAL', 'PRESIDENT'].includes(role));
+}
+
+/** Definir/ajustar saldo de abertura e fechar o mês */
+export function canCloseMonth(roles: readonly string[]): boolean {
+  return roles.some((role) => ['TENANT_ADMIN', 'TREASURER'].includes(role));
+}
+
+export function canSetCashOnHand(roles: readonly string[]): boolean {
+  return roles.some((role) => ['TENANT_ADMIN', 'TREASURER'].includes(role));
+}
+
+export function canReopenMonth(roles: readonly string[]): boolean {
+  return roles.some((role) => ['TENANT_ADMIN', 'TREASURER', 'PRESIDENT'].includes(role));
+}
+
+export function canGenerateMonthlyReport(roles: readonly string[]): boolean {
+  return roles.some((role) => ['TENANT_ADMIN', 'TREASURER'].includes(role));
+}

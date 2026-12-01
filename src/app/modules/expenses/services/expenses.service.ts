@@ -2,7 +2,7 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { CreateExpense, ExpenseCategory, ExpenseDetail, ExpenseList, ExpenseQuery, UpdateExpense, UploadReservation } from '../models/expense';
+import { CreateExpense, ExpenseCategory, ExpenseDetail, ExpensePaymentMethod, ExpenseList, ExpenseQuery, UpdateExpense, UploadReservation } from '../models/expense';
 
 @Injectable({ providedIn: 'root' })
 export class ExpensesService {
@@ -27,6 +27,13 @@ export class ExpensesService {
 
   categories(token: string, tenantId: string): Promise<ExpenseCategory[]> {
     return firstValueFrom(this.http.get<ExpenseCategory[]>(`${this.base}/settings/catalogs/expense-categories`, {
+      headers: this.headers(token, tenantId),
+    }));
+  }
+
+  /** Meios de pagamento ativos e inativos (os inativos aparecem só na edição de quem já os usa). */
+  paymentMethods(token: string, tenantId: string): Promise<ExpensePaymentMethod[]> {
+    return firstValueFrom(this.http.get<ExpensePaymentMethod[]>(`${this.base}/settings/catalogs/payment-methods`, {
       headers: this.headers(token, tenantId),
     }));
   }

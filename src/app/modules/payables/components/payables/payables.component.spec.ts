@@ -9,11 +9,11 @@ import { PayablesComponent } from './payables.component';
 
 describe('PayablesComponent', () => {
   const payment: Payment = { id: 'payment', occurrenceId: 'occurrence', payableId: 'account', expenseId: 'expense',
-    paidAt: '2026-11-01', amount: '10.00', categoryId: 'category', notes: null, status: 'ACTIVE',
+    paidAt: '2026-11-01', amount: '10.00', categoryId: 'category', paymentMethod: null, notes: null, status: 'ACTIVE',
     reversedAt: null, reverseReason: null, isMonthClosed: false, attachments: [] };
   const service = { config: vi.fn(), occurrences: vi.fn(), payments: vi.fn(), reverse: vi.fn(), list: vi.fn(),
     attachmentBlob: vi.fn(), attachmentDownloadUrl: vi.fn() };
-  const expenses = { categories: vi.fn() };
+  const expenses = { categories: vi.fn(), paymentMethods: vi.fn() };
   const toast = { warning: vi.fn(), error: vi.fn(), success: vi.fn() };
   let fixture: ComponentFixture<PayablesComponent>;
   let showModal: typeof HTMLDialogElement.prototype.showModal;
@@ -27,6 +27,7 @@ describe('PayablesComponent', () => {
     service.reverse.mockReset();
     service.attachmentBlob.mockReset().mockRejectedValue(new Error('Prévia indisponível'));
     expenses.categories.mockResolvedValue([{ id: 'category', description: 'Serviços', active: true }]);
+    expenses.paymentMethods.mockResolvedValue([{ id: 'cash', description: 'Dinheiro', kind: 'CASH', active: true }]);
     showModal = HTMLDialogElement.prototype.showModal;
     close = HTMLDialogElement.prototype.close;
     HTMLDialogElement.prototype.showModal = vi.fn();

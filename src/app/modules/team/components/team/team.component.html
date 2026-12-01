@@ -1,0 +1,323 @@
+<div class="team-content">
+  <header class="heading">
+    <div>
+      @if (tab() === 'invites') {
+        <h1>Convites da equipe</h1>
+        <p>Controle a validade e os perfis dos acessos ainda não aceitos.</p>
+      } @else {
+        <h1>Usuários e convites</h1>
+        <p>Gerencie os acessos e as responsabilidades da sua equipe.</p>
+      }
+    </div>
+    @if (tab() === 'invites') {
+      <button type="button" class="primary" (click)="startInvite()">Convidar pessoa</button>
+    }
+  </header>
+
+  @if (data(); as d) {
+    @if (tab() === 'users') {
+      <div class="summary-row">
+        <span class="chip success">{{ activeCount() }} {{ activeCount() === 1 ? 'usuário ativo' : 'usuários ativos' }}</span>
+        <span class="chip brand">{{ pendingCount() }} {{ pendingCount() === 1 ? 'convite pendente' : 'convites pendentes' }}</span>
+        <span class="muted scope-note">Os acessos valem apenas para esta igreja.</span>
+      </div>
+    }
+
+    <div class="layout" [class.single]="tab() === 'invites'">
+      <section class="panel list-panel">
+        <div class="tabs" role="tablist" aria-label="Equipe">
+          <button type="button" role="tab" [attr.aria-selected]="tab() === 'users'" [class.active]="tab() === 'users'" (click)="selectTab('users')">
+            Ativos <span>{{ d.users.length }}</span>
+          </button>
+          <button type="button" role="tab" [attr.aria-selected]="tab() === 'invites'" [class.active]="tab() === 'invites'" (click)="selectTab('invites')">
+            Convites <span>{{ tab() === 'invites' ? pendingCount() + ' pendentes' : d.invitations.length }}</span>
+          </button>
+        </div>
+
+        @if (tab() === 'users') {
+          <div class="filters">
+            <label class="search">
+              <input type="search" placeholder="Buscar nome ou e-mail" aria-label="Buscar nome ou e-mail"
+                [value]="userQuery()" (input)="userQuery.set(inputValue($event))" />
+            </label>
+            <select aria-label="Filtrar por perfil" [value]="roleFilter()" (change)="roleFilter.set(inputValue($event))">
+              <option value="">Todos os perfis</option>
+              @for (item of roles; track item.role) { <option [value]="item.role">{{ roleLabel(item.role) }}</option> }
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Usuário</th><th>Perfis</th><th>Acesso</th><th aria-label="Ações"></th></tr></thead>
+              <tbody>
+                @for (user of filteredUsers(); track user.membershipId) {
+                  <tr [class.suspended]="user.status === 'SUSPENDED'">
+                    <td>
+                      <strong>{{ user.name || user.email }}</strong>
+                      <small>{{ user.email }}@if (user.member) { · Membro: {{ user.member.name }} }</small>
+                    </td>
+                    <td><div class="role-chips">@for (role of user.roles; track role) { <span class="chip brand">{{ roleLabel(role) }}</span> }</div></td>
+                    <td>
+                      <span class="access" [class.ok]="!user.isSelf && user.status === 'ACTIVE'" [class.warn]="user.status === 'SUSPENDED'"
+                        [attr.title]="user.statusReason">{{ accessLabel(user) }}</span>
+                    </td>
+                    <td class="row-actions">
+                      @if (user.isSelf) {
+                        <span class="self-lock" title="Seus próprios perfis e status não podem ser alterados por você">
+                          <svg viewBox="0 0 24 24" aria-label="Protegido"><use href="icons/lock.svg#lock" /></svg>
+                        </span>
+                        <app-grid-action icon="users" label="Vincular cadastro de membro" (action)="openMember(user)" />
+                      } @else {
+                        <app-grid-action icon="edit" label="Editar perfis" [ariaLabel]="'Editar perfis de ' + (user.name || user.email)" (action)="editRoles(user)" />
+                        <app-grid-action icon="users" label="Vincular cadastro de membro" [ariaLabel]="'Vincular cadastro de membro de ' + (user.name || user.email)" (action)="openMember(user)" />
+                        <app-grid-action icon="power" label="Alterar situação do acesso" [ariaLabel]="'Alterar situação do acesso de ' + (user.name || user.email)" (action)="openStatus(user)" />
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="4" class="empty">Nenhum usuário encontrado.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <footer class="list-footer">
+            <span>{{ filteredUsers().length }} de {{ d.users.length }} {{ d.users.length === 1 ? 'usuário' : 'usuários' }}</span>
+            <small class="muted">Seus próprios perfis e status não podem ser alterados por você.</small>
+          </footer>
+        } @else {
+          <div class="filters labeled">
+            <label>Buscar convite
+              <input type="search" placeholder="Nome ou e-mail" [value]="inviteQuery()" (input)="inviteQuery.set(inputValue($event))" />
+            </label>
+            <label>Situação
+              <select [value]="inviteStatus()" (change)="inviteStatus.set($any(inputValue($event)))">
+                <option value="">Todas</option>
+                <option value="PENDING">Pendentes</option>
+                <option value="EXPIRED">Expirados</option>
+              </select>
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Pessoa / e-mail</th><th>Perfis</th><th>Validade</th><th>Situação</th><th>Ações</th></tr></thead>
+              <tbody>
+                @for (invitation of filteredInvitations(); track invitation.id) {
+                  <tr>
+                    <td>
+                      <strong>{{ invitation.name || invitation.email }}</strong>
+                      <small>{{ invitation.email }}</small>
+                    </td>
+                    <td class="muted-cell">{{ rolesText(invitation.roles) }}</td>
+                    <td>{{ formatDate(invitation.expiresAt) }}</td>
+                    <td>
+                      <span class="chip" [class.brand]="invitation.status === 'PENDING'" [class.warning]="invitation.status === 'EXPIRED'">
+                        {{ invitation.status === 'PENDING' ? 'Pendente' : 'Expirado' }}
+                      </span>
+                    </td>
+                    <td class="link-actions">
+                      @if (invitation.createdByPlatform) {
+                        <small class="muted">Emitido pela plataforma</small>
+                      } @else {
+                        <button type="button" class="link" (click)="resend(invitation)" [disabled]="busy()"
+                          [attr.aria-label]="'Reenviar convite para ' + invitation.email">Reenviar</button>
+                        <button type="button" class="link danger" (click)="askRevoke(invitation)" [disabled]="busy()"
+                          [attr.aria-label]="'Revogar convite para ' + invitation.email">Revogar</button>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5" class="empty">Nenhum convite {{ d.invitations.length ? 'encontrado' : 'pendente' }}.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="notice info">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/info.svg#info" /></svg>
+            <div>
+              <strong>O reenvio invalida o link anterior</strong>
+              <span>Convites emitidos pela plataforma são somente leitura nesta área. Os links não podem ser consultados novamente.</span>
+            </div>
+          </div>
+        }
+      </section>
+
+      @if (tab() === 'users') {
+        <section class="panel invite-panel">
+          <svg class="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="icons/mail.svg#mail" /></svg>
+          <h2>Convidar para a equipe</h2>
+          <p class="muted">O acesso começa com um convite seguro.</p>
+          <form (ngSubmit)="invite()">
+            <label>E-mail *
+              <input #emailInput type="email" [formControl]="inviteEmail" placeholder="pessoa@exemplo.com" autocomplete="off" maxlength="254" />
+            </label>
+            <fieldset>
+              <legend>Perfis de acesso *</legend>
+              @for (item of roles; track item.role) {
+                <label class="role-option">
+                  <input type="checkbox" [checked]="inviteRoles().includes(item.role)" (change)="toggleInviteRole(item.role, $any($event.target).checked)" />
+                  <span><strong>{{ item.label }}</strong><small>{{ item.description }}</small></span>
+                </label>
+              }
+            </fieldset>
+            @if (mfaRoles().length) {
+              <div class="notice info">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/shield-check.svg#shield-check" /></svg>
+                <span>{{ mfaRoles().join(', ') }} {{ mfaRoles().length === 1 ? 'deve' : 'devem' }} verificar o acesso em duas etapas no primeiro login.</span>
+              </div>
+            }
+            <button type="submit" class="primary full" [disabled]="busy() || !inviteValid()">{{ busy() ? 'Gerando...' : 'Gerar link de convite' }}</button>
+            <small class="muted">Uso único · Válido por {{ d.invitationTtlDays }} dias · Copie após gerar</small>
+          </form>
+        </section>
+      }
+    </div>
+  } @else if (loading()) {
+    <p role="status">Carregando equipe...</p>
+  } @else if (error()) {
+    <div class="panel" role="alert">
+      Não foi possível carregar a equipe.
+      <button type="button" (click)="load()">Tentar novamente</button>
+    </div>
+  }
+</div>
+
+<dialog #linkDialog aria-labelledby="link-title" (cancel)="issued.set(null)">
+  @if (issued(); as link) {
+    <header>
+      <div>
+        <h2 id="link-title">Link do convite</h2>
+        <p>{{ link.invitation.name || link.invitation.email }} · {{ rolesText(link.invitation.roles) }}{{ tenantName() ? ' · ' + tenantName() : '' }}</p>
+      </div>
+      <button type="button" class="close" aria-label="Fechar" (click)="closeLink()">×</button>
+    </header>
+    <div class="dialog-body">
+      <div class="notice warning">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+        <div>
+          <strong>Copie agora: este link não será mostrado novamente</strong>
+          <span>Válido até {{ formatDate(link.invitation.expiresAt) }} · Uso único · Convite pessoal para {{ link.invitation.email }}.</span>
+        </div>
+      </div>
+      <textarea class="invite-url" readonly rows="3" aria-label="Link do convite" (focus)="$any($event.target).select()">{{ link.url }}</textarea>
+      <button type="button" class="primary full" (click)="copyLink()">{{ copied() ? 'Link copiado' : 'Copiar link' }}</button>
+      <small class="muted">Se perder o link, reenvie o convite para gerar um novo. O link anterior será invalidado automaticamente.</small>
+    </div>
+    <footer>
+      <button type="button" (click)="closeLink()">Voltar</button>
+      <button type="button" class="primary" (click)="closeLink()">Concluir</button>
+    </footer>
+  }
+</dialog>
+
+<dialog #memberDialog aria-labelledby="member-title" (cancel)="preventWhileBusy($event)">
+  @if (target(); as user) {
+    <header>
+      <div>
+        <h2 id="member-title">Vincular cadastro de membro</h2>
+        <p>{{ user.name || user.email }} · {{ statusLabels[user.status] === 'Ativo' ? 'Associação ativa' : statusLabels[user.status] }}</p>
+      </div>
+      <button type="button" class="close" aria-label="Fechar" (click)="dismiss(memberDialog)" [disabled]="busy()">×</button>
+    </header>
+    <div class="dialog-body">
+      <label>Membro vinculado
+        <input type="search" [formControl]="memberQuery" placeholder="Buscar membro pelo nome" autocomplete="off"
+          (input)="searchMembers()" [readonly]="unlink()" />
+      </label>
+      @if (memberSearching()) { <small class="muted">Buscando...</small> }
+      @if (memberOptions().length) {
+        <ul class="member-options" role="listbox" aria-label="Membros encontrados">
+          @for (member of memberOptions(); track member.id) {
+            <li><button type="button" role="option" [attr.aria-selected]="selectedMember()?.id === member.id" (click)="chooseMember(member)">
+              {{ member.name }} <small>· Membro ativo</small>
+            </button></li>
+          }
+        </ul>
+      }
+      <div class="notice info">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/info.svg#info" /></svg>
+        <div>
+          <strong>Um cadastro por associação ativa</strong>
+          <span>Um membro não pode ficar vinculado a duas associações ativas. A mudança não altera o histórico.</span>
+        </div>
+      </div>
+      <p class="muted">Vínculo atual: {{ user.member?.name || 'não informado' }}{{ selectedMember() ? ' · Novo: ' + selectedMember()!.name : '' }}</p>
+      @if (user.member) {
+        <label class="checkbox-line">
+          <input type="checkbox" [checked]="unlink()" (change)="unlink.set($any($event.target).checked)" /> Remover vínculo atual
+        </label>
+      }
+    </div>
+    <footer>
+      <button type="button" (click)="dismiss(memberDialog)" [disabled]="busy()">Voltar</button>
+      <button type="button" class="primary" (click)="saveMember()" [disabled]="busy() || !memberChanged()">
+        {{ busy() ? 'Salvando...' : 'Salvar vínculo' }}
+      </button>
+    </footer>
+  }
+</dialog>
+
+<dialog #statusDialog aria-labelledby="status-title" (cancel)="preventWhileBusy($event)">
+  @if (target(); as user) {
+    <header>
+      <div>
+        <h2 id="status-title">Alterar situação do acesso</h2>
+        <p>{{ user.name || user.email }}{{ user.name ? ' · ' + user.email : '' }} · Hoje: {{ statusLabels[user.status] }}</p>
+      </div>
+      <button type="button" class="close" aria-label="Fechar" (click)="dismiss(statusDialog)" [disabled]="busy()">×</button>
+    </header>
+    <div class="dialog-body">
+      <label>Nova situação *
+        <select [formControl]="statusChoice">
+          @for (status of statusOptions(); track status) { <option [value]="status">{{ statusLabels[status] }}</option> }
+        </select>
+      </label>
+      @switch (statusChoice.value) {
+        @case ('SUSPENDED') {
+          <div class="notice warning">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+            <div>
+              <strong>O histórico da pessoa será preservado</strong>
+              <span>A suspensão bloqueia o acesso sem apagar cadastros, lançamentos ou autoria dos registros.</span>
+            </div>
+          </div>
+        }
+        @case ('REMOVED') {
+          <div class="notice danger">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+            <div>
+              <strong>O acesso e os perfis serão retirados</strong>
+              <span>O histórico e a autoria dos registros continuam preservados. Para voltar, a pessoa precisa de um novo convite.</span>
+            </div>
+          </div>
+        }
+        @default {
+          <div class="notice info">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/info.svg#info" /></svg>
+            <div>
+              <strong>O acesso volta com os mesmos perfis</strong>
+              <span>{{ rolesText(user.roles) || 'Sem perfis' }}.</span>
+            </div>
+          </div>
+        }
+      }
+      <label>Motivo obrigatório *
+        <textarea [formControl]="statusReason" rows="4" maxlength="2000" placeholder="Ex.: Afastamento temporário das atividades administrativas."></textarea>
+      </label>
+      <small class="muted">Ações sobre si mesmo ou sobre o último administrador são bloqueadas.</small>
+    </div>
+    <footer>
+      <button type="button" (click)="dismiss(statusDialog)" [disabled]="busy()">Voltar</button>
+      <button type="button" [class.danger-solid]="statusChoice.value !== 'ACTIVE'" [class.primary]="statusChoice.value === 'ACTIVE'"
+        (click)="saveStatus()" [disabled]="busy() || !statusValid()">
+        {{ busy() ? 'Salvando...' : 'Confirmar alteração' }}
+      </button>
+    </footer>
+  }
+</dialog>
+
+<app-custom-confirm
+  title="Revogar convite?"
+  [message]="'O link enviado para ' + (revoking()?.email ?? '') + ' deixará de funcionar imediatamente.'"
+  confirmLabel="Revogar"
+  [busy]="busy()"
+  (confirmed)="confirmRevoke()"
+/>

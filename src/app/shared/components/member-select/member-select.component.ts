@@ -79,6 +79,12 @@ export class MemberSelectComponent implements OnInit {
     this.selected.emit(member);
   }
 
+  /** Restaura o campo (ex.: ao reabrir um modal) sem emitir eventos de seleção. */
+  reset(name = ''): void {
+    this.query.set(name);
+    this.open.set(false);
+  }
+
   clear(): void {
     this.query.set('');
     this.queryChanged.emit('');

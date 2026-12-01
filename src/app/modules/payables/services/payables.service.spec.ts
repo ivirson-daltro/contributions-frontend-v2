@@ -43,7 +43,7 @@ describe('PayablesService', () => {
     put.flush({});
     await update;
     const payment = service.pay('token', 'tenant', 'occurrence', { paidAt: '2026-11-01', amount: '2.50',
-      categoryId: 'category', notes: null, attachmentIds: ['receipt'] }, 'payment-key');
+      categoryId: 'category', paymentMethodId: 'cash', notes: null, attachmentIds: ['receipt'] }, 'payment-key');
     const post = http.expectOne(`${environment.apiUrl}/payable-occurrences/occurrence/payments`);
     expect(post.request.headers.get('Idempotency-Key')).toBe('payment-key');
     expect(post.request.body.attachmentIds).toEqual(['receipt']);

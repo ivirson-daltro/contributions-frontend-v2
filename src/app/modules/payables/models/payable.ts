@@ -1,6 +1,6 @@
-import { ExpenseAttachment, ExpenseCategory, UploadReservation } from '../../expenses/models/expense';
+import { ExpenseAttachment, ExpenseCategory, ExpensePaymentMethod, UploadReservation } from '../../expenses/models/expense';
 
-export type { ExpenseAttachment, ExpenseCategory, UploadReservation };
+export type { ExpenseAttachment, ExpenseCategory, ExpensePaymentMethod, UploadReservation };
 export type PayableType = 'MONTHLY' | 'ONCE';
 export type OccurrenceStatus = 'OPEN' | 'PAID' | 'CANCELED';
 export type PaymentStatus = 'ACTIVE' | 'REVERSED';
@@ -59,6 +59,8 @@ export interface Payment {
   paidAt: string;
   amount: string;
   categoryId: string | null;
+  /** Null em pagamentos antigos ("não informado"). */
+  paymentMethod: { id: string; description: string; kind: string } | null;
   notes: string | null;
   status: PaymentStatus;
   reversedAt: string | null;
@@ -72,6 +74,7 @@ export interface PaymentFields {
   paidAt: string;
   amount: string;
   categoryId: string;
+  paymentMethodId: string;
   notes: string | null;
   attachmentIds: string[];
 }

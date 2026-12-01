@@ -28,6 +28,7 @@ export class ContributionFormComponent {
   readonly refreshRequested = output<void>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('contributionDialog');
+  private readonly memberSelect = viewChild.required(MemberSelectComponent);
   private readonly service = inject(ContributionsService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -55,6 +56,8 @@ export class ContributionFormComponent {
     this.memberInitialName.set(item?.member?.name ?? '');
     this.idempotencyKey = crypto.randomUUID();
     this.submittedPayload = null;
+    this.memberSelect().reset(item?.member?.name ?? '');
+    if (!item) this.form.controls.occurredOn.setValue(this.today());
     if (item) {
       this.form.patchValue({
         contributionTypeId: item.type.id,
@@ -77,6 +80,10 @@ export class ContributionFormComponent {
   }
 
   protected onDialogClosed(): void {
+    this.selectedMember.set(null);
+    this.memberInitialName.set('');
+    this.form.controls.memberSearch.setValue('');
+    this.memberSelect().reset();
     if (this.stale()) {
       this.stale.set(false);
       this.refreshRequested.emit();
@@ -170,6 +177,14 @@ export class ContributionFormComponent {
     } finally {
       if (!this.destroyRef.destroyed) this.saving.set(false);
     }
+  }
+
+  /** Data local de hoje no formato do input date (YYYY-MM-DD), sem conversão para UTC. */
+  private today(): string {
+    const now = new Date();
+    const month = `${now.getMonth() + 1}`.padStart(2, '0');
+    const day = `${now.getDate()}`.padStart(2, '0');
+    return `${now.getFullYear()}-${month}-${day}`;
   }
 
   private errorMessage(error: unknown): string {

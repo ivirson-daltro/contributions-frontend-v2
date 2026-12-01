@@ -30,6 +30,7 @@ describe('PaymentFormComponent', () => {
     fixture.componentRef.setInput('token', 'token');
     fixture.componentRef.setInput('tenantId', 'tenant');
     fixture.componentRef.setInput('categories', [{ id: 'category', description: 'Serviços', active: true }]);
+    fixture.componentRef.setInput('paymentMethods', [{ id: 'cash', description: 'Dinheiro', kind: 'CASH', active: true }]);
     fixture.componentRef.setInput('config', { requirePaymentReceipt: false, attachmentMaxMb: 5, attachmentMaxFiles: 3 });
     fixture.detectChanges();
   });
@@ -44,14 +45,26 @@ describe('PaymentFormComponent', () => {
     fixture.detectChanges();
     fixture.componentInstance.open(occurrence);
     fixture.componentInstance['form'].controls.paidAt.setValue('2026-11-20');
+    fixture.componentInstance['form'].controls.paymentMethodId.setValue('cash');
     await fixture.componentInstance['save']();
     expect(service.pay).not.toHaveBeenCalled();
     expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining('comprovante'));
+  });
+  it('requires a payment method and sends it with the payment', async () => {
+    fixture.componentInstance.open(occurrence);
+    fixture.componentInstance['form'].controls.paidAt.setValue('2026-11-20');
+    await fixture.componentInstance['save']();
+    expect(service.pay).not.toHaveBeenCalled();
+    expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining('meio de pagamento'));
+    fixture.componentInstance['form'].controls.paymentMethodId.setValue('cash');
+    await fixture.componentInstance['save']();
+    expect(service.pay.mock.calls[0][3]).toEqual(expect.objectContaining({ paymentMethodId: 'cash', categoryId: 'category' }));
   });
   it('reuses the same payment key and body after an uncertain failure', async () => {
     service.pay.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }));
     fixture.componentInstance.open(occurrence);
     fixture.componentInstance['form'].controls.paidAt.setValue('2026-11-20');
+    fixture.componentInstance['form'].controls.paymentMethodId.setValue('cash');
     await fixture.componentInstance['save']();
     expect(fixture.componentInstance['uncertain']()).toBe(true);
     await fixture.componentInstance['save']();
@@ -63,6 +76,7 @@ describe('PaymentFormComponent', () => {
     service.pay.mockRejectedValueOnce(new HttpErrorResponse({ status: 409, error: { code: 'ALREADY_PAID' } }));
     fixture.componentInstance.open(occurrence);
     fixture.componentInstance['form'].controls.paidAt.setValue('2026-11-20');
+    fixture.componentInstance['form'].controls.paymentMethodId.setValue('cash');
     await fixture.componentInstance['save']();
     await fixture.componentInstance['save']();
     expect(service.pay).toHaveBeenCalledTimes(1);

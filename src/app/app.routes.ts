@@ -114,6 +114,48 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'tenant/:slug/closing',
+    canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
+    data: { closingAccess: true },
+    loadComponent: () =>
+      import('./layout/tenant-layout/tenant-layout.component').then(
+        (module) => module.TenantLayoutComponent,
+      ),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('./modules/closings/components/closings-page/closings-page.component').then(
+            (module) => module.ClosingsPageComponent,
+          ),
+        data: { breadcrumb: 'Fechamento mensal' },
+        title: 'Fechamento mensal | IBG Gestão',
+      },
+    ],
+  },
+  {
+    path: 'tenant/:slug/audit',
+    canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
+    data: { auditAccess: true },
+    loadComponent: () =>
+      import('./layout/tenant-layout/tenant-layout.component').then(
+        (module) => module.TenantLayoutComponent,
+      ),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('./modules/audit/components/audit-page/audit-page.component').then(
+            (module) => module.AuditPageComponent,
+          ),
+        data: { breadcrumb: 'Auditoria' },
+        title: 'Auditoria | IBG Gestão',
+      },
+    ],
+  },
+  {
     path: 'tenant/:slug/expenses',
     canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
     data: { expenseAccess: true },
@@ -160,6 +202,24 @@ export const routes: Routes = [
           ),
         data: { breadcrumb: 'Contribuições' },
         title: 'Contribuições | IBG Gestão',
+      },
+      {
+        path: 'users',
+        loadComponent: () =>
+          import('./modules/team/components/team-page/team-page.component').then(
+            (module) => module.TeamPageComponent,
+          ),
+        data: { breadcrumb: 'Usuários e convites' },
+        title: 'Usuários e convites | IBG Gestão',
+      },
+      {
+        path: 'users/:membershipId/roles',
+        loadComponent: () =>
+          import('./modules/team/components/team-page/team-page.component').then(
+            (module) => module.TeamRolesPageComponent,
+          ),
+        data: { breadcrumb: 'Editar perfis' },
+        title: 'Editar perfis | IBG Gestão',
       },
       {
         path: 'settings',

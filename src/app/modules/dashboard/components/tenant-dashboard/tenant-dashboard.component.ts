@@ -1,16 +1,18 @@
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TenantContextService } from '../../../../core/tenant/services/tenant-context.service';
 import { DashboardSeriesResponse } from '../../dtos/dashboard-series-response.dto';
 import { DashboardSummaryResponse } from '../../dtos/dashboard-summary-response.dto';
 import { TenantDashboardService } from '../../services/tenant-dashboard.service';
 import { ToastService } from '../../../../core/ui/toast.service';
+import { canCalculateFees } from '../../../../core/tenant/tenant-access';
+import { FeeCalculatorComponent } from '../../../fees/components/fee-calculator/fee-calculator.component';
 
 type DashboardView = 'loading' | 'ready' | 'error';
 type ChartMetric = 'overview' | 'income' | 'expense';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, FeeCalculatorComponent],
   selector: 'app-tenant-dashboard',
   templateUrl: './tenant-dashboard.component.html',
 })
@@ -27,6 +29,8 @@ export class TenantDashboardComponent {
   protected readonly lastUpdated = signal<number | null>(null);
   protected readonly membership = computed(() => this.context.current()?.membership ?? null);
   protected readonly chartMetric = signal<ChartMetric>('overview');
+  protected readonly canCalculateFees = computed(() => canCalculateFees(this.membership()?.roles ?? []));
+  private readonly feeCalculator = viewChild(FeeCalculatorComponent);
   protected readonly payableItems = computed(() => {
     const payables = this.summary()?.payables;
     if (!payables || !Array.isArray(payables.overdue) || !Array.isArray(payables.next7Days)) {
@@ -95,7 +99,7 @@ export class TenantDashboardComponent {
 
   protected accessToken = '';
   protected tenantSlug = '';
-  private tenantId = '';
+  protected tenantId = '';
   private request = 0;
 
   constructor() {
@@ -134,6 +138,12 @@ export class TenantDashboardComponent {
       this.feedback.set('Não foi possível carregar os dados do painel. Tente novamente.');
       this.toast.error(this.feedback());
     }
+  }
+
+  /** Taxas do mês exibido no painel */
+  protected openFees(): void {
+    const period = this.summary()?.period;
+    if (period) this.feeCalculator()?.open({ year: period.year, month: period.month });
   }
 
   protected formatCurrency(amount: string): string {

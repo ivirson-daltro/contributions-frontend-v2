@@ -13,7 +13,8 @@ describe('ExpenseFormComponent', () => {
   let component: ExpenseFormComponent;
   const detail: ExpenseDetail = {
     id: 'expense', description: 'Água', amount: '315.50', occurredOn: '2026-11-12',
-    category: { id: 'category', description: 'Serviços' }, notes: null, status: 'ACTIVE', origin: 'MANUAL',
+    category: { id: 'category', description: 'Serviços' }, paymentMethod: { id: 'cash', description: 'Dinheiro', kind: 'CASH' },
+    notes: null, status: 'ACTIVE', origin: 'MANUAL',
     voidReason: null, attachmentsCount: 1, isMonthClosed: false, version: 3,
     attachments: [{ id: 'existing', name: 'antigo.pdf', mimeType: 'application/pdf', sizeBytes: 10 }],
     payment: null, createdBy: null,
@@ -46,6 +47,10 @@ describe('ExpenseFormComponent', () => {
     fixture.componentRef.setInput('accessToken', 'token');
     fixture.componentRef.setInput('tenantId', 'tenant');
     fixture.componentRef.setInput('categories', [{ id: 'category', description: 'Serviços', active: true }]);
+    fixture.componentRef.setInput('paymentMethods', [
+      { id: 'cash', description: 'Dinheiro', kind: 'CASH', active: true },
+      { id: 'old-check', description: 'Cheque', kind: 'CHECK', active: false },
+    ]);
     fixture.componentRef.setInput('limits', { maxMb: 1, maxFiles: 2 });
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -57,10 +62,44 @@ describe('ExpenseFormComponent', () => {
     HTMLDialogElement.prototype.close = close;
   });
 
+  it('requires an active payment method and sends it when creating an expense', async () => {
+    component.open();
+    const form = component['form'];
+    form.setValue({ description: 'Água', amount: '315.50', occurredOn: '2026-11-12', categoryId: 'category', paymentMethodId: '', notes: '' });
+    await component['save']();
+    expect(service.create).not.toHaveBeenCalled();
+    form.controls.paymentMethodId.setValue('old-check');
+    await component['save']();
+    expect(service.create).not.toHaveBeenCalled();
+    expect(toast.warning).toHaveBeenLastCalledWith('Selecione um meio de pagamento ativo.');
+    form.controls.paymentMethodId.setValue('cash');
+    await component['save']();
+    expect(service.create).toHaveBeenCalledWith('token', 'tenant', expect.objectContaining({ paymentMethodId: 'cash' }), expect.any(String));
+    fixture.detectChanges();
+    const options = Array.from(fixture.nativeElement.querySelectorAll('[formControlName="paymentMethodId"] option'))
+      .map((option) => (option as HTMLOptionElement).textContent?.trim());
+    expect(options).toEqual(['Selecione', 'Dinheiro']);
+  });
+
+  it('asks legacy open-month expenses for a payment method and locks it in closed months', async () => {
+    component.open({ ...detail, paymentMethod: null });
+    await component['save']();
+    expect(service.update).not.toHaveBeenCalled();
+    component['form'].controls.paymentMethodId.setValue('cash');
+    await component['save']();
+    expect(service.update).toHaveBeenCalledWith('token', 'tenant', 'expense', { version: 3, paymentMethodId: 'cash' });
+
+    component.open({ ...detail, paymentMethod: null, isMonthClosed: true });
+    fixture.detectChanges();
+    const select = fixture.nativeElement.querySelector('[formControlName="paymentMethodId"]') as HTMLSelectElement;
+    expect(select.disabled).toBe(true);
+    expect(select.options[select.selectedIndex].textContent?.trim()).toBe('Não informado');
+  });
+
   it('reuses the same key and payload after an ambiguous create failure', async () => {
     service.create.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }));
     component.open();
-    component['form'].setValue({ description: 'Água', amount: '315.50', occurredOn: '2026-11-12', categoryId: 'category', notes: '' });
+    component['form'].setValue({ description: 'Água', amount: '315.50', occurredOn: '2026-11-12', categoryId: 'category', paymentMethodId: 'cash', notes: '' });
     await component['save']();
     expect(component['uncertain']()).toBe(true);
     await component['save']();
