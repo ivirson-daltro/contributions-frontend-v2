@@ -16,6 +16,19 @@ export class RecoverySessionUnavailableError extends Error {
   }
 }
 
+export class InvalidCurrentPasswordError extends Error {
+  constructor() {
+    super('Senha atual incorreta.');
+  }
+}
+
+/** Cliente sem sessão persistida, só para conferir a senha atual sem tocar na sessão do usuário (nem no nível de MFA) */
+export const SUPABASE_VERIFY_CLIENT = new InjectionToken('Supabase password verification client', {
+  factory: () => createClient(environment.supabase.url, environment.supabase.anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'ibg-password-check' },
+  }),
+});
+
 function sessionId(session: Session): string | null {
   try {
     const payload = session.access_token.split('.')[1];
@@ -33,6 +46,7 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly recoveryCallback = new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery';
   private readonly supabase = inject(SUPABASE_CLIENT);
+  private readonly verifyClient = inject(SUPABASE_VERIFY_CLIENT);
   private readonly meUrl = `${environment.apiUrl}/me`;
   private recoveryReady = false;
   private recoverySession: Session | null = null;
@@ -140,6 +154,38 @@ export class AuthService {
   async signOut(): Promise<void> {
     const { error } = await this.supabase.auth.signOut();
     if (error) throw error;
+  }
+
+  /**
+   * Troca a senha do usuário logado. A senha atual é conferida numa sessão à parte (encerrada em seguida),
+   * para que um terceiro com a sessão aberta não consiga trocá-la.
+   */
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    const email = await this.getCurrentUserEmail();
+    if (!email) throw new InvalidCurrentPasswordError();
+    const { error: checkError } = await this.verifyClient.auth.signInWithPassword({ email, password: currentPassword });
+    if (checkError) {
+      if (checkError.code === 'invalid_credentials' || checkError.status === 400) throw new InvalidCurrentPasswordError();
+      throw checkError;
+    }
+    await this.verifyClient.auth.signOut({ scope: 'local' }).catch(() => undefined);
+
+    const { error } = await this.supabase.auth.updateUser({ password: newPassword, current_password: currentPassword });
+    if (error) throw error;
+  }
+
+  /** Pede a troca do e-mail de login; só vale depois da confirmação pelo link enviado por e-mail */
+  async requestEmailChange(email: string): Promise<void> {
+    const emailRedirectTo = new URL('/login', window.location.origin).toString();
+    const { error } = await this.supabase.auth.updateUser({ email }, { emailRedirectTo });
+    if (error) throw error;
+  }
+
+  /** E-mail novo aguardando confirmação, se houver */
+  async getPendingEmail(): Promise<string | null> {
+    const { data, error } = await this.supabase.auth.getUser();
+    if (error) throw error;
+    return data.user.new_email ?? null;
   }
 
   async getVerifiedTotpFactors() {

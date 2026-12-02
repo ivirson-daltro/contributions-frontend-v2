@@ -11,6 +11,7 @@ import { MembersService } from '../../modules/members/services/members.service';
 import { SettingsService } from '../../modules/settings/services/settings.service';
 import { ExpensesService } from '../../modules/expenses/services/expenses.service';
 import { TenantContextService } from '../../core/tenant/services/tenant-context.service';
+import { ProfileService } from '../../modules/account/services/profile.service';
 
 describe('Tenant routes', () => {
   const membership = {
@@ -30,6 +31,7 @@ describe('Tenant routes', () => {
   const members = { list: vi.fn(), listTypes: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() };
   const settings = { getLogo: vi.fn() };
   const expenses = { list: vi.fn(), categories: vi.fn(), paymentMethods: vi.fn() };
+  const profile = { get: vi.fn(), update: vi.fn() };
   const contributions = {
     list: vi.fn(),
     listTypes: vi.fn(),
@@ -97,6 +99,7 @@ describe('Tenant routes', () => {
         { provide: MembersService, useValue: members },
         { provide: SettingsService, useValue: settings },
         { provide: ExpensesService, useValue: expenses },
+        { provide: ProfileService, useValue: profile },
       ],
     });
   });
@@ -325,6 +328,39 @@ describe('Tenant routes', () => {
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/login'));
     expect(window.localStorage.getItem('ibg.dashboard.theme')).toBe('dark');
     expect(document.documentElement.classList.contains('dark-theme')).toBe(true);
+  });
+
+  it('opens the account pages for any active role through the user menu', async () => {
+    auth.getCurrentUser.mockResolvedValue({
+      user: { id: 'user-id', displayName: 'Fiscal', email: 'fiscal@example.com' },
+      memberships: [{ ...membership, roles: ['FISCAL'] }],
+    });
+    profile.get.mockReset().mockResolvedValue({ displayName: 'Fiscal', loginEmail: 'fiscal@example.com', member: null });
+    const harness = await RouterTestingHarness.create('/tenant/igreja-central/members');
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(harness.routeNativeElement?.textContent).toContain('perfis autorizados');
+    });
+    const host = harness.routeNativeElement!;
+    const toggle = host.querySelector<HTMLButtonElement>('.user-menu-toggle')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    harness.detectChanges();
+    const links = Array.from(host.querySelectorAll<HTMLAnchorElement>('.user-menu-list a'));
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/tenant/igreja-central/account/profile', '/tenant/igreja-central/account/security',
+    ]);
+    document.body.click();
+    harness.detectChanges();
+    expect(host.querySelector('.user-menu-list')).toBeNull();
+
+    await harness.navigateByUrl('/tenant/igreja-central/account');
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(profile.get).toHaveBeenCalledWith('token', 'tenant-id');
+      expect(harness.routeNativeElement?.textContent).toContain('Meu perfil');
+    });
+    expect(TestBed.inject(Router).url).toBe('/tenant/igreja-central/account/profile');
   });
 
   it('does not instantiate a page for a non-admin membership', async () => {

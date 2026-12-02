@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ActivatedRoute,
@@ -21,8 +21,14 @@ type TenantView = 'loading' | 'ready' | 'error' | 'denied';
   selector: 'app-tenant-layout',
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './tenant-layout.component.html',
+  host: {
+    '(document:click)': 'closeUserMenuOutside($event)',
+    '(document:keydown.escape)': 'userMenuOpen.set(false)',
+  },
 })
 export class TenantLayoutComponent implements OnInit {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly userMenuOpen = signal(false);
   private readonly authService = inject(AuthService);
   private readonly context = inject(TenantContextService);
   private readonly destroyRef = inject(DestroyRef);
@@ -86,7 +92,7 @@ export class TenantLayoutComponent implements OnInit {
       const membership = profile.memberships.find(
         (item) => item.slug === slug && item.status === 'ACTIVE',
       );
-      const allowed = membership && (this.route.snapshot.data['memberAccess']
+      const allowed = membership && (this.route.snapshot.data['accountAccess'] ? true : this.route.snapshot.data['memberAccess']
         ? canManageMembers(membership.roles)
         : this.route.snapshot.data['expenseAccess']
           ? canReadExpenses(membership.roles)
@@ -120,6 +126,16 @@ export class TenantLayoutComponent implements OnInit {
       this.context.status.set('error');
       this.syncContext();
     }
+  }
+
+  protected toggleUserMenu(): void {
+    this.userMenuOpen.update((open) => !open);
+  }
+
+  protected closeUserMenuOutside(event: Event): void {
+    if (!this.userMenuOpen()) return;
+    const menu = this.host.nativeElement.querySelector('.user-menu');
+    if (menu && event.target instanceof Node && !menu.contains(event.target)) this.userMenuOpen.set(false);
   }
 
   protected toggleTheme(): void {

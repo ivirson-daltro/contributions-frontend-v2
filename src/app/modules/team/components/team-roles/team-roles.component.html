@@ -6,7 +6,7 @@
     </header>
 
     <div class="layout">
-      <form class="panel" (ngSubmit)="save()">
+      <form class="panel" (submit)="$event.preventDefault(); save()">
         <h2>{{ u.name || u.email }}</h2>
         <p class="muted">{{ u.email }} · Associação {{ statusLabels[u.status] === 'Ativo' ? 'ativa' : statusLabels[u.status].toLowerCase() }}</p>
 

@@ -1,0 +1,133 @@
+<div class="account-content">
+  <header>
+    <h1>Meu perfil</h1>
+    <p>Atualize seus dados sem alterar o vínculo com a igreja.</p>
+  </header>
+
+  @if (loading()) {
+    <p role="status">Carregando perfil...</p>
+  } @else if (loadError()) {
+    <div class="panel" role="alert">
+      <p>Não foi possível carregar seu perfil.</p>
+      <footer><button type="button" (click)="load()">Tentar novamente</button></footer>
+    </div>
+  } @else if (profile(); as p) {
+    <div class="layout">
+      <form class="panel" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <h2>Dados pessoais e contato</h2>
+        <p class="muted">Os campos com * são obrigatórios.</p>
+
+        <div class="fields">
+          <label [class.has-error]="invalid('displayName')">Nome de exibição *
+            <input formControlName="displayName" maxlength="120" autocomplete="name" />
+            @if (invalid('displayName')) {
+              <small class="error">Informe um nome com pelo menos 2 caracteres.</small>
+            }
+          </label>
+
+          @if (p.member) {
+            <label [class.has-error]="invalid('email')">E-mail de contato
+              <input type="email" formControlName="email" maxlength="254" autocomplete="email" />
+              @if (invalid('email')) {
+                <small class="error">Informe um e-mail válido.</small>
+              }
+            </label>
+            <label>Telefone
+              <input formControlName="phone" inputmode="tel" autocomplete="tel" (input)="onPhoneInput($event)" />
+            </label>
+            <label>Gênero
+              <select formControlName="gender">
+                <option value="">Não informado</option>
+                <option value="Feminino">Feminino</option>
+                <option value="Masculino">Masculino</option>
+                @if (form.controls.gender.value && form.controls.gender.value !== 'Feminino' && form.controls.gender.value !== 'Masculino') {
+                  <option [value]="form.controls.gender.value">{{ form.controls.gender.value }}</option>
+                }
+              </select>
+            </label>
+            <label>Data de nascimento
+              <input type="date" formControlName="birthDate" [max]="today" />
+            </label>
+            <label>CEP
+              <input formControlName="zipCode" inputmode="numeric" maxlength="9" autocomplete="postal-code" (input)="onZipCodeInput($event)" />
+              @if (zipLoading()) {
+                <small class="muted">Consultando CEP...</small>
+              } @else if (zipError()) {
+                <small class="error">{{ zipError() }}</small>
+              }
+            </label>
+            <label>Logradouro
+              <input formControlName="street" maxlength="200" autocomplete="address-line1" />
+            </label>
+            <label>Número
+              <input formControlName="number" maxlength="30" />
+            </label>
+            <label>Complemento
+              <input formControlName="complement" maxlength="120" autocomplete="address-line2" />
+            </label>
+            <label>Bairro
+              <input formControlName="neighborhood" maxlength="120" />
+            </label>
+            <label>Cidade
+              <input formControlName="city" maxlength="120" autocomplete="address-level2" />
+            </label>
+            <label>UF
+              <select formControlName="state" autocomplete="address-level1">
+                <option value="">Selecione</option>
+                @for (uf of states; track uf) {
+                  <option [value]="uf">{{ uf }}</option>
+                }
+                @if (form.controls.state.value && !states.includes($any(form.controls.state.value))) {
+                  <option [value]="form.controls.state.value">{{ form.controls.state.value }}</option>
+                }
+              </select>
+            </label>
+
+            <section class="church-record wide" aria-labelledby="church-record-title">
+              <h3 id="church-record-title">Cadastro na igreja</h3>
+              <p class="muted">Mantido pela secretaria. Para corrigir, procure um administrador.</p>
+              <dl>
+                <div><dt>Nome no cadastro</dt><dd>{{ p.member.name }}</dd></div>
+                <div><dt>Tipo</dt><dd>{{ p.member.memberType ?? 'Não informado' }}</dd></div>
+                <div><dt>Situação</dt><dd>{{ p.member.status ? statusLabels[p.member.status] : 'Não informado' }}</dd></div>
+                <div><dt>Data de entrada</dt><dd>{{ formatDate(p.member.entryDate) }}</dd></div>
+                <div><dt>Data de batismo</dt><dd>{{ formatDate(p.member.baptismDate) }}</dd></div>
+              </dl>
+            </section>
+          } @else {
+            <label>E-mail de login
+              <input [value]="p.loginEmail ?? ''" readonly />
+            </label>
+            <div class="notice info wide">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/info.svg#info" /></svg>
+              <div>
+                <strong>Sem cadastro de membro vinculado</strong>
+                <span>Telefone e endereço ficam no cadastro de membro. Peça a um administrador para vincular seu acesso ao seu cadastro.</span>
+              </div>
+            </div>
+          }
+        </div>
+
+        <footer>
+          <button type="button" (click)="cancel()" [disabled]="saving() || form.pristine">Cancelar</button>
+          <button type="submit" class="primary" [disabled]="saving()">{{ saving() ? 'Salvando...' : 'Salvar alterações' }}</button>
+        </footer>
+      </form>
+
+      <aside>
+        <section class="highlight">
+          <svg class="highlight-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="icons/shield-check.svg#shield-check" /></svg>
+          <h2>Seu perfil, seu controle</h2>
+          <p>O e-mail de contato pode ser diferente do e-mail usado no login.</p>
+          <ul>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/check.svg#check" /></svg>Tipo e situação do membro são gerenciados pela igreja</li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/check.svg#check" /></svg>Troque a senha na aba Segurança</li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/check.svg#check" /></svg>Veja seus acessos em Minhas igrejas</li>
+          </ul>
+        </section>
+        <a class="shortcut" [routerLink]="['/tenant', tenantSlug(), 'account', 'security']">Segurança</a>
+        <a class="shortcut" routerLink="/select-church">Minhas igrejas</a>
+      </aside>
+    </div>
+  }
+</div>

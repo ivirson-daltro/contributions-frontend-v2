@@ -135,6 +135,37 @@ export const routes: Routes = [
     ],
   },
   {
+    // Perfil e segurança: qualquer pessoa com acesso ativo à igreja
+    path: 'tenant/:slug/account',
+    canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
+    data: { accountAccess: true },
+    loadComponent: () =>
+      import('./layout/tenant-layout/tenant-layout.component').then(
+        (module) => module.TenantLayoutComponent,
+      ),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'profile' },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./modules/account/components/account-page/account-page.component').then(
+            (module) => module.ProfilePageComponent,
+          ),
+        data: { breadcrumb: 'Meu perfil' },
+        title: 'Meu perfil | IBG Gestão',
+      },
+      {
+        path: 'security',
+        loadComponent: () =>
+          import('./modules/account/components/account-page/account-page.component').then(
+            (module) => module.SecurityPageComponent,
+          ),
+        data: { breadcrumb: 'Segurança da conta' },
+        title: 'Segurança da conta | IBG Gestão',
+      },
+    ],
+  },
+  {
     path: 'tenant/:slug/audit',
     canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
     data: { auditAccess: true },

@@ -145,15 +145,33 @@
             }
           </svg>
         </button>
-        <span class="user-avatar" aria-hidden="true">{{ displayName().charAt(0) }}</span>
-        <div class="tenant-user-info">
-          <strong>{{ displayName() }}</strong>
-          @if (tenant()?.membership?.roles?.includes('TENANT_ADMIN')) {
-            <span>Administrador da igreja</span>
-          } @else if (tenant()?.membership?.roles?.includes('SECRETARY')) {
-            <span>Secretaria</span>
-          } @else if (tenant()?.membership?.roles?.includes('TREASURER')) {
-            <span>Tesouraria</span>
+        <div class="user-menu">
+          <button
+            class="user-menu-toggle"
+            type="button"
+            aria-haspopup="menu"
+            aria-controls="user-menu"
+            [attr.aria-expanded]="userMenuOpen()"
+            (click)="toggleUserMenu()"
+          >
+            <span class="user-avatar" aria-hidden="true">{{ displayName().charAt(0) }}</span>
+            <span class="tenant-user-info">
+              <strong>{{ displayName() }}</strong>
+              @if (tenant()?.membership?.roles?.includes('TENANT_ADMIN')) {
+                <span>Administrador da igreja</span>
+              } @else if (tenant()?.membership?.roles?.includes('SECRETARY')) {
+                <span>Secretaria</span>
+              } @else if (tenant()?.membership?.roles?.includes('TREASURER')) {
+                <span>Tesouraria</span>
+              }
+            </span>
+            <svg class="user-menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><use href="icons/chevron-down.svg#chevron-down" /></svg>
+          </button>
+          @if (userMenuOpen()) {
+            <div class="user-menu-list" id="user-menu" role="menu" aria-label="Minha conta">
+              <a role="menuitem" [routerLink]="['/tenant', tenantSlug, 'account', 'profile']" (click)="userMenuOpen.set(false)">Meu perfil</a>
+              <a role="menuitem" [routerLink]="['/tenant', tenantSlug, 'account', 'security']" (click)="userMenuOpen.set(false)">Segurança da conta</a>
+            </div>
           }
         </div>
         <button type="button" (click)="signOut()">Sair</button>

@@ -145,7 +145,7 @@
           <svg class="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="icons/mail.svg#mail" /></svg>
           <h2>Convidar para a equipe</h2>
           <p class="muted">O acesso começa com um convite seguro.</p>
-          <form (ngSubmit)="invite()">
+          <form (submit)="$event.preventDefault(); invite()">
             <label>E-mail *
               <input #emailInput type="email" [formControl]="inviteEmail" placeholder="pessoa@exemplo.com" autocomplete="off" maxlength="254" />
             </label>

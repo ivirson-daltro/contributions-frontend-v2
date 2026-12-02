@@ -1610,3 +1610,94 @@ app-tenant-layout {
 .dark-theme .dashboard-state button {
   color: #b6a8ff;
 }
+
+/* Menu da conta (topo): Meu perfil / Segurança da conta */
+.user-menu {
+  position: relative;
+  min-width: 0;
+}
+
+.user-menu-toggle {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.user-menu-toggle:hover {
+  background: #f4f5f9;
+}
+
+.user-menu-chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  color: #8a90a0;
+}
+
+.user-menu-toggle[aria-expanded='true'] .user-menu-chevron {
+  transform: rotate(180deg);
+}
+
+.user-menu-list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid #e2e4eb;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgb(18 21 34 / 14%);
+}
+
+.user-menu-list a {
+  padding: 9px 10px;
+  border-radius: 6px;
+  color: #25283d;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.user-menu-list a:hover,
+.user-menu-list a:focus-visible {
+  background: #efedff;
+  color: #4f3fc4;
+  outline: none;
+}
+
+.dark-theme .user-menu-toggle:hover {
+  background: #292d40;
+}
+
+.dark-theme .user-menu-list {
+  border-color: #454a60;
+  background: #202435;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 40%);
+}
+
+.dark-theme .user-menu-list a {
+  color: #f1f2f8;
+}
+
+.dark-theme .user-menu-list a:hover,
+.dark-theme .user-menu-list a:focus-visible {
+  background: #2f2a5c;
+  color: #d4ccff;
+}

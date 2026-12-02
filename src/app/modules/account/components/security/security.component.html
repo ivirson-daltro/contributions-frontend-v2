@@ -1,0 +1,115 @@
+<div class="account-content">
+  <header>
+    <h1>Segurança da conta</h1>
+    <p>Proteja sua identidade e mantenha seu acesso atualizado.</p>
+  </header>
+
+  <div class="layout">
+    <form class="panel" [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+      <h2>Alterar senha</h2>
+      <p class="muted">Os campos com * são obrigatórios.</p>
+
+      <input class="sr-only" type="email" autocomplete="username" [value]="loginEmail() ?? ''" readonly tabindex="-1" aria-hidden="true" />
+      <div class="fields">
+        <label [class.has-error]="invalid('current')">Senha atual *
+          <input type="password" formControlName="current" autocomplete="current-password" />
+          @if (invalid('current')) {
+            <small class="error">Informe a senha atual.</small>
+          }
+        </label>
+        <label [class.has-error]="invalid('password')">Nova senha *
+          <input type="password" formControlName="password" autocomplete="new-password" />
+          @if (invalid('password')) {
+            <small class="error">Use pelo menos 8 caracteres, com letra e número.</small>
+          } @else {
+            <small class="muted">Pelo menos 8 caracteres, com letra e número.</small>
+          }
+        </label>
+        <label [class.has-error]="invalid('confirmation')">Confirmar nova senha *
+          <input type="password" formControlName="confirmation" autocomplete="new-password" />
+          @if (invalid('confirmation')) {
+            <small class="error">{{ passwordForm.hasError('mismatch') ? 'As senhas devem ser iguais.' : 'Confirme a nova senha.' }}</small>
+          }
+        </label>
+        <label>E-mail de login
+          <input [value]="loginEmail() ?? ''" readonly />
+        </label>
+
+        <div class="notice subtle wide">
+          <strong>Quer trocar o e-mail de login?</strong>
+          @if (pendingEmail(); as pending) {
+            <p>Aguardando confirmação de <strong>{{ pending }}</strong>. Abra o link enviado para concluir a troca.</p>
+          } @else {
+            <p>A alteração precisa ser confirmada no novo endereço de e-mail.</p>
+          }
+          <div><button type="button" class="link" (click)="openEmailDialog()">Solicitar troca de e-mail</button></div>
+        </div>
+      </div>
+
+      <footer>
+        <button type="button" (click)="cancelPassword()" [disabled]="savingPassword() || passwordForm.pristine">Cancelar</button>
+        <button type="submit" class="primary" [disabled]="savingPassword()">{{ savingPassword() ? 'Atualizando...' : 'Atualizar senha' }}</button>
+      </footer>
+    </form>
+
+    <aside>
+      <section class="highlight" aria-live="polite">
+        <svg class="highlight-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="icons/shield-check.svg#shield-check" /></svg>
+        <h2>Verificação em duas etapas</h2>
+        @if (mfa(); as state) {
+          @if (state.active) {
+            <p>Seu autenticador está ativo.{{ mfaRequired() ? ' A proteção é obrigatória para o seu perfil.' : '' }}</p>
+          } @else {
+            <p>Seu autenticador ainda não está ativo. Ative para proteger o acesso mesmo se alguém descobrir sua senha.</p>
+            <a class="shortcut activate" routerLink="/two-factor">Ativar verificação</a>
+          }
+        } @else {
+          <p>Verificando...</p>
+        }
+        <ul>
+          @if (mfa()?.active) {
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/check.svg#check" /></svg>MFA ativo nesta conta</li>
+          }
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/check.svg#check" /></svg>Nunca compartilhe códigos de acesso</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/check.svg#check" /></svg>Use uma senha exclusiva</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<dialog #emailDialog class="account-dialog" aria-labelledby="email-title" (cancel)="preventWhileBusy($event)">
+  <form (submit)="$event.preventDefault(); requestEmailChange()" novalidate>
+    <header>
+      <div>
+        <h2 id="email-title">Alterar e-mail de login</h2>
+        <p>A alteração depende da confirmação do novo endereço.</p>
+      </div>
+      <button type="button" class="close" aria-label="Fechar" (click)="closeEmailDialog()" [disabled]="savingEmail()">×</button>
+    </header>
+    <div class="dialog-body">
+      <label>E-mail atual
+        <input [value]="loginEmail() ?? ''" readonly />
+      </label>
+      <label [class.has-error]="newEmail.touched && (newEmail.invalid || sameEmail())">Novo e-mail *
+        <input type="email" [formControl]="newEmail" maxlength="254" autocomplete="email" />
+        @if (newEmail.touched && newEmail.invalid) {
+          <small class="error">Informe um e-mail válido.</small>
+        } @else if (newEmail.touched && sameEmail()) {
+          <small class="error">Informe um e-mail diferente do atual.</small>
+        }
+      </label>
+      <div class="notice info">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/info.svg#info" /></svg>
+        <div>
+          <strong>Confira o novo endereço</strong>
+          <span>Você receberá instruções de confirmação. O e-mail de contato do cadastro de membro não será alterado.</span>
+        </div>
+      </div>
+    </div>
+    <footer>
+      <button type="button" (click)="closeEmailDialog()" [disabled]="savingEmail()">Voltar</button>
+      <button type="submit" class="primary" [disabled]="savingEmail()">{{ savingEmail() ? 'Enviando...' : 'Solicitar confirmação' }}</button>
+    </footer>
+  </form>
+</dialog>

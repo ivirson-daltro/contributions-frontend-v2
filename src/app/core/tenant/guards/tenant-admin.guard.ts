@@ -32,7 +32,7 @@ export const tenantAdminGuard: CanActivateFn = (route, state) => {
         (item) => item.slug === slug && item.status === 'ACTIVE',
       );
 
-      const allowed = membership && (route.data['memberAccess']
+      const allowed = membership && (route.data['accountAccess'] ? true : route.data['memberAccess']
         ? canManageMembers(membership.roles)
         : route.data['expenseAccess']
           ? canReadExpenses(membership.roles)

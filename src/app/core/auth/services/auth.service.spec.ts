@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { createClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
 import { vi } from 'vitest';
-import { AuthService, SUPABASE_CLIENT } from './auth.service';
+import { AuthService, InvalidCurrentPasswordError, SUPABASE_CLIENT, SUPABASE_VERIFY_CLIENT } from './auth.service';
 
 const supabase = {
   onAuthStateChange: vi.fn(),
@@ -212,5 +212,51 @@ describe('AuthService with the Supabase client', () => {
     const request = fetch.mock.calls[1][1];
     expect(request?.method).toBe('PUT');
     expect(JSON.parse(String(request?.body))).toEqual(expect.objectContaining({ password: 'Password1' }));
+  });
+});
+
+describe('AuthService account security', () => {
+  const main = {
+    onAuthStateChange: vi.fn(),
+    getUser: vi.fn(),
+    updateUser: vi.fn(),
+  };
+  const verify = { signInWithPassword: vi.fn(), signOut: vi.fn() };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    main.getUser.mockResolvedValue({ data: { user: { email: 'ana@exemplo.com', new_email: 'ana.novo@exemplo.com' } }, error: null });
+    main.updateUser.mockResolvedValue({ error: null });
+    verify.signInWithPassword.mockResolvedValue({ error: null });
+    verify.signOut.mockResolvedValue({ error: null });
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        { provide: SUPABASE_CLIENT, useValue: { auth: main } },
+        { provide: SUPABASE_VERIFY_CLIENT, useValue: { auth: verify } },
+      ],
+    });
+  });
+
+  it('checks the current password in an isolated session before changing it', async () => {
+    const auth = TestBed.inject(AuthService);
+    await auth.changePassword('antiga123', 'novaSenha1');
+    expect(verify.signInWithPassword).toHaveBeenCalledWith({ email: 'ana@exemplo.com', password: 'antiga123' });
+    expect(verify.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(main.updateUser).toHaveBeenCalledWith({ password: 'novaSenha1', current_password: 'antiga123' });
+  });
+
+  it('rejects a wrong current password without touching the main session', async () => {
+    verify.signInWithPassword.mockResolvedValue({ error: { code: 'invalid_credentials', status: 400 } });
+    const auth = TestBed.inject(AuthService);
+    await expect(auth.changePassword('errada', 'novaSenha1')).rejects.toBeInstanceOf(InvalidCurrentPasswordError);
+    expect(main.updateUser).not.toHaveBeenCalled();
+  });
+
+  it('requests a login e-mail change and reads the pending address', async () => {
+    const auth = TestBed.inject(AuthService);
+    await auth.requestEmailChange('ana.novo@exemplo.com');
+    expect(main.updateUser).toHaveBeenCalledWith({ email: 'ana.novo@exemplo.com' }, { emailRedirectTo: `${window.location.origin}/login` });
+    await expect(auth.getPendingEmail()).resolves.toBe('ana.novo@exemplo.com');
   });
 });
