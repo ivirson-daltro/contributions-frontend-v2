@@ -20,23 +20,17 @@ jobs:
 
       - name: Validate Hostinger configuration
         env:
-          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
-          HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
-          HOSTINGER_USERNAME: ${{ secrets.HOSTINGER_USERNAME }}
-          HOSTINGER_PASSWORD: ${{ secrets.HOSTINGER_PASSWORD }}
-          HOSTINGER_REMOTE_PATH: ${{ secrets.HOSTINGER_REMOTE_PATH }}
+          HOSTINGER_FTP_HOST: ${{ secrets.HOSTINGER_FTP_HOST }}
+          HOSTINGER_FTP_USERNAME: ${{ secrets.HOSTINGER_FTP_USERNAME }}
+          HOSTINGER_FTP_PASSWORD: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
         run: |
-          for name in HOSTINGER_HOST HOSTINGER_PORT HOSTINGER_USERNAME HOSTINGER_PASSWORD HOSTINGER_REMOTE_PATH; do
+          for name in HOSTINGER_FTP_HOST HOSTINGER_FTP_USERNAME HOSTINGER_FTP_PASSWORD; do
             value="${!name}"
             if [[ -z "${value//[[:space:]]/}" ]]; then
               echo "::error::Missing GitHub Actions secret: $name"
               exit 1
             fi
           done
-          if [[ "$HOSTINGER_REMOTE_PATH" != /* ]]; then
-            echo "::error::HOSTINGER_REMOTE_PATH must be an absolute path."
-            exit 1
-          fi
 
       - name: Prepare environment file
         run: cp src/environments/environment.example.ts src/environments/environment.ts
@@ -93,12 +87,13 @@ jobs:
       - name: Add Apache configuration
         run: cp .htaccess dist/@ibg/app/browser/.htaccess
 
-      - name: Deploy to Hostinger (SFTP)
-        uses: wangyucode/sftp-upload-action@v2.0.2
+      - name: Deploy to Hostinger (FTPS)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.4
         with:
-          host: ${{ secrets.HOSTINGER_HOST }}
-          port: ${{ secrets.HOSTINGER_PORT }}
-          username: ${{ secrets.HOSTINGER_USERNAME }}
-          password: ${{ secrets.HOSTINGER_PASSWORD }}
-          localDir: './dist/@ibg/app/browser'
-          remoteDir: ${{ secrets.HOSTINGER_REMOTE_PATH }}
+          server: ${{ secrets.HOSTINGER_FTP_HOST }}
+          username: ${{ secrets.HOSTINGER_FTP_USERNAME }}
+          password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+          protocol: ftps
+          security: strict
+          local-dir: './dist/@ibg/app/browser/'
+          server-dir: '/domains/app.ibgetsemane.com.br/public_html/'
