@@ -1,6 +1,8 @@
 <section class="login-panel" aria-labelledby="login-title">
   <div class="login-content">
-    <a class="brand brand-mobile" routerLink="/login" aria-label="IBG Gestão, início">ibg</a>
+    <a class="brand brand-mobile" routerLink="/login" aria-label="Eklesis Gestão de Igrejas, início"
+      >ibg</a
+    >
 
     <header class="login-header">
       <h2 id="login-title">Bem-vindo de volta</h2>
@@ -70,20 +72,23 @@
 
       <div class="login-options">
         <label class="remember-email">
-          <input #rememberEmail type="checkbox" formControlName="rememberEmail"
-            (change)="onRememberEmailChange(rememberEmail.checked)" />
+          <input
+            #rememberEmail
+            type="checkbox"
+            formControlName="rememberEmail"
+            (change)="onRememberEmailChange(rememberEmail.checked)"
+          />
           <span>Lembrar e-mail</span>
         </label>
-        <a class="text-button forgot-link" routerLink="/forgot-password">
-          Esqueci minha senha
-        </a>
+        <a class="text-button forgot-link" routerLink="/forgot-password"> Esqueci minha senha </a>
       </div>
 
       <button class="submit-button" type="submit" [disabled]="isSubmitting()">
         <span>Entrar</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/arrow-right.svg#arrow-right" /></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <use href="icons/arrow-right.svg#arrow-right" />
+        </svg>
       </button>
-
     </form>
 
     <aside class="invite-notice">
@@ -98,8 +103,8 @@
   </div>
 
   <footer class="login-footer">
-    <span>Privacidade</span>
-    <span>Termos de uso</span>
-    <span>© 2026 IBG Gestão</span>
+    <a routerLink="/privacy">Privacidade</a>
+    <a routerLink="/terms">Termos de uso</a>
+    <span>© 2026 Eklesis Gestão de Igrejas</span>
   </footer>
 </section>

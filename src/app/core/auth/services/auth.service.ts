@@ -1,7 +1,12 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { createClient, isAuthImplicitGrantRedirectError, type AuthError, type Session } from '@supabase/supabase-js';
+import {
+  createClient,
+  isAuthImplicitGrantRedirectError,
+  type AuthError,
+  type Session,
+} from '@supabase/supabase-js';
 import { environment } from '../../../../environments/environment';
 import { CurrentUserResponse } from '../dtos/current-user-response.dto';
 import { TotpFactorStatus } from '../models/totp-factor-status';
@@ -24,9 +29,15 @@ export class InvalidCurrentPasswordError extends Error {
 
 /** Cliente sem sessão persistida, só para conferir a senha atual sem tocar na sessão do usuário (nem no nível de MFA) */
 export const SUPABASE_VERIFY_CLIENT = new InjectionToken('Supabase password verification client', {
-  factory: () => createClient(environment.supabase.url, environment.supabase.anonKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'ibg-password-check' },
-  }),
+  factory: () =>
+    createClient(environment.supabase.url, environment.supabase.anonKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        storageKey: 'ibg-password-check',
+      },
+    }),
 });
 
 function sessionId(session: Session): string | null {
@@ -44,7 +55,8 @@ function sessionId(session: Session): string | null {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly recoveryCallback = new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery';
+  private readonly recoveryCallback =
+    new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery';
   private readonly supabase = inject(SUPABASE_CLIENT);
   private readonly verifyClient = inject(SUPABASE_VERIFY_CLIENT);
   private readonly meUrl = `${environment.apiUrl}/me`;
@@ -57,7 +69,12 @@ export class AuthService {
 
   constructor() {
     this.supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY' && session && this.recoveryCallback && this.resolveRecovery) {
+      if (
+        event === 'PASSWORD_RECOVERY' &&
+        session &&
+        this.recoveryCallback &&
+        this.resolveRecovery
+      ) {
         this.recoveryReady = true;
         this.recoverySession = session;
         this.resolveRecovery?.();
@@ -102,7 +119,12 @@ export class AuthService {
     if (!this.recoveryCallback) return false;
     const { error } = await this.supabase.auth.initialize();
     if (error) {
-      if (isAuthImplicitGrantRedirectError(error) || error.status === 400 || error.status === 401 || error.status === 403) {
+      if (
+        isAuthImplicitGrantRedirectError(error) ||
+        error.status === 400 ||
+        error.status === 401 ||
+        error.status === 403
+      ) {
         return false;
       }
       throw error;
@@ -163,14 +185,21 @@ export class AuthService {
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
     const email = await this.getCurrentUserEmail();
     if (!email) throw new InvalidCurrentPasswordError();
-    const { error: checkError } = await this.verifyClient.auth.signInWithPassword({ email, password: currentPassword });
+    const { error: checkError } = await this.verifyClient.auth.signInWithPassword({
+      email,
+      password: currentPassword,
+    });
     if (checkError) {
-      if (checkError.code === 'invalid_credentials' || checkError.status === 400) throw new InvalidCurrentPasswordError();
+      if (checkError.code === 'invalid_credentials' || checkError.status === 400)
+        throw new InvalidCurrentPasswordError();
       throw checkError;
     }
     await this.verifyClient.auth.signOut({ scope: 'local' }).catch(() => undefined);
 
-    const { error } = await this.supabase.auth.updateUser({ password: newPassword, current_password: currentPassword });
+    const { error } = await this.supabase.auth.updateUser({
+      password: newPassword,
+      current_password: currentPassword,
+    });
     if (error) throw error;
   }
 
@@ -218,7 +247,7 @@ export class AuthService {
   }> {
     const { data, error } = await this.supabase.auth.mfa.enroll({
       factorType: 'totp',
-      friendlyName: 'IBG Gestão',
+      friendlyName: 'Eklesis Gestão de Igrejas',
     });
     if (error) throw error;
 

@@ -1,0 +1,56 @@
+<div class="legal-page">
+  <header class="legal-topbar">
+    <a class="brand" routerLink="/login" [attr.aria-label]="product + ', início'">ibg</a>
+    <nav aria-label="Documentos legais">
+      <a routerLink="/privacy" [class.active]="doc.key === 'privacy'" [attr.aria-current]="doc.key === 'privacy' ? 'page' : null">Privacidade</a>
+      <a routerLink="/terms" [class.active]="doc.key === 'terms'" [attr.aria-current]="doc.key === 'terms' ? 'page' : null">Termos de uso</a>
+    </nav>
+  </header>
+
+  <div class="legal-body">
+    <aside class="legal-toc">
+      <h2>Nesta página</h2>
+      <ol>
+        @for (section of doc.sections; track section.id) {
+          <li><a [href]="'#' + section.id" (click)="scrollTo($event, section.id)">{{ section.title }}</a></li>
+        }
+      </ol>
+    </aside>
+
+    <article class="legal-content">
+      <header>
+        <span class="legal-eyebrow">{{ product }}</span>
+        <h1>{{ doc.title }}</h1>
+        <p class="legal-summary">{{ doc.summary }}</p>
+        <div class="legal-meta">
+          <span>Última atualização: {{ doc.updatedAt }}</span>
+          <button type="button" (click)="print()">Imprimir ou salvar PDF</button>
+        </div>
+      </header>
+
+      @for (section of doc.sections; track section.id) {
+        <section [id]="section.id">
+          <h2>{{ section.title }}</h2>
+          @for (block of section.blocks; track $index) {
+            @if (isList(block)) {
+              <ul>
+                @for (item of block; track $index) {
+                  <li>{{ item }}</li>
+                }
+              </ul>
+            } @else {
+              <p>{{ block }}</p>
+            }
+          }
+        </section>
+      }
+
+      <footer class="legal-footer">
+        <a [routerLink]="other.key === 'privacy' ? '/privacy' : '/terms'">Ler também: {{ other.title }}</a>
+        <a routerLink="/login">Voltar para o acesso</a>
+      </footer>
+    </article>
+  </div>
+
+  <p class="legal-copy">© {{ year }} {{ product }}</p>
+</div>

@@ -17,7 +17,7 @@ export const routes: Routes = [
           import('./modules/auth/components/login/login.component').then(
             (module) => module.LoginComponent,
           ),
-        title: 'Entrar | IBG Gestão',
+        title: 'Entrar | Eklesis Gestão de Igrejas',
       },
       {
         path: 'forgot-password',
@@ -25,7 +25,7 @@ export const routes: Routes = [
           import('./modules/auth/components/forgot-password/forgot-password.component').then(
             (module) => module.ForgotPasswordComponent,
           ),
-        title: 'Recuperar senha | IBG Gestão',
+        title: 'Recuperar senha | Eklesis Gestão de Igrejas',
       },
       {
         path: 'reset-password',
@@ -33,7 +33,7 @@ export const routes: Routes = [
           import('./modules/auth/components/reset-password/reset-password.component').then(
             (module) => module.ResetPasswordComponent,
           ),
-        title: 'Redefinir senha | IBG Gestão',
+        title: 'Redefinir senha | Eklesis Gestão de Igrejas',
       },
       {
         path: 'accept-invite',
@@ -41,7 +41,7 @@ export const routes: Routes = [
           import('./modules/memberships/components/accept-invite/accept-invite.component').then(
             (module) => module.AcceptInviteComponent,
           ),
-        title: 'Aceitar convite | IBG Gestão',
+        title: 'Aceitar convite | Eklesis Gestão de Igrejas',
       },
       {
         path: 'two-factor',
@@ -49,9 +49,27 @@ export const routes: Routes = [
           import('./modules/auth/components/two-factor/two-factor.component').then(
             (module) => module.TwoFactorComponent,
           ),
-        title: 'Verificação de segurança | IBG Gestão',
+        title: 'Verificação de segurança | Eklesis Gestão de Igrejas',
       },
     ],
+  },
+  {
+    path: 'privacy',
+    loadComponent: () =>
+      import('./modules/legal/legal-page/legal-page.component').then(
+        (module) => module.LegalPageComponent,
+      ),
+    data: { document: 'privacy' },
+    title: 'Política de Privacidade | Eklesis Gestão de Igrejas',
+  },
+  {
+    path: 'terms',
+    loadComponent: () =>
+      import('./modules/legal/legal-page/legal-page.component').then(
+        (module) => module.LegalPageComponent,
+      ),
+    data: { document: 'terms' },
+    title: 'Termos de Uso | Eklesis Gestão de Igrejas',
   },
   {
     path: 'platform',
@@ -65,9 +83,11 @@ export const routes: Routes = [
       {
         path: 'tenants',
         loadComponent: () =>
-          import('./modules/platform/components/tenants/tenants.component').then((module) => module.TenantsComponent),
+          import('./modules/platform/components/tenants/tenants.component').then(
+            (module) => module.TenantsComponent,
+          ),
         data: { breadcrumb: 'Igrejas' },
-        title: 'Igrejas | IBG Gestão',
+        title: 'Igrejas | Eklesis Gestão de Igrejas',
       },
       {
         path: 'tenants/new',
@@ -76,7 +96,7 @@ export const routes: Routes = [
             (module) => module.TenantCreateComponent,
           ),
         data: { breadcrumb: 'Nova igreja' },
-        title: 'Nova igreja | IBG Gestão',
+        title: 'Nova igreja | Eklesis Gestão de Igrejas',
       },
       {
         path: 'tenants/:id',
@@ -85,14 +105,16 @@ export const routes: Routes = [
             (module) => module.TenantDetailComponent,
           ),
         data: { breadcrumb: 'Igreja' },
-        title: 'Igreja | IBG Gestão',
+        title: 'Igreja | Eklesis Gestão de Igrejas',
       },
       {
         path: 'admins',
         loadComponent: () =>
-          import('./modules/platform/components/admins/admins.component').then((module) => module.AdminsComponent),
+          import('./modules/platform/components/admins/admins.component').then(
+            (module) => module.AdminsComponent,
+          ),
         data: { breadcrumb: 'Administradores globais' },
-        title: 'Administradores globais | IBG Gestão',
+        title: 'Administradores globais | Eklesis Gestão de Igrejas',
       },
       {
         path: 'audit',
@@ -101,7 +123,7 @@ export const routes: Routes = [
             (module) => module.PlatformAuditComponent,
           ),
         data: { breadcrumb: 'Auditoria da plataforma' },
-        title: 'Auditoria da plataforma | IBG Gestão',
+        title: 'Auditoria da plataforma | Eklesis Gestão de Igrejas',
       },
     ],
   },
@@ -112,7 +134,7 @@ export const routes: Routes = [
       import('./modules/memberships/components/select-church/select-church.component').then(
         (module) => module.SelectChurchComponent,
       ),
-    title: 'Selecionar igreja | IBG Gestão',
+    title: 'Selecionar igreja | Eklesis Gestão de Igrejas',
   },
   {
     path: 'tenant/:slug/members',
@@ -131,7 +153,7 @@ export const routes: Routes = [
             (module) => module.MembersPageComponent,
           ),
         data: { breadcrumb: 'Membros' },
-        title: 'Membros | IBG Gestão',
+        title: 'Membros | Eklesis Gestão de Igrejas',
       },
     ],
   },
@@ -152,7 +174,7 @@ export const routes: Routes = [
             (module) => module.PayablesPageComponent,
           ),
         data: { breadcrumb: 'Contas a pagar' },
-        title: 'Contas a pagar | IBG Gestão',
+        title: 'Contas a pagar | Eklesis Gestão de Igrejas',
       },
     ],
   },
@@ -173,7 +195,7 @@ export const routes: Routes = [
             (module) => module.ClosingsPageComponent,
           ),
         data: { breadcrumb: 'Fechamento mensal' },
-        title: 'Fechamento mensal | IBG Gestão',
+        title: 'Fechamento mensal | Eklesis Gestão de Igrejas',
       },
     ],
   },
@@ -195,7 +217,7 @@ export const routes: Routes = [
             (module) => module.ProfilePageComponent,
           ),
         data: { breadcrumb: 'Meu perfil' },
-        title: 'Meu perfil | IBG Gestão',
+        title: 'Meu perfil | Eklesis Gestão de Igrejas',
       },
       {
         path: 'security',
@@ -204,7 +226,7 @@ export const routes: Routes = [
             (module) => module.SecurityPageComponent,
           ),
         data: { breadcrumb: 'Segurança da conta' },
-        title: 'Segurança da conta | IBG Gestão',
+        title: 'Segurança da conta | Eklesis Gestão de Igrejas',
       },
     ],
   },
@@ -225,7 +247,7 @@ export const routes: Routes = [
             (module) => module.AuditPageComponent,
           ),
         data: { breadcrumb: 'Auditoria' },
-        title: 'Auditoria | IBG Gestão',
+        title: 'Auditoria | Eklesis Gestão de Igrejas',
       },
     ],
   },
@@ -246,7 +268,7 @@ export const routes: Routes = [
             (module) => module.ExpensesPageComponent,
           ),
         data: { breadcrumb: 'Despesas' },
-        title: 'Despesas | IBG Gestão',
+        title: 'Despesas | Eklesis Gestão de Igrejas',
       },
     ],
   },
@@ -266,7 +288,7 @@ export const routes: Routes = [
             (module) => module.TenantDashboardComponent,
           ),
         data: { breadcrumb: 'Visão geral' },
-        title: 'Visão geral | IBG Gestão',
+        title: 'Visão geral | Eklesis Gestão de Igrejas',
       },
       {
         path: 'contributions',
@@ -275,7 +297,7 @@ export const routes: Routes = [
             (module) => module.ContributionsPageComponent,
           ),
         data: { breadcrumb: 'Contribuições' },
-        title: 'Contribuições | IBG Gestão',
+        title: 'Contribuições | Eklesis Gestão de Igrejas',
       },
       {
         path: 'users',
@@ -284,7 +306,7 @@ export const routes: Routes = [
             (module) => module.TeamPageComponent,
           ),
         data: { breadcrumb: 'Usuários e convites' },
-        title: 'Usuários e convites | IBG Gestão',
+        title: 'Usuários e convites | Eklesis Gestão de Igrejas',
       },
       {
         path: 'users/:membershipId/roles',
@@ -293,7 +315,7 @@ export const routes: Routes = [
             (module) => module.TeamRolesPageComponent,
           ),
         data: { breadcrumb: 'Editar perfis' },
-        title: 'Editar perfis | IBG Gestão',
+        title: 'Editar perfis | Eklesis Gestão de Igrejas',
       },
       {
         path: 'settings',
@@ -302,7 +324,7 @@ export const routes: Routes = [
             (module) => module.SettingsPageComponent,
           ),
         data: { breadcrumb: 'Configurações' },
-        title: 'Configurações | IBG Gestão',
+        title: 'Configurações | Eklesis Gestão de Igrejas',
       },
     ],
   },

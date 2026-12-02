@@ -1,6 +1,6 @@
 <section class="login-panel invite-panel" aria-labelledby="invite-title">
   <div class="invite-content">
-    <a class="brand brand-mobile" routerLink="/login" aria-label="IBG Gestão">ibg</a>
+    <a class="brand brand-mobile" routerLink="/login" aria-label="Eklesis Gestão de Igrejas">ibg</a>
 
     @if (view() === 'unavailable') {
       <div class="invite-state" role="alert">
@@ -143,7 +143,6 @@
             }
           </div>
 
-
           <button class="invite-submit-button" type="submit" [disabled]="isSubmitting()">
             {{
               isSubmitting()
@@ -157,10 +156,14 @@
           </button>
         </form>
 
-        <p class="invite-terms">Ao continuar, você concorda com os termos e a privacidade.</p>
+        <p class="invite-terms">
+          Ao continuar, você concorda com os
+          <a href="/terms" target="_blank" rel="noopener">Termos de uso</a> e a
+          <a href="/privacy" target="_blank" rel="noopener">Política de privacidade</a>.
+        </p>
       }
     }
   </div>
 
-  <footer class="invite-footer">IBG Gestão · Acesso protegido</footer>
+  <footer class="invite-footer">Eklesis Gestão de Igrejas · Acesso protegido</footer>
 </section>

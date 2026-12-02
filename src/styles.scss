@@ -1080,6 +1080,21 @@ a {
   line-height: 1.5;
 }
 
+.invite-terms a,
+.login-footer a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.login-footer a {
+  text-decoration: none;
+}
+
+.login-footer a:hover {
+  text-decoration: underline;
+}
+
 .invite-footer {
   align-self: center;
   color: #78809a;

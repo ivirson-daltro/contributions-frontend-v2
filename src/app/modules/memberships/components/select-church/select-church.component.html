@@ -1,6 +1,8 @@
 <main class="select-church-page">
   <section class="select-church-card" aria-labelledby="select-church-title">
-    <a class="brand select-church-brand" routerLink="/login" aria-label="IBG Gestão">ibg</a>
+    <a class="brand select-church-brand" routerLink="/login" aria-label="Eklesis Gestão de Igrejas"
+      >ibg</a
+    >
 
     <header>
       <p class="select-church-eyebrow">SEU ACESSO</p>
@@ -36,11 +38,12 @@
         (click)="selectChurch()"
       >
         <span>Selecionar igreja</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/arrow-right.svg#arrow-right" /></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <use href="icons/arrow-right.svg#arrow-right" />
+        </svg>
       </button>
     }
 
-    @if (feedback()) {
-    }
+    @if (feedback()) {}
   </section>
 </main>

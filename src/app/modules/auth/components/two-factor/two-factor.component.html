@@ -1,6 +1,8 @@
 <section class="login-panel two-factor-panel" aria-labelledby="two-factor-title">
   <div class="two-factor-content">
-    <a class="brand brand-mobile" routerLink="/login" aria-label="IBG Gestão, início">ibg</a>
+    <a class="brand brand-mobile" routerLink="/login" aria-label="Eklesis Gestão de Igrejas, início"
+      >ibg</a
+    >
 
     @if (view() === 'error') {
       <div class="invite-state" role="alert">
@@ -99,7 +101,6 @@
           }
         </div>
 
-
         <button class="submit-button" type="submit" [disabled]="isSubmitting()">
           {{ view() === 'setup' ? 'Ativar proteção e continuar' : 'Verificar e entrar' }}
         </button>
@@ -112,8 +113,8 @@
   </div>
 
   <footer class="login-footer two-factor-footer">
-    <span>Privacidade</span>
-    <span>Termos de uso</span>
-    <span>© 2026 IBG Gestão</span>
+    <a routerLink="/privacy">Privacidade</a>
+    <a routerLink="/terms">Termos de uso</a>
+    <span>© 2026 Eklesis Gestão de Igrejas</span>
   </footer>
 </section>
