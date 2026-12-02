@@ -19,7 +19,7 @@ describe('PlatformService', () => {
 
   it('should list churches using the authenticated platform endpoint', async () => {
     const result = service.listTenants('session-token');
-    const request = http.expectOne('http://localhost:3000/v1/platform/tenants');
+    const request = http.expectOne('http://localhost:3000/platform/tenants');
 
     expect(request.request.method).toBe('GET');
     expect(request.request.headers.get('Authorization')).toBe('Bearer session-token');
@@ -37,7 +37,7 @@ describe('PlatformService', () => {
       adminEmail: 'ana@example.com',
     };
     const result = service.createTenant('session-token', payload);
-    const request = http.expectOne('http://localhost:3000/v1/platform/tenants');
+    const request = http.expectOne('http://localhost:3000/platform/tenants');
 
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual(payload);
@@ -69,7 +69,7 @@ describe('PlatformService', () => {
       email: 'ana@example.com',
     });
     const request = http.expectOne(
-      'http://localhost:3000/v1/platform/tenants/tenant-id/admin-invitations',
+      'http://localhost:3000/platform/tenants/tenant-id/admin-invitations',
     );
 
     expect(request.request.method).toBe('POST');

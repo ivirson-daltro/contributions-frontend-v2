@@ -30,8 +30,8 @@
   Header set Cache-Control "public, max-age=31536000, immutable"
 </FilesMatch>
 
-# Cache curto para o index.html (sem cache para sempre permitir novas versões)
-<FilesMatch "^(index\.html|manifest\.json)$">
+# Cache curto para arquivos sem hash que precisam receber atualizações
+<FilesMatch "^(index\.html|manifest\.json|icon-(180|192|512)\.png)$">
   Header set Cache-Control "public, max-age=3600, must-revalidate"
 </FilesMatch>
 

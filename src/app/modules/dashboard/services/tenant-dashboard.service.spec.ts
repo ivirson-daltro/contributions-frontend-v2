@@ -65,7 +65,7 @@ describe('TenantDashboardService', () => {
       },
     };
     const result = service.getSummary('session-token', 'tenant-id');
-    const request = http.expectOne('http://localhost:3000/v1/dashboard/summary');
+    const request = http.expectOne('http://localhost:3000/dashboard/summary');
 
     expect(request.request.method).toBe('GET');
     expect(request.request.headers.get('Authorization')).toBe('Bearer session-token');
@@ -89,7 +89,7 @@ describe('TenantDashboardService', () => {
       },
     };
     const result = service.getSeries('session-token', 'tenant-id', 2025);
-    const request = http.expectOne('http://localhost:3000/v1/dashboard/series?year=2025');
+    const request = http.expectOne('http://localhost:3000/dashboard/series?year=2025');
 
     expect(request.request.method).toBe('GET');
     expect(request.request.headers.get('Authorization')).toBe('Bearer session-token');
@@ -101,7 +101,7 @@ describe('TenantDashboardService', () => {
 
   it('updates the church-wide card using the selected tenant', async () => {
     const result = service.updateCard('session-token', 'tenant-id', 'type-id');
-    const request = http.expectOne('http://localhost:3000/v1/dashboard/card');
+    const request = http.expectOne('http://localhost:3000/dashboard/card');
     expect(request.request.method).toBe('PUT');
     expect(request.request.headers.get('X-Tenant-Id')).toBe('tenant-id');
     expect(request.request.headers.get('Authorization')).toBe('Bearer session-token');
@@ -112,7 +112,7 @@ describe('TenantDashboardService', () => {
 
   it('restores the default card by sending a null contribution type', async () => {
     const result = service.updateCard('session-token', 'tenant-id', null);
-    const request = http.expectOne('http://localhost:3000/v1/dashboard/card');
+    const request = http.expectOne('http://localhost:3000/dashboard/card');
     expect(request.request.body).toEqual({ contributionTypeId: null });
     request.flush({ contributionTypeId: null });
     await result;

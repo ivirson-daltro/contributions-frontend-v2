@@ -89,6 +89,13 @@ export class SettingsService {
   saveFees(token: string, tenantId: string, rules: FeeRule[]): Promise<FeeRule[]> {
     return firstValueFrom(this.http.put<FeeRule[]>(`${this.base}/settings/fees`, { rules }, { headers: this.headers(token, tenantId) }));
   }
+  exportData(token: string, tenantId: string, includeMembers: boolean): Promise<Blob> {
+    return firstValueFrom(this.http.get(`${this.base}/tenant/export`, {
+      headers: this.headers(token, tenantId),
+      params: new HttpParams().set('includeMembers', includeMembers),
+      responseType: 'blob',
+    }));
+  }
   private headers(token: string, tenantId: string): HttpHeaders {
     return new HttpHeaders({ Authorization: `Bearer ${token}`, 'X-Tenant-Id': tenantId });
   }

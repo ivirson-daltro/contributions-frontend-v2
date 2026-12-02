@@ -141,13 +141,27 @@
           <section class="panel export-panel">
             <h2>Seus dados, sempre com você</h2>
             <p>
-              Exporte os cadastros e históricos da igreja em CSV. Você poderá incluir ou excluir
-              membros em um link seguro por e-mail.
+              Exporte os cadastros e históricos da igreja em uma planilha Excel (.xlsx), com uma
+              aba para cada tipo de informação.
             </p>
-            <button type="button" class="export-button" disabled>
-              <span aria-hidden="true">⇩</span> Solicitar exportação
+            <label class="export-option"
+              ><input
+                type="checkbox"
+                name="exportIncludeMembers"
+                [checked]="exportIncludeMembers()"
+                [disabled]="exporting()"
+                (change)="exportIncludeMembers.set($any($event.target).checked)"
+              />
+              Incluir dados pessoais dos membros</label
+            >
+            <button type="button" class="export-button" [disabled]="exporting()" (click)="exportData()">
+              <span aria-hidden="true">⇩</span>
+              {{ exporting() ? 'Gerando planilha…' : 'Exportar para Excel' }}
             </button>
-            <small>O link para download fica disponível por 24 horas.</small>
+            <small>
+              Sem os dados dos membros, a planilha omite a aba de membros e o nome do contribuinte em
+              cada lançamento.
+            </small>
           </section>
         </div>
         <aside class="settings-church-aside">

@@ -27,7 +27,7 @@ describe('InvitationService', () => {
       accountExists: false,
     };
     const result = service.getPreview('invite-token');
-    const request = http.expectOne('http://localhost:3000/v1/public/invitations/invite-token');
+    const request = http.expectOne('http://localhost:3000/public/invitations/invite-token');
 
     expect(request.request.method).toBe('GET');
     request.flush(preview);
@@ -41,7 +41,7 @@ describe('InvitationService', () => {
       password: 'securepass123',
     });
     const request = http.expectOne(
-      'http://localhost:3000/v1/public/invitations/invite-token/accept',
+      'http://localhost:3000/public/invitations/invite-token/accept',
     );
 
     expect(request.request.method).toBe('POST');
@@ -61,7 +61,7 @@ describe('InvitationService', () => {
   it('should accept an existing account with its bearer token', async () => {
     const result = service.accept('invite-token', {}, 'session-token');
     const request = http.expectOne(
-      'http://localhost:3000/v1/public/invitations/invite-token/accept',
+      'http://localhost:3000/public/invitations/invite-token/accept',
     );
 
     expect(request.request.body).toEqual({});

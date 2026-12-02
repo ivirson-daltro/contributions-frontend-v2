@@ -38,4 +38,17 @@ describe('SettingsService logo', () => {
     request.flush({ updated: true });
     await result;
   });
+
+  it('downloads the Excel export with the members option', async () => {
+    const result = service.exportData('token', 'tenant', false);
+    const request = http.expectOne((req) => req.url === `${environment.apiUrl}/tenant/export`);
+    expect(request.request.method).toBe('GET');
+    expect(request.request.responseType).toBe('blob');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer token');
+    expect(request.request.headers.get('X-Tenant-Id')).toBe('tenant');
+    expect(request.request.params.get('includeMembers')).toBe('false');
+    const file = new Blob(['xlsx']);
+    request.flush(file);
+    await expect(result).resolves.toBe(file);
+  });
 });

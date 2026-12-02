@@ -36,6 +36,16 @@ ng build
 
 This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
+## Installing the app
+
+The production site can be installed from the browser over HTTPS. On Android,
+use the browser's install or add-to-home-screen option. On iOS, open the site
+in Safari and select **Share → Add to Home Screen**. Availability and labels
+can vary by browser and OS version.
+
+The app requires an internet connection: no service worker or offline cache is
+configured.
+
 ## Running unit tests
 
 To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:

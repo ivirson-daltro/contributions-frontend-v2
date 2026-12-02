@@ -37,6 +37,8 @@ export class SettingsPageComponent {
   protected readonly dashboardCardState = signal<'loading' | 'ready' | 'error'>('loading');
   protected readonly dashboardCardSelection = signal('');
   protected readonly savedDashboardCard = signal('');
+  protected readonly exporting = signal(false);
+  protected readonly exportIncludeMembers = signal(true);
   protected readonly cancellationFormOpen = signal(false);
   protected readonly cancellationReason = signal('');
   protected readonly cancellationWhatsappUrl = computed(() => {
@@ -180,6 +182,33 @@ export class SettingsPageComponent {
       await this.dashboardService.updateCard(token, tenantId, selection || null);
       if (current()) this.savedDashboardCard.set(selection);
     });
+  }
+
+  protected async exportData(): Promise<void> {
+    const tenant = this.tenant();
+    if (!tenant || this.exporting()) return;
+    this.exporting.set(true);
+    const current = () => !this.destroyRef.destroyed && this.tenant() === tenant;
+    try {
+      const file = await this.service.exportData(tenant.accessToken, tenant.membership.tenantId, this.exportIncludeMembers());
+      if (!current()) return;
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      try {
+        link.href = url;
+        link.download = `exportacao-${new Date().toISOString().slice(0, 10)}.xlsx`;
+        document.body.appendChild(link);
+        link.click();
+      } finally {
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      }
+      this.toast.success('Exportação gerada.');
+    } catch {
+      if (current()) this.toast.error('Não foi possível gerar a exportação. Tente novamente.');
+    } finally {
+      if (current()) this.exporting.set(false);
+    }
   }
 
   protected hasMfaRole(role: string): boolean {
