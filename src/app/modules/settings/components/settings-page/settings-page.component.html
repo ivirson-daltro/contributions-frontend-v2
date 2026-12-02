@@ -192,20 +192,24 @@
           <section class="panel cancellation-panel">
             <h2>Precisa encerrar a conta?</h2>
             <p>
-              Solicite o cancelamento da igreja. Nossa equipe analisará o pedido antes da exclusão
-              dos dados.
+              Solicite o cancelamento da igreja pelo WhatsApp. Nossa equipe analisará o pedido antes
+              da exclusão dos dados.
             </p>
             @if (cancellationFormOpen()) {
               <label
                 >Motivo do cancelamento
                 <textarea
                   name="cancellationReason"
-                  [(ngModel)]="cancellationReason"
+                  [ngModel]="cancellationReason()"
+                  (ngModelChange)="cancellationReason.set($event)"
                   minlength="5"
                   maxlength="500"
                   rows="4"
                 ></textarea>
               </label>
+              @if (!cancellationWhatsappUrl()) {
+                <p>Informe o motivo com pelo menos 5 caracteres.</p>
+              }
               <div class="actions">
                 <button
                   type="button"
@@ -214,14 +218,13 @@
                 >
                   Cancelar
                 </button>
-                <button
-                  type="button"
-                  class="danger"
-                  (click)="requestCancellation()"
-                  [disabled]="saving()"
-                >
-                  Solicitar cancelamento
-                </button>
+                @if (cancellationWhatsappUrl(); as whatsappUrl) {
+                  <a class="cancellation-whatsapp" [href]="whatsappUrl" target="_blank" rel="noopener noreferrer">
+                    Solicitar pelo WhatsApp
+                  </a>
+                } @else {
+                  <button type="button" class="danger" disabled>Solicitar pelo WhatsApp</button>
+                }
               </div>
             } @else {
               <button

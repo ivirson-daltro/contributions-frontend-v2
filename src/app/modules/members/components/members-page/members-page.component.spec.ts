@@ -27,6 +27,7 @@ describe('MembersPageComponent', () => {
     const context = TestBed.inject(TenantContextService);
     context.current.set({
       accessToken: 'token', userId: 'user-id',
+      canSwitchChurch: false,
       membership: { tenantId: 'tenant', slug: 'igreja', name: 'Igreja', status: 'ACTIVE', roles },
     });
     fixture = TestBed.createComponent(MembersPageComponent);

@@ -159,6 +159,7 @@ describe('TenantDashboardComponent', () => {
     TestBed.inject(TenantContextService).current.set({
       accessToken: 'access-token',
       userId: 'user-id',
+      canSwitchChurch: false,
       membership: { tenantId: 'tenant-id', slug: 'igreja-central', name: 'Igreja Central', status: 'ACTIVE', roles: ['TREASURER'] },
     });
     dashboardService.getSummary.mockResolvedValue({

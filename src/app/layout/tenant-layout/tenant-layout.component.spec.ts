@@ -101,6 +101,63 @@ describe('Tenant routes', () => {
     });
   });
 
+  it('shows the complete church name without a switch link for one active church', async () => {
+    const name = 'Igreja Batista com um nome bastante comprido';
+    auth.getCurrentUser.mockResolvedValue({
+      user: { id: 'user-id', displayName: 'Admin', email: 'admin@example.com' },
+      memberships: [
+        { ...membership, name },
+        { ...membership, tenantId: 'inactive', slug: 'inactive', status: 'SUSPENDED' },
+      ],
+    });
+
+    const harness = await RouterTestingHarness.create('/tenant/igreja-central');
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(harness.routeNativeElement?.querySelector('.church-switcher strong')?.textContent).toBe(name);
+    });
+
+    const switcher = harness.routeNativeElement!.querySelector<HTMLAnchorElement>('.church-switcher')!;
+    expect(switcher.hasAttribute('href')).toBe(false);
+    expect(switcher.querySelector('svg')).toBeNull();
+    switcher.click();
+    expect(TestBed.inject(Router).url).toBe('/tenant/igreja-central');
+  });
+
+  it('links the support card to WhatsApp with the support message', async () => {
+    const harness = await RouterTestingHarness.create('/tenant/igreja-central');
+    const link = harness.routeNativeElement!.querySelector<HTMLAnchorElement>('.help-card')!;
+    const url = new URL(link.href);
+
+    expect(link.textContent).toContain('Entre em contato com o suporte');
+    expect(url.origin + url.pathname).toBe('https://wa.me/5571981399071');
+    expect(url.searchParams.get('text')).toBe('Olá, sou usuário do sistema da igreja e preciso de ajuda');
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toContain('noopener');
+  });
+
+  it('allows selecting another church when more than one membership is active', async () => {
+    auth.getCurrentUser.mockResolvedValue({
+      user: { id: 'user-id', displayName: 'Admin', email: 'admin@example.com' },
+      memberships: [
+        membership,
+        { ...membership, tenantId: 'second', slug: 'outra-igreja', name: 'Outra Igreja' },
+      ],
+    });
+
+    const harness = await RouterTestingHarness.create('/tenant/igreja-central');
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(harness.routeNativeElement?.querySelector('.church-switcher')?.getAttribute('href'))
+        .toBe('/select-church');
+    });
+
+    const switcher = harness.routeNativeElement!.querySelector<HTMLAnchorElement>('.church-switcher')!;
+    expect(switcher.querySelector('svg')).not.toBeNull();
+    switcher.click();
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/select-church'));
+  });
+
   it('keeps the layout while loading each page and opens the contribution shortcut', async () => {
     const showModal = vi.fn();
     const original = HTMLDialogElement.prototype.showModal;
@@ -494,7 +551,13 @@ describe('Tenant routes', () => {
   });
 
   it('shows access errors and retries without loading an unvalidated page', async () => {
-    auth.getCurrentUser.mockRejectedValueOnce(new Error('Unavailable'));
+    auth.getCurrentUser.mockRejectedValueOnce(new Error('Unavailable')).mockResolvedValueOnce({
+      user: { id: 'user-id', displayName: 'Admin', email: 'admin@example.com' },
+      memberships: [
+        membership,
+        { ...membership, tenantId: 'second', slug: 'outra-igreja', name: 'Outra Igreja' },
+      ],
+    });
     const harness = await RouterTestingHarness.create('/tenant/igreja-central/contributions');
     await vi.waitFor(() => {
       harness.detectChanges();
@@ -509,6 +572,8 @@ describe('Tenant routes', () => {
     await vi.waitFor(() => {
       harness.detectChanges();
       expect(contributions.list).toHaveBeenCalledWith('token', 'tenant-id', expect.anything());
+      expect(harness.routeNativeElement?.querySelector('.church-switcher')?.getAttribute('href'))
+        .toBe('/select-church');
     });
   });
 });

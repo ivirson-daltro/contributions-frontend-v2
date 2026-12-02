@@ -89,11 +89,6 @@ export class SettingsService {
   saveFees(token: string, tenantId: string, rules: FeeRule[]): Promise<FeeRule[]> {
     return firstValueFrom(this.http.put<FeeRule[]>(`${this.base}/settings/fees`, { rules }, { headers: this.headers(token, tenantId) }));
   }
-  requestCancellation(token: string, tenantId: string, reason: string): Promise<{ requested: boolean }> {
-    return firstValueFrom(this.http.post<{ requested: boolean }>(`${this.base}/tenant/cancel-request`, { reason }, {
-      headers: this.headers(token, tenantId),
-    }));
-  }
   private headers(token: string, tenantId: string): HttpHeaders {
     return new HttpHeaders({ Authorization: `Bearer ${token}`, 'X-Tenant-Id': tenantId });
   }

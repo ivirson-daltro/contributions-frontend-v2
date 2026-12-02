@@ -37,6 +37,7 @@ describe('SettingsPageComponent', () => {
     service.listCatalog.mockReset().mockResolvedValue([]);
     service.saveChurch.mockReset().mockResolvedValue(church);
     service.uploadLogo.mockReset().mockResolvedValue(undefined);
+    service.requestCancellation.mockReset();
     dashboard.getSummary.mockReset().mockResolvedValue({ customCard: { contributionTypeId: null } });
     dashboard.updateCard.mockReset().mockResolvedValue(undefined);
     TestBed.configureTestingModule({
@@ -49,6 +50,7 @@ describe('SettingsPageComponent', () => {
     });
     TestBed.inject(TenantContextService).current.set({
       accessToken: 'token', userId: 'user',
+      canSwitchChurch: false,
       membership: { tenantId: 'tenant', slug: 'igreja', name: 'Igreja', status: 'ACTIVE', roles: ['TENANT_ADMIN'] },
     });
     fixture = TestBed.createComponent(SettingsPageComponent);
@@ -68,6 +70,43 @@ describe('SettingsPageComponent', () => {
     await fixture.whenStable();
     expect(service.saveChurch).toHaveBeenCalledWith('token', 'tenant', { name: church.name, document: church.document });
     expect(toast.success).toHaveBeenCalled();
+  });
+
+  it('opens WhatsApp with the cancellation reason without calling the cancellation endpoint', async () => {
+    click('Solicitar encerramento');
+    await fixture.whenStable();
+    const reason = 'Mudança de endereço & reorganização';
+    const textarea = element.querySelector<HTMLTextAreaElement>('[name="cancellationReason"]')!;
+    textarea.value = reason;
+    textarea.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const link = element.querySelector<HTMLAnchorElement>('.cancellation-whatsapp')!;
+    const url = new URL(link.href);
+    expect(url.origin + url.pathname).toBe('https://wa.me/5571981399071');
+    expect(url.searchParams.get('text')).toBe(
+      `Olá, sou usuário do sistema da igreja e gostaria de solicitar o encerramento da conta. Motivo: ${reason}`,
+    );
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toContain('noopener');
+    link.addEventListener('click', (event) => event.preventDefault());
+    link.click();
+    expect(service.requestCancellation).not.toHaveBeenCalled();
+  });
+
+  it('requires a cancellation reason before opening WhatsApp', async () => {
+    click('Solicitar encerramento');
+    await fixture.whenStable();
+    const textarea = element.querySelector<HTMLTextAreaElement>('[name="cancellationReason"]')!;
+    textarea.value = '  abc  ';
+    textarea.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(element.querySelector('.cancellation-whatsapp')).toBeNull();
+    expect([...element.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Solicitar pelo WhatsApp',
+    )?.disabled).toBe(true);
+    expect(service.requestCancellation).not.toHaveBeenCalled();
   });
 
   it('saves the dashboard indicator in preferences and restores the default', async () => {

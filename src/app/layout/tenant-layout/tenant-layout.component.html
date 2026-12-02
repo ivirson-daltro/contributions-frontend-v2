@@ -10,13 +10,15 @@
     <div class="tenant-brand-caption">GESTÃO DA IGREJA</div>
 
     @if (tenant()?.membership; as church) {
-      <a class="church-switcher" routerLink="/select-church">
+      <a class="church-switcher" [routerLink]="tenant()?.canSwitchChurch ? '/select-church' : null">
         <span class="church-avatar" aria-hidden="true">{{ church.name.charAt(0) }}</span>
         <span class="church-copy">
           <strong>{{ church.name }}</strong>
           <span>{{ church.slug }}</span>
         </span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/chevron-right.svg#chevron-right" /></svg>
+        @if (tenant()?.canSwitchChurch) {
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/chevron-right.svg#chevron-right" /></svg>
+        }
       </a>
     }
 
@@ -98,13 +100,18 @@
     </nav>
 
     <div class="sidebar-bottom">
-      <div class="help-card">
+      <a
+        class="help-card"
+        href="https://wa.me/5571981399071?text=Ol%C3%A1%2C%20sou%20usu%C3%A1rio%20do%20sistema%20da%20igreja%20e%20preciso%20de%20ajuda"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
         <span class="help-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><use href="icons/help.svg#help" /></svg>
         </span>
         <strong>Precisa de ajuda?</strong>
-        <span>Acesse a central de ajuda</span>
-      </div>
+        <span>Entre em contato com o suporte</span>
+      </a>
       <div class="secure-note">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/shield-check.svg#shield-check" />

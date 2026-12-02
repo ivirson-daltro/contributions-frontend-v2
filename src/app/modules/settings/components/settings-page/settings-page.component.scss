@@ -229,6 +229,16 @@ td button + button {
   margin-bottom: 10px;
   font-size: 0.6875rem;
 }
+.cancellation-whatsapp {
+  display: inline-flex;
+  padding: 9px 13px;
+  border: 1px solid #b42338;
+  border-radius: 7px;
+  background: #b42338;
+  color: #fff;
+  font-size: 0.75rem;
+  text-decoration: none;
+}
 .access-badges {
   display: flex;
   flex-wrap: wrap;

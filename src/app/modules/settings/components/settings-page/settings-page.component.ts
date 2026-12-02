@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TenantContextService } from '../../../../core/tenant/services/tenant-context.service';
 import { ToastService } from '../../../../core/ui/toast.service';
@@ -38,7 +38,13 @@ export class SettingsPageComponent {
   protected readonly dashboardCardSelection = signal('');
   protected readonly savedDashboardCard = signal('');
   protected readonly cancellationFormOpen = signal(false);
-  protected cancellationReason = '';
+  protected readonly cancellationReason = signal('');
+  protected readonly cancellationWhatsappUrl = computed(() => {
+    const reason = this.cancellationReason().trim();
+    if (reason.length < 5 || reason.length > 500) return null;
+    const message = `Olá, sou usuário do sistema da igreja e gostaria de solicitar o encerramento da conta. Motivo: ${reason}`;
+    return `https://wa.me/5571981399071?text=${encodeURIComponent(message)}`;
+  });
   protected readonly lightLogoPreview = signal<string | null>(null);
   protected readonly darkLogoPreview = signal<string | null>(null);
   protected readonly logoStates = signal<Record<LogoTheme, 'loading' | 'missing' | 'ready' | 'error'>>({
@@ -88,6 +94,8 @@ export class SettingsPageComponent {
       this.dashboardCardSelection.set('');
       this.savedDashboardCard.set('');
       this.catalogFormOpen.set(false);
+      this.cancellationFormOpen.set(false);
+      this.cancellationReason.set('');
       this.church = { name: '', document: null, timezone: '' };
       this.fees = [];
       this.catalogs.set({ 'member-types': [], 'contribution-types': [], 'payment-methods': [], 'expense-categories': [] });
@@ -283,21 +291,6 @@ export class SettingsPageComponent {
     await this.perform('Regras de taxas atualizadas.', async (token, tenantId, current) => {
       const result = await this.service.saveFees(token, tenantId, rules);
       if (current()) this.fees = result;
-    });
-  }
-
-  protected async requestCancellation(): Promise<void> {
-    const reason = this.cancellationReason.trim();
-    if (reason.length < 5) {
-      this.toast.error('Informe o motivo com pelo menos 5 caracteres.');
-      return;
-    }
-    await this.perform('Solicitação de cancelamento registrada.', async (token, tenantId, current) => {
-      await this.service.requestCancellation(token, tenantId, reason);
-      if (current()) {
-        this.cancellationReason = '';
-        this.cancellationFormOpen.set(false);
-      }
     });
   }
 

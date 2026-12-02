@@ -50,7 +50,14 @@ export const tenantAdminGuard: CanActivateFn = (route, state) => {
         return;
       }
 
-      context.current.set({ accessToken, userId: profile.user.id, membership });
+      context.current.set({
+        accessToken,
+        userId: profile.user.id,
+        membership,
+        canSwitchChurch: profile.memberships.some(
+          (item) => item.status === 'ACTIVE' && item.tenantId !== membership.tenantId,
+        ),
+      });
       context.displayName.set(profile.user.displayName || profile.user.email || 'Administrador');
       context.status.set('ready');
     } catch {

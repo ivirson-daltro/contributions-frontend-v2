@@ -104,7 +104,14 @@ export class TenantLayoutComponent implements OnInit {
         this.syncContext();
         return;
       }
-      this.context.current.set({ accessToken, userId: profile.user.id, membership });
+      this.context.current.set({
+        accessToken,
+        userId: profile.user.id,
+        membership,
+        canSwitchChurch: profile.memberships.some(
+          (item) => item.status === 'ACTIVE' && item.tenantId !== membership.tenantId,
+        ),
+      });
       this.context.displayName.set(profile.user.displayName || profile.user.email || 'Administrador');
       this.context.status.set('ready');
       this.syncContext();

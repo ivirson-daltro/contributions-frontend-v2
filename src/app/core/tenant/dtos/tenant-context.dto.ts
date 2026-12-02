@@ -4,4 +4,5 @@ export interface TenantContext {
   accessToken: string;
   userId: string;
   membership: TenantMembership;
+  canSwitchChurch: boolean;
 }
