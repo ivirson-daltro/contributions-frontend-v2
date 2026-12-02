@@ -12,6 +12,8 @@ const ACTIONS: Record<string, string> = {
   MEMBER_UPDATED: 'Membro alterado',
   MEMBER_DELETED: 'Membro excluído',
   PROFILE_UPDATED: 'Perfil próprio alterado',
+  PROFILE_AVATAR_UPDATED: 'Foto de perfil alterada',
+  PROFILE_AVATAR_REMOVED: 'Foto de perfil removida',
   MEMBERS_IMPORTED: 'Membros importados',
   PAYABLE_CREATED: 'Conta a pagar criada',
   PAYABLE_UPDATED: 'Conta a pagar alterada',

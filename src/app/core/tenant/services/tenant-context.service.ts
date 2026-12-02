@@ -7,8 +7,29 @@ export class TenantContextService {
   readonly displayName = signal('');
   readonly logoVersion = signal(0);
   readonly status = signal<'loading' | 'ready' | 'denied' | 'error'>('loading');
+  /** Object URL da foto de perfil do usuário logado (null = sem foto, mostra a inicial) */
+  readonly avatarUrl = signal<string | null>(null);
+  private avatarOwner: string | null = null;
   private validationRequest = 0;
   private readonly logoCache = new Map<string, Blob>();
+
+  /** Reserva o carregamento da foto do usuário; false quando ela já foi carregada (ou está carregando) */
+  beginAvatarLoad(userId: string): boolean {
+    if (this.avatarOwner === userId) return false;
+    this.setAvatar(userId, null);
+    return true;
+  }
+
+  setAvatar(userId: string, avatar: Blob | null): void {
+    const current = this.avatarUrl();
+    if (current) URL.revokeObjectURL(current);
+    this.avatarOwner = userId;
+    this.avatarUrl.set(avatar ? URL.createObjectURL(avatar) : null);
+  }
+
+  isAvatarOwner(userId: string): boolean {
+    return this.avatarOwner === userId;
+  }
 
   beginValidation(): number {
     this.validationRequest++;

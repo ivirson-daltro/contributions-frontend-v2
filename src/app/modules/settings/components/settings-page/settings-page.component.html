@@ -77,7 +77,8 @@
             </p>
             <p class="logo-theme-help">
               Anexe uma logo para o modo claro e outra para o modo escuro. Se nenhuma logo escura
-              for anexada, a logo clara será usada nos dois temas.
+              for anexada, a logo clara será usada nos dois temas. Sem logo da igreja, será usada a
+              logo Eklesis.
             </p>
             <div class="logo-theme-editors">
               <div class="logo-editor">
@@ -89,9 +90,7 @@
                 } @else if (lightLogoPreview(); as preview) {
                   <img class="logo-preview" [src]="preview" alt="Prévia da logo no modo claro" />
                 } @else {
-                  <div class="logo-placeholder" aria-label="Nenhuma logo clara configurada">
-                    ibg
-                  </div>
+                  <img class="logo-preview" src="/eklesis-horizontal.svg" alt="Logo padrão Eklesis no modo claro" />
                 }
                 <label class="file-label"
                   >Selecionar logo clara
@@ -122,8 +121,13 @@
                       [src]="preview"
                       alt="Prévia da logo clara no modo escuro"
                     />
+                    <span>Sem logo escura: a logo clara será usada.</span>
+                  } @else if (logoStates().LIGHT === 'missing') {
+                    <img class="logo-preview dark-preview" src="/eklesis-negativo.svg" alt="Logo padrão Eklesis no modo escuro" />
+                    <span>Nenhuma logo da igreja configurada.</span>
+                  } @else if (logoStates().LIGHT === 'loading') {
+                    <span role="status">Carregando logo clara...</span>
                   }
-                  <span>Sem logo escura: a logo clara será usada.</span>
                 }
                 <label class="file-label"
                   >Selecionar logo escura
@@ -141,8 +145,8 @@
           <section class="panel export-panel">
             <h2>Seus dados, sempre com você</h2>
             <p>
-              Exporte os cadastros e históricos da igreja em uma planilha Excel (.xlsx), com uma
-              aba para cada tipo de informação.
+              Exporte os cadastros e o histórico da sua igreja em uma planilha Excel (.xlsx).<br />
+              Cada tipo de informação fica em uma aba separada.
             </p>
             <label class="export-option"
               ><input
@@ -155,12 +159,17 @@
               Incluir dados pessoais dos membros</label
             >
             <button type="button" class="export-button" [disabled]="exporting()" (click)="exportData()">
-              <span aria-hidden="true">⇩</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/download.svg#download" /></svg>
               {{ exporting() ? 'Gerando planilha…' : 'Exportar para Excel' }}
             </button>
-            <small>
-              Sem os dados dos membros, a planilha omite a aba de membros e o nome do contribuinte em
-              cada lançamento.
+            <small class="export-note">
+              @if (exportIncludeMembers()) {
+                A planilha inclui a aba de membros e o nome do contribuinte em cada contribuição. Desmarque a opção
+                acima para exportar sem dados pessoais.
+              } @else {
+                A planilha sai sem a aba de membros e sem o nome do contribuinte nas contribuições. Observações
+                digitadas nos lançamentos são exportadas como estão.
+              }
             </small>
           </section>
         </div>

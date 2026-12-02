@@ -157,8 +157,7 @@ td button + button {
 .logo-editor strong {
   font-size: 0.75rem;
 }
-.logo-preview,
-.logo-placeholder {
+.logo-preview {
   width: 150px;
   height: 48px;
 }
@@ -171,15 +170,6 @@ td button + button {
 .dark-preview {
   background: #242a3b;
   border-color: #41475b;
-}
-.logo-placeholder {
-  display: grid;
-  place-items: center;
-  border: 1px dashed #dfe2eb;
-  border-radius: 8px;
-  color: #6251df;
-  font-size: 1.5rem;
-  font-weight: 750;
 }
 .file-label {
   width: min(280px, 100%);
@@ -285,32 +275,18 @@ td button + button {
   font-size: 0.6875rem;
   font-weight: 600;
 }
-.export-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  font-size: 0.8125rem;
-}
-.export-panel small {
-  display: block;
-  margin-top: 10px;
-  color: #8a90a1;
-  font-size: 0.625rem;
-}
+.export-panel p { margin: 0 0 18px; line-height: 1.7; }
+.export-option { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; color: #70768b; font-weight: 400; }
+.export-panel small { display: block; margin-top: 18px; color: #8a90a1; font-size: 0.625rem; }
 .export-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #6251df;
-  background: #f7f7fb;
+  display: inline-flex; align-items: center; gap: 12px; min-width: 260px; padding: 14px 20px;
+  border-color: #e5e8ef; border-radius: 10px; background: #fff; color: #1d2233; font-size: 0.875rem; font-weight: 600;
 }
-.export-button:disabled {
-  border-color: var(--color-disabled-background);
-  background: var(--color-disabled-background);
-  color: var(--color-disabled-indicator);
-  opacity: 1;
-}
+.export-button:hover:not(:disabled) { background: #f7f7fb; }
+.export-button svg { width: 20px; height: 20px; fill: none; stroke: #5b6175; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+:host-context(.dark-theme) .export-button { border-color: #343a4d; background: #242a3b; color: #e8eaf2; }
+:host-context(.dark-theme) .export-button svg { stroke: #c1c5d4; }
+:host-context(.dark-theme) .export-option { color: #c1c5d4; }
 .cancellation-panel textarea {
   width: 100%;
   box-sizing: border-box;

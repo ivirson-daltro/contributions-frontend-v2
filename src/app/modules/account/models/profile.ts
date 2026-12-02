@@ -24,6 +24,8 @@ export interface ProfileChurchRecord {
 export interface Profile {
   displayName: string | null;
   loginEmail: string | null;
+  /** Data da última troca da foto de perfil; null quando não há foto */
+  avatarUpdatedAt: string | null;
   /** Cadastro de membro vinculado ao acesso; null quando não há vínculo */
   member: (ProfileContact & ProfileChurchRecord & { id: string; name: string }) | null;
 }

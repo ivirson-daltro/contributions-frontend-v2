@@ -13,6 +13,33 @@
     </div>
   } @else if (profile(); as p) {
     <div class="layout">
+      <div class="main-column">
+      <section class="panel avatar-panel" aria-labelledby="avatar-title">
+        <div class="avatar-preview" [class.busy]="avatarBusy()">
+          @if (avatarUrl(); as avatar) {
+            <img [src]="avatar" alt="Sua foto de perfil" />
+          } @else {
+            <span aria-hidden="true">{{ initials() }}</span>
+          }
+        </div>
+        <div class="avatar-copy">
+          <h2 id="avatar-title">Foto de perfil</h2>
+          <p class="muted">Aparece no menu da sua conta. PNG, JPEG ou WebP de até 5 MB; recortamos em formato quadrado.</p>
+          <div class="avatar-actions">
+            <label class="avatar-upload" [class.disabled]="avatarBusy()">
+              <input type="file" [accept]="avatarAccept" [disabled]="avatarBusy()" (change)="onAvatarSelected($event)" />
+              {{ avatarBusy() ? 'Enviando...' : (p.avatarUpdatedAt ? 'Trocar foto' : 'Enviar foto') }}
+            </label>
+            @if (p.avatarUpdatedAt) {
+              <button type="button" (click)="removeAvatar()" [disabled]="avatarBusy()">Remover</button>
+            }
+          </div>
+          @if (avatarError()) {
+            <small class="error" role="alert">{{ avatarError() }}</small>
+          }
+        </div>
+      </section>
+
       <form class="panel" [formGroup]="form" (ngSubmit)="save()" novalidate>
         <h2>Dados pessoais e contato</h2>
         <p class="muted">Os campos com * são obrigatórios.</p>
@@ -113,6 +140,7 @@
           <button type="submit" class="primary" [disabled]="saving()">{{ saving() ? 'Salvando...' : 'Salvar alterações' }}</button>
         </footer>
       </form>
+      </div>
 
       <aside>
         <section class="highlight">

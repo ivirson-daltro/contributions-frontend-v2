@@ -14,6 +14,7 @@ import { ThemeService } from '../../core/theme/theme.service';
 import { ToastService } from '../../core/ui/toast.service';
 import { canManageMembers, canReadAudit, canReadClosings, canReadExpenses, canReadPayables } from '../../core/tenant/tenant-access';
 import { SettingsService } from '../../modules/settings/services/settings.service';
+import { ProfileService } from '../../modules/account/services/profile.service';
 
 type TenantView = 'loading' | 'ready' | 'error' | 'denied';
 
@@ -37,6 +38,7 @@ export class TenantLayoutComponent implements OnInit {
   private readonly theme = inject(ThemeService);
   private readonly toast = inject(ToastService);
   private readonly settings = inject(SettingsService);
+  private readonly profile = inject(ProfileService);
 
   protected readonly view = signal<TenantView>('loading');
   protected readonly feedback = signal('');
@@ -57,6 +59,11 @@ export class TenantLayoutComponent implements OnInit {
     const request = ++this.logoRequest;
     untracked(() => this.clearLogo());
     if (tenant) void this.loadLogo(tenant, request, dark ? 'DARK' : 'LIGHT');
+  });
+  protected readonly avatarUrl = this.context.avatarUrl;
+  private readonly syncAvatarEffect = effect(() => {
+    const tenant = this.context.current();
+    if (tenant && untracked(() => this.context.beginAvatarLoad(tenant.userId))) void this.loadAvatar(tenant);
   });
   private readonly syncContextEffect = effect(() => {
     this.context.status();
@@ -178,23 +185,24 @@ export class TenantLayoutComponent implements OnInit {
   }
 
   private async loadLogo(tenant: NonNullable<ReturnType<typeof this.context.current>>, request: number, theme: 'LIGHT' | 'DARK'): Promise<void> {
-    const cached = this.context.getCachedLogo(tenant.membership.tenantId, theme);
-    const fallback = theme === 'DARK'
-      ? this.context.getCachedLogo(tenant.membership.tenantId, 'LIGHT')
-      : null;
-    const available = cached ?? fallback;
-    if (available) {
-      if (request === this.logoRequest && !this.destroyRef.destroyed && this.context.current() === tenant &&
-          this.isDarkTheme() === (theme === 'DARK')) {
-        this.logoUrl.set(URL.createObjectURL(available));
-      }
-      return;
-    }
     try {
-      const logo = await this.settings.getLogo(tenant.accessToken, tenant.membership.tenantId, theme);
+      let logoTheme = theme;
+      let logo = this.context.getCachedLogo(tenant.membership.tenantId, theme);
+      if (!logo) {
+        try {
+          logo = await this.settings.getLogo(tenant.accessToken, tenant.membership.tenantId, theme, false);
+        } catch (error) {
+          if (request !== this.logoRequest || this.destroyRef.destroyed || this.context.current() !== tenant ||
+              this.isDarkTheme() !== (theme === 'DARK')) return;
+          if (theme !== 'DARK' || !(error instanceof HttpErrorResponse) || error.status !== 404) throw error;
+          logoTheme = 'LIGHT';
+          logo = this.context.getCachedLogo(tenant.membership.tenantId, 'LIGHT')
+            ?? await this.settings.getLogo(tenant.accessToken, tenant.membership.tenantId, 'LIGHT', false);
+        }
+      }
       if (request !== this.logoRequest || this.destroyRef.destroyed || this.context.current() !== tenant ||
           this.isDarkTheme() !== (theme === 'DARK')) return;
-      this.context.cacheLogo(tenant.membership.tenantId, theme, logo);
+      this.context.cacheLogo(tenant.membership.tenantId, logoTheme, logo);
       this.logoUrl.set(URL.createObjectURL(logo));
     } catch (error) {
       if (request !== this.logoRequest || this.destroyRef.destroyed || this.context.current() !== tenant ||
@@ -202,6 +210,16 @@ export class TenantLayoutComponent implements OnInit {
       if (!(error instanceof HttpErrorResponse) || error.status !== 404) {
         this.toast.error('Não foi possível carregar a logo da igreja.');
       }
+    }
+  }
+
+  /** Sem foto (404) ou falha: fica a inicial do nome, sem aviso */
+  private async loadAvatar(tenant: NonNullable<ReturnType<typeof this.context.current>>): Promise<void> {
+    try {
+      const avatar = await this.profile.getAvatar(tenant.accessToken, tenant.membership.tenantId);
+      if (this.context.isAvatarOwner(tenant.userId)) this.context.setAvatar(tenant.userId, avatar);
+    } catch {
+      // mantém a inicial
     }
   }
 

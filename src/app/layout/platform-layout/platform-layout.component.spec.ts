@@ -49,6 +49,18 @@ describe('PlatformLayoutComponent', () => {
     expect(host.querySelector('router-outlet')).not.toBeNull();
   });
 
+  it('shows the Eklesis logo for the selected theme', async () => {
+    window.localStorage.removeItem('ibg.dashboard.theme');
+    platform.listAdmins.mockResolvedValue({ items: [] });
+    const host = await render();
+    const logo = host.querySelector('.tenant-brand img');
+    expect(logo?.getAttribute('src')).toBe('/eklesis-horizontal.svg');
+    host.querySelector<HTMLButtonElement>('.theme-toggle')!.click();
+    fixture.detectChanges();
+    expect(logo?.getAttribute('src')).toBe('/eklesis-negativo.svg');
+    window.localStorage.removeItem('ibg.dashboard.theme');
+  });
+
   it('denies accounts that are not global admins', async () => {
     platform.listAdmins.mockRejectedValue(new HttpErrorResponse({ status: 403, error: { code: 'FORBIDDEN' } }));
     const host = await render();

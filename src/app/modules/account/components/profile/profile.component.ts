@@ -7,7 +7,7 @@ import { TenantContextService } from '../../../../core/tenant/services/tenant-co
 import { ToastService } from '../../../../core/ui/toast.service';
 import { formatPhoneMask } from '../../../../shared/utils/phone-mask';
 import { Profile, ProfileContact } from '../../models/profile';
-import { ProfileService } from '../../services/profile.service';
+import { AVATAR_MAX_BYTES, AVATAR_TYPES, ProfileService } from '../../services/profile.service';
 
 interface ViaCepAddress {
   erro?: boolean;
@@ -28,7 +28,7 @@ const text = (max: number) => new FormControl('', { nonNullable: true, validator
   selector: 'app-profile',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './profile.component.html',
-  styleUrl: '../account.scss',
+  styleUrls: ['../account.scss', './profile-avatar.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfileComponent implements OnInit {
@@ -59,6 +59,10 @@ export class ProfileComponent implements OnInit {
   protected readonly saving = signal(false);
   protected readonly zipLoading = signal(false);
   protected readonly zipError = signal('');
+  protected readonly avatarUrl = this.context.avatarUrl;
+  protected readonly avatarBusy = signal(false);
+  protected readonly avatarError = signal('');
+  protected readonly avatarAccept = AVATAR_TYPES.join(',');
   private zipLookupRequest = 0;
 
   protected readonly form = new FormGroup({
@@ -139,6 +143,74 @@ export class ProfileComponent implements OnInit {
     } finally {
       if (!this.destroyRef.destroyed) this.saving.set(false);
     }
+  }
+
+  /** Iniciais do nome de exibição (até duas letras), usadas quando não há foto */
+  protected initials(): string {
+    const name = (this.profile()?.displayName || this.profile()?.loginEmail || '').trim();
+    const words = name.split(/\s+/).filter(Boolean);
+    if (!words.length) return '?';
+    const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : words[0][0];
+    return letters.toUpperCase();
+  }
+
+  protected async onAvatarSelected(event: Event): Promise<void> {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.avatarBusy()) return;
+    this.avatarError.set('');
+    if (!AVATAR_TYPES.includes(file.type)) {
+      this.avatarError.set('Use uma imagem PNG, JPEG ou WebP.');
+      return;
+    }
+    if (file.size > AVATAR_MAX_BYTES) {
+      this.avatarError.set('A imagem deve ter até 5 MB.');
+      return;
+    }
+    this.avatarBusy.set(true);
+    try {
+      const { avatarUpdatedAt } = await this.service.uploadAvatar(this.token(), this.tenantId(), file);
+      // Busca a versão processada pela API (recortada e sem metadados)
+      const avatar = await this.service.getAvatar(this.token(), this.tenantId());
+      if (this.destroyRef.destroyed) return;
+      this.context.setAvatar(this.context.current()?.userId ?? '', avatar);
+      this.profile.update((profile) => (profile ? { ...profile, avatarUpdatedAt } : profile));
+      this.toast.success('Foto de perfil atualizada.');
+    } catch (error) {
+      if (this.destroyRef.destroyed) return;
+      this.avatarError.set(this.avatarErrorMessage(error));
+    } finally {
+      if (!this.destroyRef.destroyed) this.avatarBusy.set(false);
+    }
+  }
+
+  protected async removeAvatar(): Promise<void> {
+    if (this.avatarBusy()) return;
+    this.avatarBusy.set(true);
+    this.avatarError.set('');
+    try {
+      await this.service.removeAvatar(this.token(), this.tenantId());
+      if (this.destroyRef.destroyed) return;
+      this.context.setAvatar(this.context.current()?.userId ?? '', null);
+      this.profile.update((profile) => (profile ? { ...profile, avatarUpdatedAt: null } : profile));
+      this.toast.success('Foto de perfil removida.');
+    } catch (error) {
+      if (this.destroyRef.destroyed) return;
+      this.avatarError.set(this.avatarErrorMessage(error));
+    } finally {
+      if (!this.destroyRef.destroyed) this.avatarBusy.set(false);
+    }
+  }
+
+  private avatarErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 413) return 'A imagem deve ter até 5 MB.';
+      if (error.status === 400) return error.error?.detail ?? 'Não foi possível ler a imagem enviada.';
+      if (error.status === 401) return 'Sua sessão expirou. Entre novamente.';
+    }
+    return 'Não foi possível atualizar a foto. Tente novamente.';
   }
 
   protected onPhoneInput(event: Event): void {

@@ -4,14 +4,20 @@
       @if (logoUrl(); as logo) {
         <img [src]="logo" alt="Logo da igreja">
       } @else {
-        ibg
+        <img [src]="isDarkTheme() ? '/eklesis-negativo.svg' : '/eklesis-horizontal.svg'" alt="Eklesis Gestão de Igrejas">
       }
     </a>
-    <div class="tenant-brand-caption">GESTÃO DA IGREJA</div>
+    <div class="tenant-brand-caption" [class.brand-aligned]="!logoUrl()">GESTÃO DA IGREJA</div>
 
     @if (tenant()?.membership; as church) {
       <a class="church-switcher" [routerLink]="tenant()?.canSwitchChurch ? '/select-church' : null">
-        <span class="church-avatar" aria-hidden="true">{{ church.name.charAt(0) }}</span>
+        <span class="church-avatar" [class.has-logo]="logoUrl()" aria-hidden="true">
+          @if (logoUrl(); as logo) {
+            <img [src]="logo" alt="" />
+          } @else {
+            {{ church.name.charAt(0) }}
+          }
+        </span>
         <span class="church-copy">
           <strong>{{ church.name }}</strong>
           <span>{{ church.slug }}</span>
@@ -154,7 +160,13 @@
             [attr.aria-expanded]="userMenuOpen()"
             (click)="toggleUserMenu()"
           >
-            <span class="user-avatar" aria-hidden="true">{{ displayName().charAt(0) }}</span>
+            <span class="user-avatar" aria-hidden="true">
+              @if (avatarUrl(); as avatar) {
+                <img [src]="avatar" alt="" />
+              } @else {
+                {{ displayName().charAt(0) }}
+              }
+            </span>
             <span class="tenant-user-info">
               <strong>{{ displayName() }}</strong>
               @if (tenant()?.membership?.roles?.includes('TENANT_ADMIN')) {

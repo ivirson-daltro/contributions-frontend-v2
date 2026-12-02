@@ -72,6 +72,22 @@ describe('SettingsPageComponent', () => {
     expect(toast.success).toHaveBeenCalled();
   });
 
+  it('explains what the export contains according to the members option', async () => {
+    const note = () => element.querySelector('.export-note')!.textContent!.replace(/\s+/g, ' ');
+    const checkbox = element.querySelector<HTMLInputElement>('[name="exportIncludeMembers"]')!;
+    expect(checkbox.checked).toBe(true);
+    expect(note()).toContain('inclui a aba de membros e o nome do contribuinte');
+
+    checkbox.click();
+    fixture.detectChanges();
+    expect(note()).toContain('sem a aba de membros e sem o nome do contribuinte');
+
+    const exportData = vi.fn().mockRejectedValue(new Error('offline'));
+    (service as Record<string, unknown>)['exportData'] = exportData;
+    click('Exportar para Excel');
+    await vi.waitFor(() => expect(exportData).toHaveBeenCalledWith('token', 'tenant', false));
+  });
+
   it('opens WhatsApp with the cancellation reason without calling the cancellation endpoint', async () => {
     click('Solicitar encerramento');
     await fixture.whenStable();
@@ -229,6 +245,42 @@ describe('SettingsPageComponent', () => {
     expect(TestBed.inject(TenantContextService).logoVersion()).toBe(1);
   });
 
+  it('previews the default Eklesis logos when the church has no logos', async () => {
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('img[alt="Logo padrão Eklesis no modo claro"]')?.getAttribute('src'))
+        .toBe('/eklesis-horizontal.svg');
+      expect(element.querySelector('img[alt="Logo padrão Eklesis no modo escuro"]')?.getAttribute('src'))
+        .toBe('/eklesis-negativo.svg');
+    });
+  });
+
+  it('loads the dark church logo even if the light logo is already cached', async () => {
+    const context = TestBed.inject(TenantContextService);
+    const oldCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+    const oldRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn().mockReturnValueOnce('blob:light').mockReturnValueOnce('blob:dark') });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
+    try {
+      context.cacheLogo('tenant', 'LIGHT', new Blob(['light']));
+      service.getLogo.mockResolvedValue(new Blob(['dark']));
+      context.current.set({ ...context.current()! });
+      fixture.detectChanges();
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(element.querySelector('img[alt="Prévia da logo no modo escuro"]')?.getAttribute('src'))
+          .toBe('blob:dark');
+      });
+      expect(service.getLogo).toHaveBeenCalledWith('token', 'tenant', 'DARK', false);
+    } finally {
+      fixture.destroy();
+      if (oldCreate) Object.defineProperty(URL, 'createObjectURL', oldCreate);
+      else Reflect.deleteProperty(URL, 'createObjectURL');
+      if (oldRevoke) Object.defineProperty(URL, 'revokeObjectURL', oldRevoke);
+      else Reflect.deleteProperty(URL, 'revokeObjectURL');
+    }
+  });
+
   it('distinguishes both logos and does not let an old preview overwrite an upload', async () => {
     let resolveOld!: (value: Blob) => void;
     service.getLogo.mockImplementation((_token, _tenant, theme) => theme === 'LIGHT'
@@ -246,7 +298,7 @@ describe('SettingsPageComponent', () => {
       await vi.waitFor(() => expect(resolveOld).toBeDefined());
       await vi.waitFor(() => {
         fixture.detectChanges();
-        expect(element.textContent).toContain('Sem logo escura: a logo clara será usada.');
+        expect(element.textContent).toContain('Carregando logo clara...');
       });
       expect(service.getLogo).toHaveBeenCalledWith('token', 'tenant', 'DARK', false);
       const [light, dark] = element.querySelectorAll<HTMLInputElement>('input[type=file]');

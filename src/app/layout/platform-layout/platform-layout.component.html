@@ -1,7 +1,9 @@
 <div class="tenant-dashboard platform-console" [class.dark-theme]="isDarkTheme()">
   <aside class="tenant-sidebar">
-    <a class="tenant-brand" routerLink="/platform/tenants" aria-label="Console da plataforma">ibg</a>
-    <div class="tenant-brand-caption">PLATAFORMA</div>
+    <a class="tenant-brand" routerLink="/platform/tenants" aria-label="Console da plataforma">
+      <img [src]="isDarkTheme() ? '/eklesis-negativo.svg' : '/eklesis-horizontal.svg'" alt="Eklesis Gestão de Igrejas">
+    </a>
+    <div class="tenant-brand-caption brand-aligned">PLATAFORMA</div>
 
     <div class="church-switcher" aria-label="Console global">
       <span class="church-avatar" aria-hidden="true">

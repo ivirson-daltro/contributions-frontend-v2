@@ -341,16 +341,6 @@ export class SettingsPageComponent {
         this.logoStates.update((states) => ({ ...states, [theme]: 'ready' }));
         return;
       }
-      if (theme === 'DARK') {
-        const light = this.context.getCachedLogo(tenant.membership.tenantId, 'LIGHT');
-        if (light) {
-          if (typeof URL.createObjectURL === 'function') {
-            this.setLogoPreview(URL.createObjectURL(light), 'DARK');
-          }
-          this.logoStates.update((states) => ({ ...states, [theme]: 'missing' }));
-          return;
-        }
-      }
       try {
         const logo = await this.service.getLogo(tenant.accessToken, tenant.membership.tenantId, theme, false);
         if (this.destroyRef.destroyed || this.tenant() !== tenant || request !== this.logoRequests[theme]) return;

@@ -31,7 +31,7 @@ describe('Tenant routes', () => {
   const members = { list: vi.fn(), listTypes: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() };
   const settings = { getLogo: vi.fn() };
   const expenses = { list: vi.fn(), categories: vi.fn(), paymentMethods: vi.fn() };
-  const profile = { get: vi.fn(), update: vi.fn() };
+  const profile = { get: vi.fn(), update: vi.fn(), getAvatar: vi.fn() };
   const contributions = {
     list: vi.fn(),
     listTypes: vi.fn(),
@@ -83,6 +83,7 @@ describe('Tenant routes', () => {
     members.list.mockReset().mockResolvedValue({ data: [], meta: { page: 1, pageSize: 8, total: 0 } });
     members.listTypes.mockReset().mockResolvedValue([{ id: 'type', description: 'Membro' }]);
     settings.getLogo.mockReset().mockRejectedValue(new HttpErrorResponse({ status: 404 }));
+    profile.getAvatar.mockReset().mockRejectedValue(new HttpErrorResponse({ status: 404 }));
     expenses.list.mockReset().mockResolvedValue({
       data: [], meta: { page: 1, pageSize: 20, total: 0, totals: { amount: '0.00', count: 0 } },
     });
@@ -125,6 +126,57 @@ describe('Tenant routes', () => {
     expect(switcher.querySelector('svg')).toBeNull();
     switcher.click();
     expect(TestBed.inject(Router).url).toBe('/tenant/igreja-central');
+  });
+
+  it('uses the church logo in the church switcher instead of the initial', async () => {
+    const originalCreate = URL.createObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:logo');
+    try {
+      auth.getCurrentUser.mockResolvedValue({
+        user: { id: 'user-id', displayName: 'Admin', email: 'admin@example.com' },
+        memberships: [membership],
+      });
+      const harness = await RouterTestingHarness.create('/tenant/igreja-central');
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(harness.routeNativeElement?.querySelector('.church-avatar')?.textContent?.trim()).toBe(membership.name.charAt(0));
+      });
+
+      settings.getLogo.mockResolvedValue(new Blob(['png'], { type: 'image/png' }));
+      TestBed.inject(TenantContextService).logoVersion.update((version) => version + 1);
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        const avatar = harness.routeNativeElement!.querySelector('.church-avatar')!;
+        expect(avatar.classList).toContain('has-logo');
+        expect(avatar.querySelector('img')?.getAttribute('src')).toBe('blob:logo');
+      });
+    } finally {
+      URL.createObjectURL = originalCreate;
+    }
+  });
+
+  it('shows the profile photo in the user menu once, and the initial when there is none', async () => {
+    const originalCreate = URL.createObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:avatar');
+    try {
+      auth.getCurrentUser.mockResolvedValue({
+        user: { id: 'user-id', displayName: 'Admin', email: 'admin@example.com' },
+        memberships: [membership],
+      });
+      profile.getAvatar.mockResolvedValue(new Blob(['webp'], { type: 'image/webp' }));
+      const harness = await RouterTestingHarness.create('/tenant/igreja-central');
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(harness.routeNativeElement?.querySelector('.user-avatar img')?.getAttribute('src')).toBe('blob:avatar');
+      });
+      expect(profile.getAvatar).toHaveBeenCalledWith('token', 'tenant-id');
+
+      await harness.navigateByUrl('/tenant/igreja-central/account/profile');
+      harness.detectChanges();
+      expect(profile.getAvatar).toHaveBeenCalledTimes(1);
+    } finally {
+      URL.createObjectURL = originalCreate;
+    }
   });
 
   it('links the support card to WhatsApp with the support message', async () => {
@@ -243,6 +295,83 @@ describe('Tenant routes', () => {
     expect(auth.getCurrentUser).toHaveBeenCalledTimes(1);
   });
 
+  it('uses the Eklesis logo for the selected theme when the church has no logo', async () => {
+    const harness = await RouterTestingHarness.create('/tenant/igreja-central');
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(settings.getLogo).toHaveBeenCalledWith('token', 'tenant-id', 'LIGHT', false);
+      expect(harness.routeNativeElement?.querySelector('.tenant-brand img')?.getAttribute('src'))
+        .toBe('/eklesis-horizontal.svg');
+    });
+
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.theme-toggle')!.click();
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(settings.getLogo).toHaveBeenCalledWith('token', 'tenant-id', 'DARK', false);
+      expect(harness.routeNativeElement?.querySelector('.tenant-brand img')?.getAttribute('src'))
+        .toBe('/eklesis-negativo.svg');
+    });
+  });
+
+  it('prefers the church dark logo even when its light logo is cached', async () => {
+    settings.getLogo.mockImplementation((_token, _tenant, theme) => Promise.resolve(new Blob([theme])));
+    const oldCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+    const oldRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+    const create = vi.fn().mockReturnValueOnce('blob:light').mockReturnValueOnce('blob:dark');
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: create });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
+    try {
+      const harness = await RouterTestingHarness.create('/tenant/igreja-central');
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(harness.routeNativeElement?.querySelector('.tenant-brand img')?.getAttribute('src')).toBe('blob:light');
+      });
+      harness.routeNativeElement!.querySelector<HTMLButtonElement>('.theme-toggle')!.click();
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(harness.routeNativeElement?.querySelector('.tenant-brand img')?.getAttribute('src')).toBe('blob:dark');
+      });
+      expect(settings.getLogo).toHaveBeenCalledWith('token', 'tenant-id', 'DARK', false);
+      harness.fixture.destroy();
+    } finally {
+      if (oldCreate) Object.defineProperty(URL, 'createObjectURL', oldCreate);
+      else Reflect.deleteProperty(URL, 'createObjectURL');
+      if (oldRevoke) Object.defineProperty(URL, 'revokeObjectURL', oldRevoke);
+      else Reflect.deleteProperty(URL, 'revokeObjectURL');
+    }
+  });
+
+  it('uses the church light logo when no dark logo is configured', async () => {
+    settings.getLogo.mockImplementation((_token, _tenant, theme) => theme === 'LIGHT'
+      ? Promise.resolve(new Blob(['light']))
+      : Promise.reject(new HttpErrorResponse({ status: 404 })));
+    const oldCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+    const oldRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn().mockReturnValue('blob:light') });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
+    try {
+      const harness = await RouterTestingHarness.create('/tenant/igreja-central');
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(harness.routeNativeElement?.querySelector('.tenant-brand img')?.getAttribute('src')).toBe('blob:light');
+      });
+      harness.routeNativeElement!.querySelector<HTMLButtonElement>('.theme-toggle')!.click();
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(settings.getLogo).toHaveBeenCalledWith('token', 'tenant-id', 'DARK', false);
+        expect(harness.routeNativeElement?.querySelector('.tenant-brand img')?.getAttribute('src')).toBe('blob:light');
+      });
+      expect(settings.getLogo.mock.calls.filter((call) => call[2] === 'LIGHT')).toHaveLength(1);
+      expect(TestBed.inject(TenantContextService).getCachedLogo('tenant-id', 'DARK')).toBeNull();
+      harness.fixture.destroy();
+    } finally {
+      if (oldCreate) Object.defineProperty(URL, 'createObjectURL', oldCreate);
+      else Reflect.deleteProperty(URL, 'createObjectURL');
+      if (oldRevoke) Object.defineProperty(URL, 'revokeObjectURL', oldRevoke);
+      else Reflect.deleteProperty(URL, 'revokeObjectURL');
+    }
+  });
+
   it('discards an old church logo and revokes the current blob URL on destruction', async () => {
     let resolveOld!: (value: Blob) => void;
     let resolveNew!: (value: Blob) => void;
@@ -303,7 +432,7 @@ describe('Tenant routes', () => {
         harness.detectChanges();
         expect(harness.routeNativeElement?.querySelector('.tenant-brand img')?.getAttribute('src')).toBe('blob:dark');
       });
-      expect(settings.getLogo).toHaveBeenCalledWith('token', 'tenant-id', 'DARK');
+      expect(settings.getLogo).toHaveBeenCalledWith('token', 'tenant-id', 'DARK', false);
       expect(create).toHaveBeenCalledTimes(1);
       harness.fixture.destroy();
     } finally {
@@ -335,7 +464,7 @@ describe('Tenant routes', () => {
       user: { id: 'user-id', displayName: 'Fiscal', email: 'fiscal@example.com' },
       memberships: [{ ...membership, roles: ['FISCAL'] }],
     });
-    profile.get.mockReset().mockResolvedValue({ displayName: 'Fiscal', loginEmail: 'fiscal@example.com', member: null });
+    profile.get.mockReset().mockResolvedValue({ displayName: 'Fiscal', loginEmail: 'fiscal@example.com', avatarUpdatedAt: null, member: null });
     const harness = await RouterTestingHarness.create('/tenant/igreja-central/members');
     await vi.waitFor(() => {
       harness.detectChanges();
