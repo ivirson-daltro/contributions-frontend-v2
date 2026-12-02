@@ -1,5 +1,6 @@
 @use './app/modules/dashboard/components/tenant-dashboard/tenant-dashboard.component';
 @use './app/modules/contributions/components/contributions/contributions.component';
+@use './app/modules/platform/platform-console';
 
 table th.table-actions,
 table td.table-actions {

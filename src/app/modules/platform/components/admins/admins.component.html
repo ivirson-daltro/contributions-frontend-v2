@@ -1,0 +1,148 @@
+<div class="pc-page">
+  <header class="pc-heading">
+    <div>
+      <h1>Administradores globais</h1>
+      <p>Acesso exclusivo à plataforma, sempre com MFA.</p>
+    </div>
+    <button type="button" class="pc-button primary" (click)="openInvite()">Convidar administrador</button>
+  </header>
+
+  <section class="pc-panel">
+    @if (loading()) {
+      <p class="pc-empty" role="status">Carregando administradores...</p>
+    } @else if (loadError()) {
+      <div class="pc-empty" role="alert">
+        <p>Não foi possível carregar os administradores.</p>
+        <button type="button" class="pc-button" (click)="load()">Tentar novamente</button>
+      </div>
+    } @else {
+      <div class="pc-table-wrap">
+        <table class="pc-table">
+          <thead>
+            <tr>
+              <th scope="col">Pessoa / e-mail</th>
+              <th scope="col">Situação</th>
+              <th scope="col">Proteção</th>
+              <th scope="col">Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (admin of admins(); track admin.userId) {
+              <tr>
+                <td><strong>{{ admin.name || admin.email }}</strong><small>{{ admin.email }}</small></td>
+                <td>
+                  <span class="pc-badge" [attr.data-status]="admin.status === 'ACTIVE' ? 'ACTIVE' : 'SUSPENDED'">
+                    {{ admin.status === 'ACTIVE' ? 'Ativo' : 'Suspenso' }}
+                  </span>
+                </td>
+                <td>
+                  @if (admin.mfaEnabled) {
+                    <span class="pc-check">MFA ativo</span>
+                  } @else {
+                    <span class="pc-warning-text">MFA pendente</span>
+                  }
+                </td>
+                <td>
+                  @if (admin.isSelf) {
+                    <span class="pc-muted">Você · protegido</span>
+                  } @else {
+                    <button type="button" class="pc-link-button" (click)="openAccess(admin)">
+                      {{ admin.status === 'ACTIVE' ? 'Suspender / remover' : 'Reativar / remover' }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <div class="pc-notice warning">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+      <span><strong>A plataforma sempre mantém um administrador ativo.</strong>
+        Você não pode suspender ou remover a si mesmo, e a remoção do último administrador ativo fica bloqueada.</span>
+    </div>
+    <p class="pc-muted">Estes perfis não concedem acesso interno às igrejas.</p>
+  </section>
+
+  <dialog #inviteDialog aria-labelledby="admin-invite-title" (cancel)="preventWhileBusy($event)">
+    <form [formGroup]="inviteForm" (ngSubmit)="invite()" novalidate>
+      <header>
+        <div>
+          <h2 id="admin-invite-title">Convidar administrador global</h2>
+          <p>Este acesso é exclusivo à plataforma.</p>
+        </div>
+        <button type="button" class="close" aria-label="Fechar" (click)="close(inviteDialog)" [disabled]="busy()">×</button>
+      </header>
+      <div class="dialog-body">
+        <label>Nome *
+          <input formControlName="name" maxlength="120" autocomplete="off" />
+          @if (inviteForm.controls.name.touched && inviteForm.controls.name.invalid) {
+            <small class="error">Informe o nome (mínimo 2 caracteres).</small>
+          }
+        </label>
+        <label>E-mail *
+          <input type="email" formControlName="email" autocomplete="off" />
+          @if (inviteForm.controls.email.touched && inviteForm.controls.email.invalid) {
+            <small class="error">Informe um e-mail válido.</small>
+          }
+        </label>
+        <div class="pc-notice info">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/info.svg#info" /></svg>
+          <span><strong>Convite para definição de senha.</strong> A pessoa receberá um e-mail para definir a senha e
+            configurar MFA antes de acessar o console. Se já tiver conta, só ganha o acesso.</span>
+        </div>
+        <div class="pc-notice warning">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+          <span><strong>Sem acesso ao conteúdo das igrejas.</strong> O novo administrador verá somente metadados e contadores da plataforma.</span>
+        </div>
+      </div>
+      <footer>
+        <button type="button" class="pc-button" (click)="close(inviteDialog)" [disabled]="busy()">Voltar</button>
+        <button type="submit" class="pc-button primary" [disabled]="busy()">{{ busy() ? 'Enviando...' : 'Enviar convite' }}</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog #accessDialog aria-labelledby="access-title" (cancel)="preventWhileBusy($event)">
+    @if (target(); as admin) {
+      <form [formGroup]="accessForm" (ngSubmit)="changeAccess()" novalidate>
+        <header>
+          <div>
+            <h2 id="access-title">Alterar acesso global</h2>
+            <p>{{ admin.name || admin.email }} · {{ admin.email }}</p>
+          </div>
+          <button type="button" class="close" aria-label="Fechar" (click)="close(accessDialog)" [disabled]="busy()">×</button>
+        </header>
+        <div class="dialog-body">
+          <label>Ação *
+            <select formControlName="action">
+              @for (action of actionsFor(admin); track action) {
+                <option [value]="action">{{ actionLabels[action].option }}</option>
+              }
+            </select>
+            <small class="pc-muted">Remover tira o acesso à plataforma, sem apagar a conta pessoal.</small>
+          </label>
+          @if (selectedAction() !== 'REACTIVATE') {
+            <div class="pc-notice warning">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+              <span><strong>Somente o acesso à plataforma muda.</strong> As associações da pessoa em igrejas não são alteradas.</span>
+            </div>
+          }
+          <label>Motivo obrigatório *
+            <textarea formControlName="reason" rows="3" maxlength="2000" placeholder="Ex.: Afastamento temporário da administração da plataforma."></textarea>
+          </label>
+          <small class="pc-muted">A ação é bloqueada sobre você e sobre o último administrador ativo.</small>
+        </div>
+        <footer>
+          <button type="button" class="pc-button" (click)="close(accessDialog)" [disabled]="busy()">Voltar</button>
+          <button type="submit" class="pc-button" [class.danger]="selectedAction() !== 'REACTIVATE'"
+            [class.primary]="selectedAction() === 'REACTIVATE'" [disabled]="busy() || !accessValid()">
+            {{ confirmLabel() }}
+          </button>
+        </footer>
+      </form>
+    }
+  </dialog>
+</div>

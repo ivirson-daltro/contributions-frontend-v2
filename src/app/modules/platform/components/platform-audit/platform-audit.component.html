@@ -1,0 +1,93 @@
+<div class="pc-page">
+  <header class="pc-heading">
+    <div>
+      <h1>Auditoria da plataforma</h1>
+      <p>Ações administrativas globais, sem dados internos das igrejas.</p>
+    </div>
+  </header>
+
+  <section class="pc-panel">
+    <form class="pc-filters" [formGroup]="filters" (submit)="$event.preventDefault()">
+      <label>De
+        <input type="date" formControlName="from" />
+      </label>
+      <label>Até
+        <input type="date" formControlName="to" />
+      </label>
+      <label>Responsável
+        <select formControlName="actor">
+          <option value="">Todos</option>
+          @for (admin of admins(); track admin.userId) {
+            <option [value]="admin.userId">{{ admin.name || admin.email }}</option>
+          }
+        </select>
+      </label>
+      <label>Igreja
+        <select formControlName="tenantId">
+          <option value="">Todas</option>
+          @for (tenant of tenants(); track tenant.id) {
+            <option [value]="tenant.id">{{ tenant.name }}</option>
+          }
+        </select>
+      </label>
+      <label>Ação
+        <select formControlName="action">
+          <option value="">Todas</option>
+          @for (action of actions; track action) {
+            <option [value]="action">{{ actionLabels[action] }}</option>
+          }
+        </select>
+      </label>
+    </form>
+
+    @if (loading()) {
+      <p class="pc-empty" role="status">Carregando registros...</p>
+    } @else if (loadError()) {
+      <div class="pc-empty" role="alert">
+        <p>Não foi possível carregar a auditoria.</p>
+        <button type="button" class="pc-button" (click)="load()">Tentar novamente</button>
+      </div>
+    } @else {
+      <div class="pc-table-wrap">
+        <table class="pc-table">
+          <thead>
+            <tr>
+              <th scope="col">Data / hora</th>
+              <th scope="col">Responsável</th>
+              <th scope="col">Igreja</th>
+              <th scope="col">Ação</th>
+              <th scope="col">Detalhe</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of entries(); track entry.id) {
+              <tr>
+                <td>{{ formatDateTime(entry.at) }}</td>
+                <td>{{ entry.actor ?? 'Sistema' }}</td>
+                <td>
+                  @if (entry.tenantId && entry.tenant) {
+                    <a class="pc-strong-link" [routerLink]="['/platform/tenants', entry.tenantId]">{{ entry.tenant }}</a>
+                  } @else {
+                    —
+                  }
+                </td>
+                <td><span class="pc-action">{{ actionLabels[entry.action] ?? entry.action }}</span></td>
+                <td>{{ detail(entry) }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="pc-empty">Nenhum registro no período e filtros selecionados.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (next()) {
+        <div>
+          <button type="button" class="pc-button" (click)="loadMore()" [disabled]="loadingMore()">
+            {{ loadingMore() ? 'Carregando...' : 'Carregar mais registros' }}
+          </button>
+        </div>
+      }
+    }
+    <p class="pc-muted">Histórico somente leitura. Cada alteração gera um novo evento.</p>
+  </section>
+</div>

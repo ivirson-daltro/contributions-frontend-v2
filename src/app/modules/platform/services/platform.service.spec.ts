@@ -93,4 +93,40 @@ describe('PlatformService', () => {
       invitation: { token: 'replacement-token', email: 'ana@example.com' },
     });
   });
+
+  it('should call the console endpoints with the platform contract', async () => {
+    const base = 'http://localhost:3000/platform';
+    const detail = service.getTenant('t', 'tenant/1');
+    http.expectOne(`${base}/tenants/tenant%2F1`).flush({ id: 'tenant/1' });
+    await detail;
+
+    const status = service.setTenantStatus('t', 'id1', 'SUSPENDED', 'Inadimplência');
+    const statusRequest = http.expectOne(`${base}/tenants/id1/status`);
+    expect([statusRequest.request.method, statusRequest.request.body]).toEqual(['PUT', { status: 'SUSPENDED', reason: 'Inadimplência' }]);
+    statusRequest.flush({});
+    await status;
+
+    const revoke = service.revokeAdminInvitation('t', 'id1', 'inv1');
+    const revokeRequest = http.expectOne(`${base}/tenants/id1/admin-invitations/inv1/revoke`);
+    expect(revokeRequest.request.method).toBe('POST');
+    revokeRequest.flush({});
+    await revoke;
+
+    const invite = service.inviteAdmin('t', { name: 'Helena', email: 'h@x.com' });
+    http.expectOne(`${base}/admins`).flush({});
+    await invite;
+
+    const access = service.changeAdminAccess('t', 'u1', 'REMOVE', 'Saiu da equipe');
+    const accessRequest = http.expectOne(`${base}/admins/u1/access`);
+    expect(accessRequest.request.body).toEqual({ action: 'REMOVE', reason: 'Saiu da equipe' });
+    accessRequest.flush({ items: [] });
+    await access;
+
+    const audit = service.audit('t', { from: '2026-11-01', actor: '', action: 'platform.tenant.created', cursor: 'c|1' });
+    const auditRequest = http.expectOne((request) => request.url === `${base}/audit`);
+    expect(auditRequest.request.params.keys()).toEqual(['from', 'action', 'cursor']);
+    expect(auditRequest.request.headers.get('Authorization')).toBe('Bearer t');
+    auditRequest.flush({ items: [], meta: { next: null } });
+    await audit;
+  });
 });

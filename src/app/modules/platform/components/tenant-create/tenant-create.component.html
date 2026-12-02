@@ -1,0 +1,125 @@
+<div class="pc-page">
+  <header class="pc-heading">
+    <div>
+      @switch (step()) {
+        @case (1) { <h1>Nova igreja</h1><p>Crie a igreja e prepare o acesso do primeiro administrador.</p> }
+        @case (2) { <h1>Primeiro administrador</h1><p>O convite será pessoal e terá validade de 7 dias.</p> }
+        @case (3) { <h1>Igreja criada</h1><p>Compartilhe o acesso com o primeiro administrador.</p> }
+      }
+    </div>
+  </header>
+
+  <ol class="pc-steps" aria-label="Etapas">
+    <li [class.current]="step() === 1" [class.done]="step() > 1" [attr.aria-current]="step() === 1 ? 'step' : null">1 · Dados da igreja</li>
+    <li [class.current]="step() === 2" [class.done]="step() > 2" [attr.aria-current]="step() === 2 ? 'step' : null">2 · Administrador</li>
+    <li [class.current]="step() === 3" [attr.aria-current]="step() === 3 ? 'step' : null">3 · Link de convite</li>
+  </ol>
+
+  @if (step() === 1) {
+    <div class="pc-layout">
+      <form class="pc-panel pc-form" [formGroup]="tenantForm" (ngSubmit)="next()" novalidate>
+        <h2>Dados da igreja</h2>
+        <label [class.has-error]="invalid('tenant', 'name')">Nome da igreja *
+          <input formControlName="name" maxlength="120" (input)="onNameInput()" />
+          @if (invalid('tenant', 'name')) { <small class="error">Informe o nome (mínimo 2 caracteres).</small> }
+        </label>
+        <label [class.has-error]="invalid('tenant', 'slug')">Identificador (slug) *
+          <input formControlName="slug" maxlength="40" autocomplete="off" (input)="onSlugInput($event)" />
+          @if (invalid('tenant', 'slug')) {
+            <small class="error">
+              {{ tenantForm.controls.slug.hasError('reserved') ? 'Este identificador é reservado.' : 'Use de 2 a 40 caracteres: letras minúsculas, números e hífen.' }}
+            </small>
+          }
+        </label>
+        <label>Documento (opcional)
+          <input formControlName="document" inputmode="numeric" placeholder="Não informado" (input)="onDocumentInput($event)" />
+        </label>
+        <label>Fuso horário
+          <select formControlName="timezone">
+            @for (zone of timezones; track zone.value) {
+              <option [value]="zone.value">{{ zone.label }}</option>
+            }
+          </select>
+        </label>
+        <footer>
+          <a class="pc-button" routerLink="/platform/tenants">Cancelar</a>
+          <button type="submit" class="pc-button primary">Próximo: administrador</button>
+        </footer>
+      </form>
+      <aside class="pc-aside">
+        <section class="pc-card tone-brand">
+          <h3>Período de teste de 30 dias</h3>
+          <p>A igreja nasce em teste, com cadastros padrão já criados. O primeiro acesso depende do convite.</p>
+        </section>
+        <section class="pc-card tone-warning">
+          <h3>Apenas letras minúsculas, números e hífen</h3>
+          <p>O identificador é único na plataforma e não pode ser alterado depois. Alguns nomes são reservados.</p>
+        </section>
+      </aside>
+    </div>
+  }
+
+  @if (step() === 2) {
+    <div class="pc-layout">
+      <form class="pc-panel pc-form" [formGroup]="adminForm" (ngSubmit)="create()" novalidate>
+        <h2>Quem vai administrar a igreja?</h2>
+        <label [class.has-error]="invalid('admin', 'name')">Nome do administrador *
+          <input formControlName="name" maxlength="120" autocomplete="off" />
+          @if (invalid('admin', 'name')) { <small class="error">Informe o nome do administrador.</small> }
+        </label>
+        <label [class.has-error]="invalid('admin', 'email')">E-mail do administrador *
+          <input type="email" formControlName="email" autocomplete="off" />
+          @if (invalid('admin', 'email')) { <small class="error">Informe um e-mail válido.</small> }
+        </label>
+        <div class="pc-notice info">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/info.svg#info" /></svg>
+          <span><strong>Perfil único: Administrador da igreja.</strong>
+            O convite concede acesso somente à {{ tenantForm.controls.name.value }}, sem permissões da plataforma.</span>
+        </div>
+        <footer>
+          <button type="button" class="pc-button" (click)="back()" [disabled]="saving()">Voltar aos dados</button>
+          <button type="submit" class="pc-button primary" [disabled]="saving()">{{ saving() ? 'Criando...' : 'Criar igreja e convite' }}</button>
+        </footer>
+      </form>
+      <aside class="pc-aside">
+        <section class="pc-card tone-brand">
+          <h3>Confira antes de criar</h3>
+          <dl class="pc-summary">
+            <div><dt>Igreja</dt><dd>{{ tenantForm.controls.name.value }}</dd></div>
+            <div><dt>Identificador</dt><dd>{{ tenantForm.controls.slug.value }}</dd></div>
+            <div><dt>Fuso</dt><dd>{{ timezoneLabel() }}</dd></div>
+            <div><dt>Plano</dt><dd>Teste por 30 dias</dd></div>
+          </dl>
+        </section>
+        <section class="pc-card tone-warning">
+          <h3>MFA no primeiro acesso</h3>
+          <p>O administrador precisa configurar a verificação em duas etapas antes de usar a igreja.</p>
+        </section>
+      </aside>
+    </div>
+  }
+
+  @if (step() === 3) {
+    @if (created(); as result) {
+      <section class="pc-panel pc-result">
+        <h2><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/check.svg#check" /></svg>{{ result.name }} está pronta</h2>
+        <p>Convite para {{ result.email }} · Perfil Administrador da igreja</p>
+        <div class="pc-notice warning">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+          <span><strong>Copie o link agora.</strong> Ele fica visível só uma vez. Válido até {{ formatDate(result.expiresAt) }} · Uso único.</span>
+        </div>
+        <input class="pc-link" [value]="result.link" readonly aria-label="Link do convite" (focus)="$any($event.target).select()" />
+        <div>
+          <button type="button" class="pc-button primary" (click)="copyLink()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/copy.svg#copy" /></svg>
+            Copiar convite
+          </button>
+        </div>
+        <p class="pc-muted">A igreja permanece sem associações ativas até o aceite do convite.</p>
+        <footer>
+          <button type="button" class="pc-button" (click)="finish()">Concluir</button>
+        </footer>
+      </section>
+    }
+  }
+</div>

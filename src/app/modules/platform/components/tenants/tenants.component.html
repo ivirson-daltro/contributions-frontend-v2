@@ -1,0 +1,94 @@
+<div class="pc-page">
+  <header class="pc-heading">
+    <div>
+      <h1>Igrejas</h1>
+      <p>Gerencie igrejas e acompanhe o uso da plataforma.</p>
+    </div>
+    <a class="pc-button primary" routerLink="/platform/tenants/new">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/plus.svg#plus" /></svg>
+      Nova igreja
+    </a>
+  </header>
+
+  <div class="pc-notice info">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/shield-check.svg#shield-check" /></svg>
+    <span>Acesso somente a metadados e contadores de uso. Os dados internos das igrejas permanecem privados.</span>
+  </div>
+
+  <div class="pc-kpis">
+    <article><span>Igrejas cadastradas</span><strong>{{ kpis().total }}</strong><small>Em toda a plataforma</small></article>
+    <article class="tone-success"><span>Ativas</span><strong>{{ kpis().active }}</strong><small>Operação regular</small></article>
+    <article class="tone-brand"><span>Em período de teste</span><strong>{{ kpis().trial }}</strong><small>30 dias de avaliação</small></article>
+    <article class="tone-warning"><span>Suspensas ou em atraso</span><strong>{{ kpis().attention }}</strong><small>Exigem ação ou regularização</small></article>
+  </div>
+
+  <section class="pc-panel">
+    <div class="pc-toolbar">
+      <label class="pc-search">
+        <span class="sr-only">Buscar igreja</span>
+        <input type="search" [formControl]="search" placeholder="Buscar por nome ou identificador" />
+      </label>
+      <label>
+        <span class="sr-only">Status</span>
+        <select [formControl]="status">
+          <option value="ALL">Todos os status</option>
+          @for (item of statuses; track item) {
+            <option [value]="item">{{ statusLabels[item] }}</option>
+          }
+        </select>
+      </label>
+      <button type="button" class="pc-button" (click)="exportCsv()">Exportar lista</button>
+    </div>
+
+    @if (loading()) {
+      <p class="pc-empty" role="status">Carregando igrejas...</p>
+    } @else if (loadError()) {
+      <div class="pc-empty" role="alert">
+        <p>Não foi possível carregar as igrejas.</p>
+        <button type="button" class="pc-button" (click)="load()">Tentar novamente</button>
+      </div>
+    } @else {
+      <div class="pc-table-wrap">
+        <table class="pc-table">
+          <thead>
+            <tr>
+              <th scope="col">Igreja</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="num">Usuários</th>
+              <th scope="col" class="num">Membros</th>
+              <th scope="col" class="num">Anexos</th>
+              <th scope="col">Administrador</th>
+              <th scope="col"><span class="sr-only">Abrir</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (tenant of pageItems(); track tenant.id) {
+              <tr class="clickable" (click)="open(tenant)">
+                <td>
+                  <a class="pc-strong-link" [routerLink]="['/platform/tenants', tenant.id]" (click)="$event.stopPropagation()">{{ tenant.name }}</a>
+                  <small>{{ tenant.slug }}</small>
+                </td>
+                <td><span class="pc-badge" [attr.data-status]="tenant.status">{{ statusLabels[tenant.status] ?? tenant.status }}</span></td>
+                <td class="num">{{ tenant.metrics.activeUsers }}</td>
+                <td class="num">{{ tenant.metrics.activeMembers }}</td>
+                <td class="num">{{ formatStorage(tenant.metrics.storageBytes) }}</td>
+                <td>
+                  @if (tenant.hasActiveTenantAdmin) {
+                    <span class="pc-check"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/check.svg#check" /></svg>Ativo</span>
+                  } @else {
+                    <span class="pc-badge" data-status="PAST_DUE">{{ adminLabel(tenant) }}</span>
+                  }
+                </td>
+                <td class="chevron"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/chevron-right.svg#chevron-right" /></svg></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="pc-empty">Nenhuma igreja encontrada.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-data-pagination [rangeText]="rangeText()" [page]="page()" [pageCount]="pageCount()"
+        [pageSizeOptions]="[]" (pageChange)="page.set($event)" />
+    }
+  </section>
+</div>

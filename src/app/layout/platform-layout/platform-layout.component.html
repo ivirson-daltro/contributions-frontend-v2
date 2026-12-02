@@ -1,0 +1,102 @@
+<div class="tenant-dashboard platform-console" [class.dark-theme]="isDarkTheme()">
+  <aside class="tenant-sidebar">
+    <a class="tenant-brand" routerLink="/platform/tenants" aria-label="Console da plataforma">ibg</a>
+    <div class="tenant-brand-caption">PLATAFORMA</div>
+
+    <div class="church-switcher" aria-label="Console global">
+      <span class="church-avatar" aria-hidden="true">
+        <svg class="pc-switcher-icon" viewBox="0 0 24 24"><use href="icons/shield-check.svg#shield-check" /></svg>
+      </span>
+      <span class="church-copy">
+        <strong>Console global</strong>
+        <span>Administração restrita</span>
+      </span>
+    </div>
+
+    <nav class="tenant-navigation" aria-label="Navegação da plataforma">
+      <span class="navigation-label">PLATAFORMA</span>
+      <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" routerLink="/platform/tenants">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/dashboard.svg#dashboard" /></svg>
+        Igrejas
+      </a>
+      <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" routerLink="/platform/admins">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/users.svg#users" /></svg>
+        Administradores
+      </a>
+      <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" routerLink="/platform/audit">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/shield-check.svg#shield-check" /></svg>
+        Auditoria
+      </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <a
+        class="help-card"
+        href="https://wa.me/5571981399071?text=Ol%C3%A1%2C%20preciso%20de%20ajuda%20com%20o%20console%20da%20plataforma"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span class="help-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><use href="icons/help.svg#help" /></svg>
+        </span>
+        <strong>Precisa de ajuda?</strong>
+        <span>Entre em contato com o suporte</span>
+      </a>
+      <div class="secure-note">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/shield-check.svg#shield-check" /></svg>
+        Ambiente seguro
+      </div>
+    </div>
+  </aside>
+
+  <main class="tenant-main">
+    <header class="tenant-topbar">
+      <div class="tenant-breadcrumb">Plataforma <span>/</span> {{ breadcrumb() }}</div>
+      <div class="tenant-user">
+        <button
+          class="theme-toggle"
+          type="button"
+          [attr.aria-label]="isDarkTheme() ? 'Ativar tema claro' : 'Ativar tema escuro'"
+          [attr.aria-pressed]="isDarkTheme()"
+          (click)="toggleTheme()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            @if (isDarkTheme()) {
+              <use href="icons/sun.svg#sun" />
+            } @else {
+              <use href="icons/moon.svg#moon" />
+            }
+          </svg>
+        </button>
+        <span class="user-avatar" aria-hidden="true">{{ displayName().charAt(0) }}</span>
+        <div class="tenant-user-info">
+          <strong>{{ displayName() }}</strong>
+          <span>Admin global{{ context.self()?.mfaEnabled ? ' · MFA ativo' : '' }}</span>
+        </div>
+        <button type="button" (click)="signOut()">Sair</button>
+      </div>
+    </header>
+
+    @if (view() === 'ready') {
+      <router-outlet />
+    } @else if (view() === 'denied') {
+      <section class="dashboard-state" role="alert">
+        <h1>Acesso não disponível</h1>
+        <p>Esta área é exclusiva para administradores globais ativos da plataforma.</p>
+        <button type="button" (click)="signOut()">Sair</button>
+      </section>
+    } @else if (view() === 'error') {
+      <section class="dashboard-state" role="alert">
+        <h1>Não foi possível abrir o console</h1>
+        <p>Verifique sua conexão e tente novamente.</p>
+        <button type="button" (click)="validate()">Tentar novamente</button>
+      </section>
+    } @else {
+      <p class="pc-loading" role="status">Validando acesso...</p>
+    }
+
+    <footer class="pc-footer">
+      <span>Console da plataforma · Acesso restrito</span>
+    </footer>
+  </main>
+</div>

@@ -37,7 +37,8 @@ export class TwoFactorComponent implements OnInit {
 
   ngOnInit(): void {
     const requestedUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-    if (requestedUrl === '/platform' || requestedUrl === '/select-church') {
+    // Só destinos internos conhecidos (evita redirecionamento aberto)
+    if (requestedUrl === '/select-church' || (requestedUrl && /^\/platform(\/[a-z0-9/-]*)?$/.test(requestedUrl))) {
       this.returnUrl = requestedUrl;
     }
     void this.loadStatus();

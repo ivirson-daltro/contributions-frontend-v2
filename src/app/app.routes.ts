@@ -57,10 +57,53 @@ export const routes: Routes = [
     path: 'platform',
     canActivate: [authenticatedGuard, mfaGuard],
     loadComponent: () =>
-      import('./modules/platform/components/platform/platform.component').then(
-        (module) => module.PlatformComponent,
+      import('./layout/platform-layout/platform-layout.component').then(
+        (module) => module.PlatformLayoutComponent,
       ),
-    title: 'Igrejas | IBG Gestão',
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'tenants' },
+      {
+        path: 'tenants',
+        loadComponent: () =>
+          import('./modules/platform/components/tenants/tenants.component').then((module) => module.TenantsComponent),
+        data: { breadcrumb: 'Igrejas' },
+        title: 'Igrejas | IBG Gestão',
+      },
+      {
+        path: 'tenants/new',
+        loadComponent: () =>
+          import('./modules/platform/components/tenant-create/tenant-create.component').then(
+            (module) => module.TenantCreateComponent,
+          ),
+        data: { breadcrumb: 'Nova igreja' },
+        title: 'Nova igreja | IBG Gestão',
+      },
+      {
+        path: 'tenants/:id',
+        loadComponent: () =>
+          import('./modules/platform/components/tenant-detail/tenant-detail.component').then(
+            (module) => module.TenantDetailComponent,
+          ),
+        data: { breadcrumb: 'Igreja' },
+        title: 'Igreja | IBG Gestão',
+      },
+      {
+        path: 'admins',
+        loadComponent: () =>
+          import('./modules/platform/components/admins/admins.component').then((module) => module.AdminsComponent),
+        data: { breadcrumb: 'Administradores globais' },
+        title: 'Administradores globais | IBG Gestão',
+      },
+      {
+        path: 'audit',
+        loadComponent: () =>
+          import('./modules/platform/components/platform-audit/platform-audit.component').then(
+            (module) => module.PlatformAuditComponent,
+          ),
+        data: { breadcrumb: 'Auditoria da plataforma' },
+        title: 'Auditoria da plataforma | IBG Gestão',
+      },
+    ],
   },
   {
     path: 'select-church',

@@ -1,0 +1,208 @@
+<div class="pc-page">
+  @if (loading() && !tenant()) {
+    <p class="pc-empty" role="status">Carregando igreja...</p>
+  } @else if (notFound()) {
+    <section class="pc-panel pc-empty" role="alert">
+      <p>Igreja não encontrada.</p>
+      <a class="pc-button" routerLink="/platform/tenants">Voltar para igrejas</a>
+    </section>
+  } @else if (tenant(); as t) {
+    <header class="pc-heading">
+      <div>
+        <a class="pc-back" routerLink="/platform/tenants">← Igrejas</a>
+        <h1>{{ t.name }}</h1>
+        <p>Metadados, uso e acesso administrativo da igreja.</p>
+        <div class="pc-badges">
+          <span class="pc-badge" [attr.data-status]="t.status">{{ statusLabels[t.status] ?? t.status }}</span>
+          @if (!t.hasActiveTenantAdmin) {
+            <span class="pc-badge" data-status="PAST_DUE">Sem administrador ativo</span>
+          }
+        </div>
+      </div>
+      @if (t.status !== 'CANCELLED') {
+        <button type="button" class="pc-button" (click)="openStatus()">Alterar status</button>
+      }
+    </header>
+
+    <div class="pc-kpis three">
+      <article><span>Usuários ativos</span><strong>{{ t.metrics.activeUsers }}</strong></article>
+      <article><span>Membros ativos</span><strong>{{ t.metrics.activeMembers }}</strong></article>
+      <article><span>Anexos armazenados</span><strong>{{ formatStorage(t.metrics.storageBytes) }}</strong></article>
+    </div>
+
+    <div class="pc-layout">
+      <div class="pc-stack">
+        <section class="pc-panel">
+          <h2>Dados da igreja</h2>
+          <dl class="pc-data">
+            <div><dt>Identificador</dt><dd>{{ t.slug }}</dd></div>
+            <div><dt>Fuso</dt><dd>{{ timezoneLabel(t.timezone) }}</dd></div>
+            <div><dt>Criada em</dt><dd>{{ formatDate(t.createdAt) }}</dd></div>
+            @if (t.status === 'TRIAL') {
+              <div><dt>Fim do teste</dt><dd>{{ formatDate(t.trialEndsAt) }}</dd></div>
+            }
+            <div><dt>Documento</dt><dd>{{ documentLabel(t.document) }}</dd></div>
+          </dl>
+        </section>
+        <section class="pc-panel">
+          <h2>Histórico na plataforma</h2>
+          <ul class="pc-history">
+            @for (entry of t.history; track $index) {
+              <li><span>{{ formatDateTime(entry.at) }}</span> {{ historyText(entry) }} <small>· {{ entry.actor ?? 'Sistema' }}</small></li>
+            } @empty {
+              <li class="pc-muted">Nenhum registro.</li>
+            }
+          </ul>
+        </section>
+      </div>
+
+      <aside class="pc-aside">
+        @if (t.pendingInvitation; as pending) {
+          <section class="pc-card tone-brand">
+            <h3>Convite pendente</h3>
+            <p>{{ pending.name }}<br />{{ pending.email }}<br />Administrador da igreja<br />Válido até {{ formatDate(pending.expiresAt) }}</p>
+            @if (t.status !== 'CANCELLED') {
+              <button type="button" class="pc-button primary block" (click)="openInvite()" [disabled]="busy()">Reemitir convite</button>
+              <button type="button" class="pc-button block" (click)="askRevoke()" [disabled]="busy()">Revogar convite</button>
+            }
+          </section>
+        } @else if (!t.hasActiveTenantAdmin) {
+          <section class="pc-card tone-warning">
+            <h3>Sem administrador ativo</h3>
+            <p>Emita um convite para recuperar a administração da igreja.</p>
+            @if (t.status !== 'CANCELLED') {
+              <button type="button" class="pc-button primary block" (click)="openInvite()" [disabled]="busy()">Emitir convite</button>
+            }
+          </section>
+        } @else {
+          <section class="pc-card tone-success">
+            <h3>Administrador ativo</h3>
+            <p>A própria igreja gerencia seus usuários e convites.</p>
+          </section>
+        }
+        <section class="pc-card">
+          <h3>Sem acesso a dados internos</h3>
+          <p>O console não permite visualizar membros, valores, finanças, anexos ou a auditoria interna da igreja.</p>
+        </section>
+      </aside>
+    </div>
+
+    <dialog #statusDialog aria-labelledby="status-title" (cancel)="preventWhileBusy($event)">
+      <form [formGroup]="statusForm" (ngSubmit)="saveStatus()" novalidate>
+        <header>
+          <div>
+            <h2 id="status-title">Alterar status da igreja</h2>
+            <p>{{ t.name }} · Status atual: {{ statusLabels[t.status] ?? t.status }}</p>
+          </div>
+          <button type="button" class="close" aria-label="Fechar" (click)="close(statusDialog)" [disabled]="busy()">×</button>
+        </header>
+        <div class="dialog-body">
+          <label>Novo status *
+            <select formControlName="status">
+              <option value="">Selecione</option>
+              @for (option of statusOptions(); track option) {
+                <option [value]="option">{{ statusLabels[option] }}</option>
+              }
+            </select>
+          </label>
+          @switch (selectedStatus()) {
+            @case ('CANCELLED') {
+              <div class="pc-notice danger">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+                <span><strong>Cancelamento irreversível.</strong> A igreja perde o acesso e o status não poderá mais ser alterado.</span>
+              </div>
+            }
+            @case ('SUSPENDED') {
+              <div class="pc-notice warning">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+                <span><strong>Acesso suspenso.</strong> Os usuários da igreja ficam sem acesso até a reativação.</span>
+              </div>
+            }
+          }
+          <label>Motivo obrigatório *
+            <textarea formControlName="reason" rows="3" maxlength="2000" placeholder="Ex.: Cancelamento solicitado formalmente pela igreja."></textarea>
+          </label>
+          @if (selectedStatus() === 'CANCELLED') {
+            <label class="pc-check-option">
+              <input type="checkbox" formControlName="confirm" />
+              Entendo que o cancelamento não pode ser revertido.
+            </label>
+          }
+          <small class="pc-muted">Mínimo de 5 caracteres no motivo · Operação auditada</small>
+        </div>
+        <footer>
+          <button type="button" class="pc-button" (click)="close(statusDialog)" [disabled]="busy()">Voltar</button>
+          <button type="submit" class="pc-button" [class.danger]="selectedStatus() === 'CANCELLED' || selectedStatus() === 'SUSPENDED'"
+            [class.primary]="selectedStatus() !== 'CANCELLED' && selectedStatus() !== 'SUSPENDED'" [disabled]="busy() || !statusValid()">
+            {{ selectedStatus() === 'CANCELLED' ? 'Confirmar cancelamento' : 'Confirmar alteração' }}
+          </button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog #inviteDialog aria-labelledby="invite-title" (cancel)="preventWhileBusy($event)">
+      <form [formGroup]="inviteForm" (ngSubmit)="issueInvite()" novalidate>
+        <header>
+          <div>
+            <h2 id="invite-title">{{ t.pendingInvitation ? 'Reemitir convite administrativo' : 'Emitir convite administrativo' }}</h2>
+            <p>{{ t.name }} · Recuperar administrador ativo</p>
+          </div>
+          <button type="button" class="close" aria-label="Fechar" (click)="close(inviteDialog)" [disabled]="busy()">×</button>
+        </header>
+        <div class="dialog-body">
+          <label>Nome *
+            <input formControlName="name" maxlength="120" autocomplete="off" />
+          </label>
+          <label>E-mail *
+            <input type="email" formControlName="email" autocomplete="off" />
+          </label>
+          @if (t.pendingInvitation) {
+            <div class="pc-notice warning">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+              <span><strong>O convite anterior será revogado.</strong> Um novo link de uso único será mostrado uma única vez, com validade de 7 dias.</span>
+            </div>
+          }
+          <div class="pc-notice info">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/info.svg#info" /></svg>
+            <span><strong>Disponível apenas sem administrador ativo.</strong> Esta recuperação fica registrada na auditoria da plataforma e da igreja.</span>
+          </div>
+        </div>
+        <footer>
+          <button type="button" class="pc-button" (click)="close(inviteDialog)" [disabled]="busy()">Voltar</button>
+          <button type="submit" class="pc-button primary" [disabled]="busy()">{{ t.pendingInvitation ? 'Reemitir convite' : 'Emitir convite' }}</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <app-custom-confirm
+      title="Revogar convite?"
+      [message]="'O link enviado para ' + (t.pendingInvitation?.email ?? '') + ' deixará de funcionar imediatamente.'"
+      confirmLabel="Revogar"
+      [busy]="busy()"
+      (confirmed)="revokeInvite()"
+    />
+
+    <dialog #linkDialog aria-labelledby="link-title">
+      @if (issuedLink(); as issued) {
+        <header>
+          <div>
+            <h2 id="link-title">Convite emitido</h2>
+            <p>Para {{ issued.email }} · Administrador da igreja</p>
+          </div>
+          <button type="button" class="close" aria-label="Fechar" (click)="closeLink()">×</button>
+        </header>
+        <div class="dialog-body">
+          <div class="pc-notice warning">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
+            <span><strong>Copie o link agora.</strong> Ele fica visível só uma vez. Válido até {{ formatDate(issued.expiresAt) }} · Uso único.</span>
+          </div>
+          <input class="pc-link" [value]="issued.link" readonly aria-label="Link do convite" (focus)="$any($event.target).select()" />
+        </div>
+        <footer>
+          <button type="button" class="pc-button" (click)="closeLink()">Concluir</button>
+          <button type="button" class="pc-button primary" (click)="copyLink()">Copiar convite</button>
+        </footer>
+      }
+    </dialog>
+  }
+</div>
