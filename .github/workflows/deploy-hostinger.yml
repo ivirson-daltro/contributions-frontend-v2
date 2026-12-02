@@ -70,6 +70,9 @@ jobs:
       - name: Build Angular app (production)
         run: npm run build -- --configuration production
 
+      - name: Add Apache configuration
+        run: cp .htaccess dist/@ibg/app/browser/.htaccess
+
       - name: Deploy to Hostinger (SFTP)
         uses: wangyucode/sftp-upload-action@v2.0.2
         with:
@@ -77,16 +80,5 @@ jobs:
           port: ${{ secrets.HOSTINGER_PORT }}
           username: ${{ secrets.HOSTINGER_USERNAME }}
           password: ${{ secrets.HOSTINGER_PASSWORD }}
-          local_path: './dist/@ibg/app/*'
-          remote_path: ${{ secrets.HOSTINGER_REMOTE_PATH }}
-          delete: 'true'
-
-      - name: Deploy .htaccess
-        uses: wangyucode/sftp-upload-action@v2.0.2
-        with:
-          host: ${{ secrets.HOSTINGER_HOST }}
-          port: ${{ secrets.HOSTINGER_PORT }}
-          username: ${{ secrets.HOSTINGER_USERNAME }}
-          password: ${{ secrets.HOSTINGER_PASSWORD }}
-          local_path: './.htaccess'
-          remote_path: ${{ secrets.HOSTINGER_REMOTE_PATH }}
+          localDir: './dist/@ibg/app/browser'
+          remoteDir: ${{ secrets.HOSTINGER_REMOTE_PATH }}
