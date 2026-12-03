@@ -66,7 +66,8 @@ export const TEAM_ROLES: readonly { role: TeamRole; label: string; description: 
   },
   {
     role: 'EBD_SUPERINTENDENT', label: 'Superintendente da EBD', description: 'Toda a Escola Bíblica: classes, alunos, chamadas e anotações',
-    permissions: ['Gerenciar classes, períodos e alunos da EBD', 'Lançar chamadas e conteúdo das aulas', 'Ler e escrever anotações de todas as classes'],
+    permissions: ['Gerenciar classes, períodos e alunos da EBD', 'Lançar chamadas e conteúdo das aulas', 'Ler e escrever anotações de todas as classes',
+      'Atualizar nome, nascimento, sexo, telefone e e-mail dos membros que são alunos'],
   },
   {
     role: 'EBD_TEACHER', label: 'Professor da EBD', description: 'Só as classes em que dá aula: chamada, conteúdo e anotações',

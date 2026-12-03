@@ -5,7 +5,7 @@ import { Router, Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
 import { TenantContextService } from '../../core/tenant/services/tenant-context.service';
-import { isEbdOnly, canManageEbd, canReadEbd, canReadEbdNotes, canWriteEbdNotes } from '../../core/tenant/tenant-access';
+import { isEbdOnly, canEditEbdStudentMember, canManageEbd, canReadEbd, canReadEbdNotes, canWriteEbdNotes } from '../../core/tenant/tenant-access';
 import { ToastService } from '../../core/ui/toast.service';
 import { ClassPageComponent } from './components/class-page/class-page.component';
 import { EbdPageComponent } from './components/ebd-page/ebd-page.component';
@@ -71,6 +71,7 @@ function serviceMock() {
     updateStudent: vi.fn(), studentProgress: vi.fn(), lookupMembers: vi.fn(), enroll: vi.fn(), transfer: vi.fn(), withdraw: vi.fn(),
     listLessons: vi.fn(), getLesson: vi.fn(), createLesson: vi.fn(), updateLesson: vi.fn(), holdLesson: vi.fn(), cancelLesson: vi.fn(),
     saveAttendance: vi.fn(), absenceAlerts: vi.fn().mockResolvedValue([]), listNotes: vi.fn(), createNote: vi.fn(), updateNote: vi.fn(), removeNote: vi.fn(),
+    getStudentMember: vi.fn(), updateStudentMember: vi.fn(),
   };
 }
 
@@ -121,6 +122,8 @@ describe('EBD', () => {
     expect(canReadEbd(['TREASURER'])).toBe(false);
     expect(canReadEbd(['PRESIDENT'])).toBe(true);
     expect(canManageEbd(['EBD_TEACHER'])).toBe(false);
+    expect(canEditEbdStudentMember(['EBD_SUPERINTENDENT'])).toBe(true);
+    expect(canEditEbdStudentMember(['EBD_TEACHER', 'PRESIDENT'])).toBe(false);
     expect(canWriteEbdNotes(['SECRETARY'])).toBe(false);
     expect(canReadEbdNotes(['PRESIDENT'])).toBe(true);
     expect(formatPct(50)).toBe('50,0%');
@@ -345,5 +348,50 @@ describe('EBD', () => {
     expect(service.listNotes).not.toHaveBeenCalled();
     expect(host.textContent).not.toContain('Anotações');
     expect(host.textContent).toContain('Editar aluno');
+  });
+
+  it('lets the superintendent update the basic data of a member student', async () => {
+    const memberStudent = student({ memberId: 'mb1', memberName: 'Washington Silva', name: 'Washington Silva', ownName: null, minor: false, age: 40 });
+    service.getStudent.mockResolvedValue(memberStudent);
+    service.studentProgress.mockResolvedValue({ periods: [], timeline: [] });
+    service.listNotes.mockResolvedValue([]);
+    service.getStudentMember.mockResolvedValue({ id: 'mb1', name: 'Washington Silva', birthDate: '1986-03-10', gender: 'Masculino',
+      phone: '71981399071', email: null });
+    service.updateStudentMember.mockResolvedValue({ ...memberStudent, memberName: 'Washington L. S. Silva', name: 'Washington L. S. Silva' });
+    const { host, component, harness, toast } = await render('/tenant/graca/ebd/students/s1', service, ['EBD_SUPERINTENDENT']);
+    await vi.waitFor(() => { harness.detectChanges(); expect(host.textContent).toContain('Editar aluno'); });
+    component['edit']();
+    harness.detectChanges();
+    const form = component['studentForm']();
+    expect(button(host, 'Alterar cadastro do membro')).toBeDefined();
+
+    await form.editMember();
+    harness.detectChanges();
+    expect(form.memberForm.controls.phone.value).toBe('(71) 9 8139-9071');
+    form.memberForm.patchValue({ name: ' Washington L. S. Silva ', email: 'nao-e-email' });
+    await form.saveMember();
+    expect(toast.warning).toHaveBeenCalledWith('Confira o e-mail informado.');
+    expect(service.updateStudentMember).not.toHaveBeenCalled();
+
+    form.memberForm.patchValue({ email: 'washington@exemplo.com' });
+    await form.saveMember();
+    expect(service.updateStudentMember).toHaveBeenCalledWith(auth, 's1', {
+      name: 'Washington L. S. Silva', birthDate: '1986-03-10', gender: 'Masculino', phone: '(71) 9 8139-9071', email: 'washington@exemplo.com',
+    });
+    harness.detectChanges();
+    expect(host.querySelector('h1')!.textContent).toContain('Washington L. S. Silva');
+    expect(form.member().name).toBe('Washington L. S. Silva');
+  });
+
+  it('hides the member data editor from a teacher', async () => {
+    const memberStudent = student({ memberId: 'mb1', memberName: 'Washington Silva', name: 'Washington Silva', ownName: null });
+    service.getStudent.mockResolvedValue(memberStudent);
+    service.studentProgress.mockResolvedValue({ periods: [], timeline: [] });
+    service.listNotes.mockResolvedValue([]);
+    const { component, harness, host } = await render('/tenant/graca/ebd/students/s1', service, ['EBD_TEACHER']);
+    await vi.waitFor(() => { harness.detectChanges(); expect(host.querySelector('h1')).not.toBeNull(); });
+    component['edit']();
+    expect(component['studentForm']().editing()?.memberId).toBe('mb1');
+    expect(component['studentForm']().canEditMember()).toBe(false);
   });
 });

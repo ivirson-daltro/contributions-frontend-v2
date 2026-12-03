@@ -148,6 +148,17 @@ export interface StudentDetail {
   enrollments: StudentEnrollment[];
 }
 
+/** Dados básicos do membro que a EBD pode manter (nome, nascimento, sexo, telefone e e-mail) */
+export interface StudentMember {
+  id: string;
+  name: string;
+  birthDate: string | null;
+  gender: string | null;
+  phone: string | null;
+  email: string | null;
+}
+export type StudentMemberPayload = Omit<StudentMember, 'id'>;
+
 export interface StudentPayload {
   memberId: string | null;
   name: string | null;

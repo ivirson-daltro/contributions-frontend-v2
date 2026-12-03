@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { TenantContextService } from '../../../../core/tenant/services/tenant-context.service';
+import { canEditEbdStudentMember } from '../../../../core/tenant/tenant-access';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { CustomConfirmComponent } from '../../../../shared/components/custom-confirm/custom-confirm.component';
 import { formatPhoneInput } from '../../../../shared/utils/phone-mask';
@@ -59,7 +61,80 @@ export class StudentFormComponent {
     return age !== null && age < 18;
   });
 
+  // ---------------------------------------------------------------- cadastro do membro
+  private readonly context = inject(TenantContextService);
+  /** Editando um aluno que é membro, com o mesmo membro escolhido, e com permissão `ebd:edit-member` */
+  protected readonly canEditMember = computed(() => {
+    const student = this.editing();
+    return !!student?.memberId && this.member()?.id === student.memberId
+      && canEditEbdStudentMember(this.context.current()?.membership.roles ?? []);
+  });
+  protected readonly memberEditing = signal(false);
+  protected readonly memberLoading = signal(false);
+  protected readonly memberBusy = signal(false);
+  protected readonly memberForm = new FormGroup({
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(120)] }),
+    birthDate: new FormControl('', { nonNullable: true }),
+    gender: new FormControl('', { nonNullable: true }),
+    phone: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(40)] }),
+    email: new FormControl('', { nonNullable: true, validators: [Validators.email, Validators.maxLength(254)] }),
+  });
+
+  protected async editMember(): Promise<void> {
+    const student = this.editing();
+    if (!student || this.memberLoading()) return;
+    this.memberLoading.set(true);
+    try {
+      const member = await this.service.getStudentMember(this.auth(), student.id);
+      this.memberForm.reset({
+        name: member.name, birthDate: member.birthDate ?? '', gender: member.gender ?? '',
+        phone: formatPhoneInput(member.phone), email: member.email ?? '',
+      });
+      this.memberEditing.set(true);
+    } catch (error) {
+      this.toast.error(ebdError(error, 'Não foi possível carregar o cadastro do membro.'));
+    } finally {
+      this.memberLoading.set(false);
+    }
+  }
+
+  protected onMemberPhoneInput(event: Event): void {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    const formatted = formatPhoneInput(input.value);
+    this.memberForm.controls.phone.setValue(formatted);
+    input.value = formatted;
+  }
+
+  protected async saveMember(): Promise<void> {
+    const student = this.editing();
+    if (!student || this.memberBusy()) return;
+    this.memberForm.markAllAsTouched();
+    if (this.memberForm.invalid) {
+      this.toast.warning(this.memberForm.controls.name.invalid ? 'Informe o nome do membro.' : 'Confira o e-mail informado.');
+      return;
+    }
+    const value = this.memberForm.getRawValue();
+    this.memberBusy.set(true);
+    try {
+      const saved = await this.service.updateStudentMember(this.auth(), student.id, {
+        name: value.name.trim(), birthDate: value.birthDate || null, gender: value.gender || null,
+        phone: value.phone.trim() || null, email: value.email.trim() || null,
+      });
+      this.editing.set(saved);
+      this.member.update((current) => current && { ...current, name: saved.memberName ?? saved.name });
+      this.memberEditing.set(false);
+      this.toast.success('Cadastro do membro atualizado.');
+      this.saved.emit(saved);
+    } catch (error) {
+      this.toast.error(ebdError(error, 'Não foi possível salvar o cadastro do membro.'));
+    } finally {
+      this.memberBusy.set(false);
+    }
+  }
+
   open(student: StudentDetail | null = null): void {
+    this.memberEditing.set(false);
     this.editing.set(student);
     this.memberLookup.reset();
     this.guardianLookup.reset();

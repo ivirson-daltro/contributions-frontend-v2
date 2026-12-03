@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   AbsenceAlert, AttendanceStatus, ClassPayload, EbdSettings, ClassSummary, ClassesOverview, EbdClass, EbdPeriod, LessonDetail, LessonPayload,
-  Lesson, MemberOption, NoteKind, Paged, PeriodPayload, StudentDetail, StudentListItem, StudentNote, StudentPayload,
+  Lesson, MemberOption, NoteKind, Paged, PeriodPayload, StudentDetail, StudentListItem, StudentMember, StudentMemberPayload, StudentNote, StudentPayload,
   StudentProgress, TeacherOption, TeacherRole,
 } from '../models/ebd';
 
@@ -81,6 +81,15 @@ export class EbdService {
 
   updateStudent(auth: EbdAuth, id: string, payload: StudentPayload): Promise<StudentDetail> {
     return this.send<StudentDetail>(auth, 'PUT', `/students/${encodeURIComponent(id)}`, payload);
+  }
+
+  /** Dados básicos do membro vinculado ao aluno (só quem gerencia a EBD) */
+  getStudentMember(auth: EbdAuth, id: string): Promise<StudentMember> {
+    return this.get<StudentMember>(auth, `/students/${encodeURIComponent(id)}/member`);
+  }
+
+  updateStudentMember(auth: EbdAuth, id: string, payload: StudentMemberPayload): Promise<StudentDetail> {
+    return this.send<StudentDetail>(auth, 'PUT', `/students/${encodeURIComponent(id)}/member`, payload);
   }
 
   studentProgress(auth: EbdAuth, id: string): Promise<StudentProgress> {

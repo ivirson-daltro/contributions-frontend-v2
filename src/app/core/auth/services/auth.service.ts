@@ -159,6 +159,25 @@ export class AuthService {
     return data.session?.access_token ?? null;
   }
 
+  private refreshing: Promise<string | null> | null = null;
+
+  /**
+   * Força a renovação do token (a API recusou o atual). Requisições simultâneas compartilham a mesma renovação.
+   * null: não há como renovar (sessão encerrada ou refresh token revogado).
+   */
+  refreshAccessToken(): Promise<string | null> {
+    this.refreshing ??= this.supabase.auth.refreshSession()
+      .then(({ data, error }) => (error ? null : data.session?.access_token ?? null))
+      .catch(() => null)
+      .finally(() => { this.refreshing = null; });
+    return this.refreshing;
+  }
+
+  /** Encerra só a sessão deste navegador, sem chamar o servidor (usado quando ela já não vale) */
+  async clearLocalSession(): Promise<void> {
+    await this.supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+  }
+
   async getCurrentUser(accessToken: string): Promise<CurrentUserResponse> {
     return firstValueFrom(
       this.http.get<CurrentUserResponse>(this.meUrl, {

@@ -96,6 +96,11 @@ export function canLookupEbdMembers(roles: readonly string[]): boolean {
   return canManageEbd(roles);
 }
 
+/** `ebd:edit-member`: nome, nascimento, sexo, telefone e e-mail do membro que é aluno da EBD */
+export function canEditEbdStudentMember(roles: readonly string[]): boolean {
+  return canManageEbd(roles);
+}
+
 /** `ebd:settings`: limiar de faltas seguidas do alerta da igreja */
 export function canConfigureEbd(roles: readonly string[]): boolean {
   return roles.some((role) => ['TENANT_ADMIN', 'EBD_SUPERINTENDENT'].includes(role));

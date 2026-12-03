@@ -10,6 +10,39 @@
     @if (kind() === 'member') {
       @if (member(); as chosen) {
         <p class="picked">{{ chosen.name }} <button type="button" class="link" (click)="member.set(null)">Trocar</button></p>
+        @if (canEditMember()) {
+          @if (memberEditing()) {
+            <fieldset class="member-edit" [formGroup]="memberForm" [disabled]="memberBusy()" (keydown.enter)="$event.preventDefault(); saveMember()">
+              <legend>Cadastro do membro</legend>
+              <label>Nome <input formControlName="name" maxlength="120" autocomplete="off" /></label>
+              <div class="row">
+                <label>Nascimento <input type="date" formControlName="birthDate" /></label>
+                <label>Sexo
+                  <select formControlName="gender">
+                    <option value="">Não informado</option>
+                    <option value="Feminino">Feminino</option>
+                    <option value="Masculino">Masculino</option>
+                    @let gender = memberForm.controls.gender.value;
+                    @if (gender && gender !== 'Feminino' && gender !== 'Masculino') { <option [value]="gender">{{ gender }}</option> }
+                  </select>
+                </label>
+              </div>
+              <div class="row">
+                <label>Telefone <input formControlName="phone" maxlength="16" inputmode="tel" placeholder="(00) 0 0000-0000" (input)="onMemberPhoneInput($event)" /></label>
+                <label>E-mail <input type="email" formControlName="email" maxlength="254" /></label>
+              </div>
+              <p class="muted">Muda o cadastro do membro em toda a igreja. Tipo, situação e endereço continuam com a secretaria.</p>
+              <div class="member-edit-actions">
+                <button type="button" (click)="memberEditing.set(false)">Cancelar</button>
+                <button type="button" class="primary" (click)="saveMember()">{{ memberBusy() ? 'Salvando...' : 'Salvar cadastro do membro' }}</button>
+              </div>
+            </fieldset>
+          } @else {
+            <button type="button" class="member-edit-open" [disabled]="memberLoading()" (click)="editMember()">
+              {{ memberLoading() ? 'Carregando...' : 'Alterar cadastro do membro' }}
+            </button>
+          }
+        }
       } @else {
         <input #memberTerm type="search" placeholder="Digite o nome do membro" aria-label="Buscar membro" autocomplete="off"
           (input)="memberLookup.input(memberTerm.value)" (keydown.enter)="$event.preventDefault(); memberLookup.now(memberTerm.value)" />

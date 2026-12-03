@@ -150,9 +150,9 @@ textarea:focus-visible {
   --color-text-placeholder: var(--color-neutral-530);
   --color-border-default: var(--color-neutral-360);
   --color-border-accent: var(--color-violet-100);
-  --color-grid-action-background: var(--color-neutral-670);
-  --color-grid-action-background-hover: var(--color-neutral-810);
-  --color-grid-action-foreground: var(--color-neutral-000);
+  --color-grid-action-background: var(--color-brand-solid);
+  --color-grid-action-background-hover: var(--color-violet-860);
+  --color-grid-action-foreground: var(--color-text-on-brand);
   --color-grid-action-tooltip-background: var(--color-neutral-810);
   --color-grid-action-tooltip-foreground: var(--color-neutral-000);
   --color-brand-foreground: var(--color-violet-760);
@@ -343,8 +343,8 @@ textarea:focus-visible {
   --color-text-placeholder: var(--color-violet-430);
   --color-border-default: var(--color-violet-710);
   --color-border-accent: var(--color-violet-810);
-  --color-grid-action-background: var(--color-neutral-610);
-  --color-grid-action-background-hover: var(--color-neutral-580);
+  --color-grid-action-background: var(--color-brand-solid);
+  --color-grid-action-background-hover: var(--color-violet-620);
   --color-grid-action-foreground: var(--color-neutral-000);
   --color-grid-action-tooltip-background: var(--color-neutral-140);
   --color-grid-action-tooltip-foreground: var(--color-neutral-810);
