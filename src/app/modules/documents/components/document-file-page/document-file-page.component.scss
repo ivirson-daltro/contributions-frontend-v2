@@ -1,0 +1,9 @@
+.minutes { display: grid; margin: 0; padding: 0; list-style: none; }
+.minutes li { display: grid; gap: 5px; padding: 14px 0; border-bottom: 1px solid var(--color-border-default); }
+.minutes li:first-child { padding-top: 0; }
+.minute-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.minute-head a { font-size: .8125rem; font-weight: 600; text-decoration: none; }
+.minute-actions { display: flex; flex-wrap: wrap; gap: 14px; font-size: .6875rem; }
+.minute-actions a { font-weight: 500; text-decoration: none; }
+.minute-actions .link { font-size: .6875rem; }
+.hint { margin-top: 14px; }

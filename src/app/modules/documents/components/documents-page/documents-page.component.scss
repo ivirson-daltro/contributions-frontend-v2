@@ -1,0 +1,54 @@
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--color-border-default); }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--color-text-secondary); }
+.tabs button.active { border-bottom-color: var(--color-brand-solid); color: var(--color-brand-foreground); }
+
+.search { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; margin-bottom: 16px; }
+.search-field { position: relative; display: block; }
+.search-field svg { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); color: var(--color-text-secondary); }
+.search-field input { padding: 11px 12px 11px 36px; font-size: .8125rem; }
+.period { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; color: var(--color-text-secondary); font-size: .6875rem; }
+.period input { width: 140px; }
+
+.results-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.results-head p { margin: 0; color: var(--color-text-primary); font-weight: 600; }
+.results { display: grid; gap: 0; margin: 0 0 12px; padding: 0; list-style: none; }
+.result { display: grid; gap: 6px; padding: 16px 0; border-bottom: 1px solid var(--color-border-default); }
+.result-title { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.result-title a { font-size: .875rem; font-weight: 600; text-decoration: none; }
+.hit { display: flex; gap: 10px; align-items: baseline; font-size: .75rem; line-height: 1.55; }
+.hit q { color: var(--color-text-secondary); quotes: '“' '”'; }
+.hit mark { padding: 0 2px; border-radius: 3px; background: var(--color-brand-subtle); color: var(--color-text-primary); font-weight: 600; }
+.page-link { flex: none; font-size: .6875rem; font-weight: 600; text-decoration: none; }
+
+.filters { display: grid; grid-template-columns: repeat(2, minmax(0, 200px)); gap: 12px; margin-bottom: 12px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: .75rem; }
+th { padding: 10px; border-bottom: 1px solid var(--color-border-default); color: var(--color-text-secondary); font-size: .6875rem; font-weight: 500; }
+td { padding: 14px 10px; border-bottom: 1px solid var(--color-border-default); }
+td a { text-decoration: none; font-weight: 600; }
+.nowrap { white-space: nowrap; }
+.file-cell { max-width: 260px; overflow-wrap: anywhere; }
+.actions { display: flex; justify-content: flex-end; gap: 6px; }
+.footnote { margin-top: 16px; }
+
+.dropzone {
+  display: grid; justify-items: center; gap: 6px; margin-bottom: 16px; padding: 26px; cursor: pointer; text-align: center;
+  border: 1.5px dashed var(--color-border-default); border-radius: 10px; background: var(--color-surface-subtle); font-weight: 500;
+}
+.dropzone svg { width: 22px; height: 22px; color: var(--color-brand-foreground); }
+.dropzone strong { font-size: .8125rem; }
+.dropzone.dragging, .dropzone:focus-within { border-color: var(--color-brand-solid); background: var(--color-brand-subtle); }
+.dropzone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.uploads { display: grid; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; font-size: .6875rem; }
+.uploads li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 6px; background: var(--color-surface-subtle); }
+.uploads li span:first-child { overflow-wrap: anywhere; font-weight: 600; }
+.uploads li.done span:last-child { color: var(--color-success-foreground); }
+.uploads li.error span:last-child { color: var(--color-danger-foreground); text-align: right; }
+.dismiss { margin-bottom: 12px; font-size: .6875rem; }
+
+@media (max-width: 760px) {
+  .search { grid-template-columns: 1fr; }
+  .period input { width: auto; flex: 1; }
+  .filters { grid-template-columns: 1fr 1fr; }
+}

@@ -80,6 +80,7 @@ export class AuditLogComponent implements OnInit {
       contribution: /^CONTRIBUTION_/, expense: /^EXPENSE_/, member: /^MEMBERS?_/, payable: /^PAYABLE_/,
       payable_occurrence: /^PAYABLE_OCCURRENCE/, payment: /^PAYMENT_/, invitation: /^invitation\./, membership: /^membership\./,
       monthly_balance: /^(MONTH_|OPENING_|CASH_ON_HAND_)/, cash_transfer: /^CASH_(DEPOSIT|WITHDRAWAL|TRANSFER)/,
+      document_file: /^DOCUMENT_/, minute: /^MINUTE_/,
     };
     const pattern = prefix[entity];
     return pattern ? actions.filter((action) => pattern.test(action)) : actions;

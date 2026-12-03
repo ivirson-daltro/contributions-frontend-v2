@@ -1,0 +1,192 @@
+<div class="documents-content">
+  <header class="heading">
+    <div>
+      <h1>Atas e documentos</h1>
+      <p>Guarde as atas das assembleias e encontre qualquer assunto tratado nelas.</p>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Seções de documentos">
+    <button type="button" role="tab" [class.active]="tab() === 'minutes'" [attr.aria-selected]="tab() === 'minutes'" (click)="selectTab('minutes')">Atas</button>
+    <button type="button" role="tab" [class.active]="tab() === 'files'" [attr.aria-selected]="tab() === 'files'" (click)="selectTab('files')">Arquivos</button>
+  </div>
+
+  @if (tab() === 'minutes') {
+    <section class="panel" aria-label="Atas">
+      <form class="search" role="search" (submit)="submitSearch($event)">
+        <label class="search-field">
+          <span class="sr-only">Buscar nas atas</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/search.svg#search" /></svg>
+          <input type="search" maxlength="200" placeholder='Buscar assunto nas atas, ex.: "compra de ventilador"'
+            [value]="query()" (input)="query.set(valueOf($event))" />
+        </label>
+        <fieldset class="period">
+          <legend class="sr-only">Período das reuniões</legend>
+          <input type="date" aria-label="Reuniões a partir de" [value]="period().from" (change)="period.set({ from: valueOf($event), to: period().to })" />
+          <span>a</span>
+          <input type="date" aria-label="Reuniões até" [value]="period().to" (change)="period.set({ from: period().from, to: valueOf($event) })" />
+        </fieldset>
+        <button type="submit" class="primary" [disabled]="loading()">Buscar</button>
+      </form>
+
+      @if (results(); as found) {
+        <div class="results-head">
+          <p role="status">
+            @if (loading()) { Buscando... }
+            @else if (found.meta.total === 1) { 1 ata menciona “{{ found.terms[0] }}”. }
+            @else { {{ found.meta.total }} atas mencionam “{{ found.terms[0] }}”. }
+          </p>
+          <button type="button" class="link" (click)="clearSearch()">Limpar busca</button>
+        </div>
+        <ol class="results" [attr.aria-busy]="loading()">
+          @for (result of found.data; track result.minute.id) {
+            <li class="result">
+              <div class="result-title">
+                <a [routerLink]="['minutes', result.minute.id]">{{ result.minute.title }}</a>
+                <span class="muted">{{ formatDate(result.minute.meetingDate) }}</span>
+              </div>
+              <span class="muted">{{ minuteMeta(result.minute) }} · {{ result.minute.file.name }}</span>
+              @for (hit of result.hits; track $index) {
+                <div class="hit">
+                  @if (hit.page) {
+                    <a class="page-link" [routerLink]="['minutes', result.minute.id]" [queryParams]="{ page: hit.page }">pág. {{ hit.page }}</a>
+                  }
+                  <q>@for (part of snippetParts(hit.snippet); track $index) {@if (part.mark) {<mark>{{ part.text }}</mark>} @else {<span>{{ part.text }}</span>}}</q>
+                </div>
+              }
+            </li>
+          } @empty {
+            @if (!loading()) {
+              <li class="state">
+                Nenhuma ata conferida fala disso. Tente outras palavras ou um período maior.
+              </li>
+            }
+          }
+        </ol>
+        @if (found.meta.total > found.meta.pageSize) {
+          <app-data-pagination [rangeText]="rangeText(found.meta, 'atas')" [page]="found.meta.page" [pageCount]="pageCount(found.meta)"
+            [pageSize]="found.meta.pageSize" [pageSizeOptions]="[found.meta.pageSize]" [loading]="loading()" (pageChange)="search($event)" />
+        }
+      } @else {
+        <div class="filters">
+          <label>Ano
+            <select [value]="filters().year" (change)="setFilter('year', valueOf($event))">
+              <option value="">Todos</option>
+              @for (year of years(); track year) { <option [value]="year">{{ year }}</option> }
+            </select>
+          </label>
+          <label>Tipo de reunião
+            <select [value]="filters().type" (change)="setFilter('type', valueOf($event))">
+              <option value="">Todos</option>
+              <option value="ORDINARY">Ordinária</option>
+              <option value="EXTRAORDINARY">Extraordinária</option>
+              <option value="OTHER">Outra</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="table-wrap" [attr.aria-busy]="loading()">
+          <table>
+            <thead><tr><th>Data</th><th>Ata</th><th>Tipo</th><th>Nº</th><th>Páginas</th><th>Arquivo</th></tr></thead>
+            <tbody>
+              @for (minute of minutes()?.data ?? []; track minute.id) {
+                <tr>
+                  <td class="nowrap">{{ formatDate(minute.meetingDate) }}</td>
+                  <td><a [routerLink]="['minutes', minute.id]">{{ minute.title }}</a></td>
+                  <td>{{ minute.meetingType ? typeLabels[minute.meetingType] : '—' }}</td>
+                  <td>{{ minute.minuteNumber || '—' }}</td>
+                  <td class="nowrap">{{ pageRange(minute.pageFrom, minute.pageTo) || '—' }}</td>
+                  <td class="file-cell"><a [routerLink]="['files', minute.file.id]">{{ minute.file.name }}</a></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="state">
+                  @if (loading()) { Carregando atas... }
+                  @else if (error()) { Não foi possível carregar as atas. <button type="button" class="link" (click)="loadMinutes(1)">Tentar novamente</button> }
+                  @else if (filters().year || filters().type) { Nenhuma ata para os filtros escolhidos. }
+                  @else {
+                    Nenhuma ata conferida ainda.
+                    @if (canWrite()) { Envie os arquivos na aba <button type="button" class="link" (click)="selectTab('files')">Arquivos</button> e cadastre as atas de cada um. }
+                  }
+                </td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (minutes(); as page) {
+          @if (page.meta.total > page.meta.pageSize) {
+            <app-data-pagination [rangeText]="rangeText(page.meta, 'atas')" [page]="page.meta.page" [pageCount]="pageCount(page.meta)"
+              [pageSize]="page.meta.pageSize" [pageSizeOptions]="[page.meta.pageSize]" [loading]="loading()" (pageChange)="loadMinutes($event)" />
+          }
+        }
+      }
+      <p class="muted footnote">Só aparecem atas conferidas por uma pessoa. Rascunhos ficam no arquivo de origem.</p>
+    </section>
+  } @else {
+    <section class="panel" aria-label="Arquivos">
+      @if (canWrite()) {
+        <label class="dropzone" [class.dragging]="dragging()" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/upload.svg#upload" /></svg>
+          <strong>Arraste os arquivos aqui ou clique para escolher</strong>
+          <span class="muted">PDF ou foto (PNG, JPG, HEIC, WebP), até 50 MB e 200 páginas. Um arquivo pode conter várias atas.</span>
+          <input type="file" multiple [accept]="accept" (change)="onFilesSelected($event)" />
+        </label>
+        @if (uploads().length) {
+          <ul class="uploads" aria-live="polite">
+            @for (item of uploads(); track item.key) {
+              <li [class]="item.state"><span>{{ item.name }}</span><span>{{ item.message }}</span></li>
+            }
+          </ul>
+          @if (!uploads().some((item) => item.state === 'sending')) {
+            <button type="button" class="link dismiss" (click)="dismissUploads()">Limpar lista de envios</button>
+          }
+        }
+      }
+
+      <div class="table-wrap" [attr.aria-busy]="filesLoading()">
+        <table>
+          <thead><tr><th>Arquivo</th><th>Páginas</th><th>Tamanho</th><th>Atas</th><th>Situação</th><th>Enviado em</th>@if (canWrite()) {<th><span class="sr-only">Ações</span></th>}</tr></thead>
+          <tbody>
+            @for (file of files()?.data ?? []; track file.id) {
+              <tr>
+                <td class="file-cell"><a [routerLink]="['files', file.id]">{{ file.name }}</a></td>
+                <td>{{ file.pageCount ?? '—' }}</td>
+                <td class="nowrap">{{ formatBytes(file.sizeBytes) }}</td>
+                <td class="nowrap">
+                  {{ file.minutes.confirmed }} {{ file.minutes.confirmed === 1 ? 'conferida' : 'conferidas' }}
+                  @if (file.minutes.draft) { <span class="chip draft">{{ file.minutes.draft }} {{ file.minutes.draft === 1 ? 'rascunho' : 'rascunhos' }}</span> }
+                </td>
+                <td><span class="chip" [class.ready]="file.status === 'READY'">{{ statusLabels[file.status] }}</span></td>
+                <td class="nowrap">{{ formatDate(file.createdAt) }}</td>
+                @if (canWrite()) {
+                  <td class="actions">
+                    <a class="button" [routerLink]="['files', file.id, 'minutes', 'new']">Cadastrar ata</a>
+                    <button type="button" class="danger" (click)="askRemove(file)" [attr.aria-label]="'Remover ' + file.name">Remover</button>
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr><td [attr.colspan]="canWrite() ? 7 : 6" class="state">
+                @if (filesLoading()) { Carregando arquivos... } @else { Nenhum arquivo enviado. }
+              </td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (files(); as page) {
+        @if (page.meta.total > page.meta.pageSize) {
+          <app-data-pagination [rangeText]="rangeText(page.meta, 'arquivos')" [page]="page.meta.page" [pageCount]="pageCount(page.meta)"
+            [pageSize]="page.meta.pageSize" [pageSizeOptions]="[page.meta.pageSize]" [loading]="filesLoading()" (pageChange)="loadFiles($event)" />
+        }
+      }
+    </section>
+  }
+</div>
+
+<app-custom-confirm
+  title="Remover arquivo?"
+  [message]="'As atas de “' + (removing()?.name ?? '') + '” deixarão de aparecer na lista e na busca. O registro fica na auditoria.'"
+  confirmLabel="Remover arquivo"
+  [busy]="removeBusy()"
+  (confirmed)="removeFile()"
+  (closed)="removing.set(null)"
+/>

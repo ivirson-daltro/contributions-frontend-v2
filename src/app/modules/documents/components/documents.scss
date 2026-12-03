@@ -1,0 +1,48 @@
+// Estilos comuns das telas de atas e documentos
+:host { display: block; }
+.documents-content { padding: 32px; color: var(--color-text-primary); }
+h1 { margin: 0; font-size: 1.6rem; overflow-wrap: anywhere; }
+h2 { margin: 0 0 12px; font-size: 1rem; }
+p { margin: 6px 0 0; color: var(--color-text-secondary); font-size: .75rem; line-height: 1.5; }
+.muted { color: var(--color-text-secondary); font-size: .6875rem; }
+svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; }
+a { color: var(--color-brand-foreground); }
+button, .button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; padding: 9px 14px;
+  border: 1px solid var(--color-border-default); border-radius: 6px; background: var(--color-surface-default);
+  color: var(--color-text-primary); font: inherit; font-size: .75rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+}
+button:disabled { cursor: not-allowed; opacity: .5; }
+button.primary, .button.primary { border-color: var(--color-brand-solid); background: var(--color-brand-solid); color: var(--color-text-on-brand); }
+button.danger { border-color: var(--color-danger-foreground); color: var(--color-danger-foreground); }
+button.link { padding: 0; border: 0; background: none; color: var(--color-brand-foreground); font-weight: 500; }
+input, select, textarea {
+  box-sizing: border-box; width: 100%; padding: 9px 10px; border: 1px solid var(--color-border-default); border-radius: 6px;
+  background: var(--color-surface-default); color: var(--color-text-primary); font: inherit; font-size: .75rem;
+}
+textarea { resize: vertical; line-height: 1.5; }
+label { display: grid; gap: 6px; font-size: .6875rem; font-weight: 600; }
+
+.heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+.heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.back { display: inline-flex; margin-bottom: 10px; font-size: .6875rem; text-decoration: none; }
+.panel { padding: 20px; border: 1px solid var(--color-border-default); border-radius: 10px; background: var(--color-surface-default); }
+.chip {
+  display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; background: var(--color-surface-subtle);
+  color: var(--color-text-secondary); font-size: .625rem; font-weight: 600; white-space: nowrap;
+}
+.chip.draft { background: var(--color-warning-subtle, #fff4e0); color: var(--color-warning-foreground, #a46113); }
+.chip.confirmed, .chip.ready { background: var(--color-success-subtle, #e7f6ee); color: var(--color-success-foreground); }
+.chip.brand { background: var(--color-brand-subtle); color: var(--color-brand-foreground); }
+.state { padding: 28px; color: var(--color-text-secondary); font-size: .75rem; text-align: center; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr); gap: 18px; align-items: start; }
+.split > .viewer-column { position: sticky; top: 16px; }
+
+@media (max-width: 1000px) {
+  .split { grid-template-columns: 1fr; }
+  .split > .viewer-column { position: static; }
+}
+@media (max-width: 600px) {
+  .documents-content { padding: 20px 14px; }
+  .heading { flex-direction: column; }
+}

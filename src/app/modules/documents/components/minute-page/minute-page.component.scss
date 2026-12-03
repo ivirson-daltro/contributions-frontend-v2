@@ -1,0 +1,15 @@
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.notice { margin: 0 0 16px; padding: 12px 14px; border-radius: 8px; background: var(--color-brand-subtle); color: var(--color-brand-foreground); }
+.main-column { display: grid; gap: 18px; min-width: 0; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin: 0 0 6px; font-size: .75rem; }
+.facts dt { color: var(--color-text-secondary); font-size: .625rem; text-transform: uppercase; }
+.facts dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.facts a { text-decoration: none; }
+h2 { margin-top: 18px; font-size: .875rem; }
+.summary { color: var(--color-text-primary); white-space: pre-line; }
+.topics { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.text h2 { margin-top: 0; }
+.text article { padding: 12px 0; border-top: 1px solid var(--color-border-default); }
+.text article p { margin: 4px 0 0; color: var(--color-text-primary); font-size: .8125rem; line-height: 1.7; white-space: pre-line; }
+.page-button { font-size: .6875rem; font-weight: 600; }
+.page-button[aria-pressed='true'] { text-decoration: underline; }

@@ -252,6 +252,63 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'tenant/:slug/documents',
+    canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
+    data: { documentAccess: true },
+    loadComponent: () =>
+      import('./layout/tenant-layout/tenant-layout.component').then(
+        (module) => module.TenantLayoutComponent,
+      ),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('./modules/documents/components/documents-page/documents-page.component').then(
+            (module) => module.DocumentsPageComponent,
+          ),
+        data: { breadcrumb: 'Atas e documentos' },
+        title: 'Atas e documentos | Eklesis Gestão de Igrejas',
+      },
+      {
+        path: 'files/:fileId',
+        loadComponent: () =>
+          import('./modules/documents/components/document-file-page/document-file-page.component').then(
+            (module) => module.DocumentFilePageComponent,
+          ),
+        data: { breadcrumb: 'Arquivo' },
+        title: 'Arquivo de atas | Eklesis Gestão de Igrejas',
+      },
+      {
+        path: 'files/:fileId/minutes/new',
+        loadComponent: () =>
+          import('./modules/documents/components/minute-editor/minute-editor.component').then(
+            (module) => module.MinuteEditorComponent,
+          ),
+        data: { breadcrumb: 'Nova ata' },
+        title: 'Nova ata | Eklesis Gestão de Igrejas',
+      },
+      {
+        path: 'minutes/:minuteId',
+        loadComponent: () =>
+          import('./modules/documents/components/minute-page/minute-page.component').then(
+            (module) => module.MinutePageComponent,
+          ),
+        data: { breadcrumb: 'Ata' },
+        title: 'Ata | Eklesis Gestão de Igrejas',
+      },
+      {
+        path: 'minutes/:minuteId/edit',
+        loadComponent: () =>
+          import('./modules/documents/components/minute-editor/minute-editor.component').then(
+            (module) => module.MinuteEditorComponent,
+          ),
+        data: { breadcrumb: 'Editar ata' },
+        title: 'Editar ata | Eklesis Gestão de Igrejas',
+      },
+    ],
+  },
+  {
     path: 'tenant/:slug/expenses',
     canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
     data: { expenseAccess: true },

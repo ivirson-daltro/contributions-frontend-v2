@@ -52,3 +52,13 @@ export function canReopenMonth(roles: readonly string[]): boolean {
 export function canGenerateMonthlyReport(roles: readonly string[]): boolean {
   return roles.some((role) => ['TENANT_ADMIN', 'TREASURER'].includes(role));
 }
+
+/** Espelha `documents:read`: os cinco perfis da igreja leem as atas */
+export function canReadDocuments(roles: readonly string[]): boolean {
+  return roles.some((role) => ['TENANT_ADMIN', 'TREASURER', 'SECRETARY', 'FISCAL', 'PRESIDENT'].includes(role));
+}
+
+/** Espelha `documents:write`: enviar arquivos e cadastrar, conferir, editar e remover atas */
+export function canWriteDocuments(roles: readonly string[]): boolean {
+  return roles.some((role) => ['TENANT_ADMIN', 'SECRETARY'].includes(role));
+}

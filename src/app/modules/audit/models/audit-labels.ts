@@ -14,6 +14,12 @@ const ACTIONS: Record<string, string> = {
   PROFILE_UPDATED: 'Perfil próprio alterado',
   PROFILE_AVATAR_UPDATED: 'Foto de perfil alterada',
   PROFILE_AVATAR_REMOVED: 'Foto de perfil removida',
+  DOCUMENT_UPLOADED: 'Documento enviado',
+  DOCUMENT_REMOVED: 'Documento removido',
+  MINUTE_CREATED: 'Ata cadastrada',
+  MINUTE_UPDATED: 'Ata alterada',
+  MINUTE_CONFIRMED: 'Ata conferida',
+  MINUTE_REMOVED: 'Ata removida',
   MEMBERS_IMPORTED: 'Membros importados',
   PAYABLE_CREATED: 'Conta a pagar criada',
   PAYABLE_UPDATED: 'Conta a pagar alterada',
@@ -66,6 +72,8 @@ const ENTITIES: Record<string, string> = {
   invitation: 'Convites',
   membership: 'Usuários',
   user_profile: 'Perfil de usuário',
+  document_file: 'Documentos',
+  minute: 'Atas',
   tenant: 'Dados da igreja',
   tenant_settings: 'Preferências',
   catalog: 'Cadastros auxiliares',
@@ -94,6 +102,9 @@ const FIELDS: Record<string, string> = {
   cascadeFrom: 'Reaberto a partir de', overduePayables: 'Contas em atraso', expected: 'Calculado', difference: 'Diferença',
   deposits: 'Depósitos', withdrawals: 'Saques', count: 'Quantidade', theme: 'Tema', attachmentsCount: 'Anexos',
   attachmentIds: 'Anexos', paymentId: 'Pagamento', occurrenceId: 'Vencimento',
+  title: 'Título', meetingDate: 'Data da reunião', meetingType: 'Tipo de reunião', minuteNumber: 'Número da ata',
+  pageFrom: 'Página inicial', pageTo: 'Página final', summary: 'Resumo', topics: 'Assuntos', fileName: 'Arquivo',
+  textChars: 'Caracteres do texto', pageCount: 'Páginas', sizeBytes: 'Tamanho (bytes)', mimeType: 'Tipo do arquivo', minutes: 'Atas',
 };
 
 /** Códigos gravados pelo sistema, com o texto exibido ao usuário */
@@ -104,6 +115,8 @@ const VALUES: Record<string, string> = {
   REVERSED: 'Estornado', DEPOSIT: 'Depósito', WITHDRAWAL: 'Saque', PENDING: 'Pendente', EXPIRED: 'Expirado',
   TENANT_ADMIN: 'Administrador', TREASURER: 'Tesoureiro', SECRETARY: 'Secretário', FISCAL: 'Fiscal', PRESIDENT: 'Presidente',
   TITHE: 'Dízimo', OFFERING: 'Oferta', CONSTRUCTION_OFFERING: 'Oferta de construção', MISSIONS: 'Missões', INCOME: 'Rendimentos',
+  DRAFT: 'Rascunho', CONFIRMED: 'Conferida', ORDINARY: 'Ordinária', EXTRAORDINARY: 'Extraordinária', OTHER: 'Outra',
+  UPLOADED: 'Enviado', READY: 'Pronto',
   CASH: 'Dinheiro', PIX: 'Pix', CARD: 'Cartão', TRANSFER: 'Transferência', SYSTEM: 'Sistema', LIGHT: 'Claro', DARK: 'Escuro',
 };
 

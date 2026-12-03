@@ -12,7 +12,7 @@ import { AuthService } from '../../core/auth/services/auth.service';
 import { TenantContextService } from '../../core/tenant/services/tenant-context.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { ToastService } from '../../core/ui/toast.service';
-import { canManageMembers, canReadAudit, canReadClosings, canReadExpenses, canReadPayables } from '../../core/tenant/tenant-access';
+import { canManageMembers, canReadAudit, canReadClosings, canReadDocuments, canReadExpenses, canReadPayables } from '../../core/tenant/tenant-access';
 import { SettingsService } from '../../modules/settings/services/settings.service';
 import { ProfileService } from '../../modules/account/services/profile.service';
 
@@ -46,6 +46,7 @@ export class TenantLayoutComponent implements OnInit {
   protected readonly canReadExpenses = canReadExpenses;
   protected readonly canReadPayables = canReadPayables;
   protected readonly canReadClosings = canReadClosings;
+  protected readonly canReadDocuments = canReadDocuments;
   protected readonly canReadAudit = canReadAudit;
   protected readonly displayName = this.context.displayName;
   protected readonly isDarkTheme = this.theme.isDarkTheme;
@@ -109,6 +110,8 @@ export class TenantLayoutComponent implements OnInit {
             ? canReadAudit(membership.roles)
           : this.route.snapshot.data['closingAccess']
             ? canReadClosings(membership.roles)
+          : this.route.snapshot.data['documentAccess']
+            ? canReadDocuments(membership.roles)
           : membership.roles.includes('TENANT_ADMIN'));
       if (!membership || !allowed) {
         this.context.current.set(null);

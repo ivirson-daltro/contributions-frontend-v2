@@ -76,6 +76,14 @@
         Fechamento mensal
       </a>
       }
+      @if (canReadDocuments(tenant()?.membership?.roles ?? [])) {
+      <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLink]="['/tenant', tenantSlug, 'documents']">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <use href="icons/file-text.svg#file-text" />
+        </svg>
+        Atas e documentos
+      </a>
+      }
       @if (tenant()?.membership?.roles?.includes('TENANT_ADMIN') || canReadAudit(tenant()?.membership?.roles ?? [])) {
       <span class="navigation-label administration-label">ADMINISTRAÇÃO</span>
       }

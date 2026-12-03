@@ -1,0 +1,88 @@
+<div class="documents-content">
+  <a class="back" routerLink="../..">← Atas</a>
+  @if (minute(); as current) {
+    <header class="heading">
+      <div>
+        <h1>{{ current.title || 'Ata sem título' }}</h1>
+        <p class="chips">
+          <span class="chip" [class.draft]="current.status === 'DRAFT'" [class.confirmed]="current.status === 'CONFIRMED'">
+            {{ current.status === 'DRAFT' ? 'Rascunho' : 'Conferida' }}
+          </span>
+          @if (current.meetingType) { <span class="chip brand">{{ typeLabels[current.meetingType] }}</span> }
+        </p>
+      </div>
+      @if (canWrite()) {
+        <div class="heading-actions">
+          @if (current.status === 'DRAFT') {
+            <button type="button" class="primary" (click)="confirm()" [disabled]="busy() || !current.title.trim()">Conferir ata</button>
+          }
+          <a class="button" [routerLink]="['edit']">Editar</a>
+          <button type="button" class="danger" (click)="askRemove()" [disabled]="busy()">Remover</button>
+        </div>
+      }
+    </header>
+
+    @if (current.status === 'DRAFT') {
+      <p class="notice" role="note">Rascunho: esta ata ainda não aparece na lista nem na busca. Revise o texto com o original e confira.</p>
+    }
+
+    <div class="split">
+      <div class="main-column">
+        <section class="panel">
+          <dl class="facts">
+            <div><dt>Data da reunião</dt><dd>{{ formatDate(current.meetingDate) }}</dd></div>
+            <div><dt>Número</dt><dd>{{ current.minuteNumber || '—' }}</dd></div>
+            <div><dt>Páginas</dt><dd>{{ pageRange(current.pageFrom, current.pageTo) || '—' }}</dd></div>
+            <div><dt>Arquivo</dt><dd><a [routerLink]="['../../files', current.file.id]">{{ current.file.name }}</a></dd></div>
+          </dl>
+          @if (current.summary) {
+            <h2>Resumo</h2>
+            <p class="summary">{{ current.summary }}</p>
+          }
+          @if (current.topics.length) {
+            <h2>Assuntos</h2>
+            <ul class="topics">
+              @for (topic of current.topics; track topic) { <li class="chip">{{ topic }}</li> }
+            </ul>
+          }
+        </section>
+
+        <section class="panel text" aria-labelledby="minute-text-title">
+          <h2 id="minute-text-title">Texto da ata</h2>
+          @for (block of current.text; track $index) {
+            <article>
+              @if (block.page) {
+                <button type="button" class="link page-button" (click)="viewerPage.set(block.page)" [attr.aria-pressed]="viewerPage() === block.page">
+                  Página {{ block.page }}
+                </button>
+              }
+              <p>{{ block.content }}</p>
+            </article>
+          } @empty {
+            <p class="muted">
+              Nenhum texto cadastrado. A busca usa o título, o número, o resumo e os assuntos.
+              @if (pdfTextHint()) { Em “Editar”, use “Trazer texto do PDF” para preencher o texto a partir do arquivo. }
+            </p>
+          }
+        </section>
+      </div>
+
+      <div class="viewer-column">
+        <app-document-viewer [token]="tenant()!.accessToken" [tenantId]="tenant()!.membership.tenantId" [fileId]="current.file.id"
+          [name]="current.file.name" [mimeType]="current.file.mimeType" [page]="viewerPage()" />
+      </div>
+    </div>
+  } @else if (loading()) {
+    <p class="state" role="status">Carregando ata...</p>
+  } @else {
+    <p class="state">{{ error() }} <button type="button" class="link" (click)="load()">Tentar novamente</button></p>
+  }
+</div>
+
+<app-custom-confirm
+  title="Remover ata?"
+  message="A ata deixará de aparecer na lista e na busca. O arquivo original continua guardado e a remoção fica na auditoria."
+  confirmLabel="Remover ata"
+  [busy]="busy()"
+  (confirmed)="remove()"
+/>

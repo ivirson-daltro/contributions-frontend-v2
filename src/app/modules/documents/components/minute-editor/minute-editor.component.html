@@ -1,0 +1,97 @@
+<div class="documents-content">
+  <a class="back" [routerLink]="backLink()">← {{ isEdit ? 'Voltar para a ata' : 'Voltar para o arquivo' }}</a>
+  <header class="heading">
+    <div>
+      <h1>{{ isEdit ? 'Editar ata' : 'Cadastrar ata' }}</h1>
+      <p>
+        @if (file(); as current) { Arquivo: {{ current.name }}{{ current.pageCount ? ' · ' + current.pageCount + (current.pageCount === 1 ? ' página' : ' páginas') : '' }}. }
+        Registre as páginas em que a ata aparece e traga o texto do PDF ou digite-o, para que ele entre na busca.
+      </p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <p class="state" role="status">Carregando...</p>
+  } @else if (loadError()) {
+    <p class="state">{{ loadError() }} <button type="button" class="link" (click)="load()">Tentar novamente</button></p>
+  } @else {
+    <div class="split">
+      <form class="panel editor" [formGroup]="form" (ngSubmit)="save(false)" novalidate>
+        <label class="wide">Título
+          <input formControlName="title" maxlength="200" placeholder="Ex.: Assembleia geral ordinária de março de 2025"
+            [attr.aria-invalid]="invalid(form.controls.title)" />
+          @if (invalid(form.controls.title)) { <small class="error">Informe o título para conferir a ata.</small> }
+        </label>
+        <div class="row">
+          <label>Data da reunião <input type="date" formControlName="meetingDate" /></label>
+          <label>Tipo
+            <select formControlName="meetingType">
+              <option [ngValue]="null">Não informado</option>
+              <option value="ORDINARY">Ordinária</option>
+              <option value="EXTRAORDINARY">Extraordinária</option>
+              <option value="OTHER">Outra</option>
+            </select>
+          </label>
+          <label>Número da ata <input formControlName="minuteNumber" maxlength="40" placeholder="Como está escrito" /></label>
+        </div>
+        <div class="row pages">
+          <label>Página inicial <input type="number" min="1" [attr.max]="file()?.pageCount ?? 200" formControlName="pageFrom"
+            (change)="viewerPage.set(form.controls.pageFrom.value)" /></label>
+          <label>Página final <input type="number" min="1" [attr.max]="file()?.pageCount ?? 200" formControlName="pageTo" /></label>
+          <button type="button" (click)="splitByPage()" [disabled]="!form.controls.pageFrom.value">Um bloco de texto por página</button>
+        </div>
+        <label class="wide">Resumo <textarea formControlName="summary" rows="3" maxlength="4000"
+          placeholder="Principais decisões da reunião (opcional)"></textarea></label>
+        <label class="wide">Assuntos <input formControlName="topics" placeholder="Separados por vírgula. Ex.: reforma, eleição da diretoria" /></label>
+
+        <fieldset class="text-blocks">
+          <legend>Texto da ata</legend>
+          @if (isPdf()) {
+            <div class="pdf-text">
+              <button type="button" (click)="loadPdfText()" [disabled]="!form.controls.pageFrom.value || extracting()">
+                {{ extracting() ? 'Lendo o PDF...' : 'Trazer texto do PDF' }}
+              </button>
+              <span class="muted">Lê o texto das páginas informadas direto do arquivo. Não funciona em páginas digitalizadas.</span>
+            </div>
+          }
+          @for (block of blocks.controls; track block; let index = $index) {
+            <div class="block" [formGroup]="block">
+              <div class="block-head">
+                <label class="inline">Página
+                  <input type="number" min="1" [attr.max]="file()?.pageCount ?? 200" formControlName="page" aria-label="Página do trecho" />
+                </label>
+                @if (block.controls.page.value) {
+                  <button type="button" class="link" (click)="viewerPage.set(block.controls.page.value)">Ver no original</button>
+                }
+                <button type="button" class="link remove" (click)="removeBlock(index)" [attr.aria-label]="'Remover trecho ' + (index + 1)">Remover</button>
+              </div>
+              <textarea formControlName="content" rows="8" maxlength="60000" aria-label="Texto do trecho"
+                placeholder="Digite ou cole o texto desta página"></textarea>
+            </div>
+          }
+          <button type="button" class="add" (click)="addBlock()">+ Adicionar página</button>
+        </fieldset>
+
+        <footer class="actions">
+          @if (confirmed()) {
+            <button type="button" class="primary" (click)="save(false)" [disabled]="saving()">{{ saving() ? 'Salvando...' : 'Salvar alterações' }}</button>
+          } @else {
+            <button type="button" class="primary" (click)="save(true)" [disabled]="saving()">{{ saving() ? 'Salvando...' : 'Salvar e conferir' }}</button>
+            <button type="submit" [disabled]="saving()">Salvar rascunho</button>
+          }
+          <a class="button" [routerLink]="backLink()">Cancelar</a>
+        </footer>
+        @if (!confirmed()) {
+          <p class="muted">“Salvar e conferir” confirma que o texto e as páginas foram revisados com o original. Só atas conferidas entram na busca.</p>
+        }
+      </form>
+
+      @if (file(); as current) {
+        <div class="viewer-column">
+          <app-document-viewer [token]="tenant()!.accessToken" [tenantId]="tenant()!.membership.tenantId" [fileId]="current.id"
+            [name]="current.name" [mimeType]="current.mimeType" [page]="viewerPage()" />
+        </div>
+      }
+    </div>
+  }
+</div>
