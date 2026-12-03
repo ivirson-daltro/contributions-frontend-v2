@@ -76,7 +76,7 @@ async function renderDocuments(url: string, service: ReturnType<typeof documents
 }
 
 function buttonWith(root: ParentNode, selector: string, text: string): HTMLButtonElement {
-  return [...root.querySelectorAll<HTMLButtonElement>(selector)].find((button) => button.textContent!.includes(text))!;
+  return [...root.querySelectorAll<HTMLButtonElement>(selector)].find((button) => `${button.textContent} ${button.getAttribute('aria-label') ?? ''}`.includes(text))!;
 }
 
 describe('Atas e documentos', () => {
@@ -168,7 +168,7 @@ describe('Atas e documentos', () => {
     expect(service.listFiles).toHaveBeenCalledTimes(2);
 
     service.removeFile.mockResolvedValue(undefined);
-    buttonWith(host, 'td.actions button', 'Remover').click();
+    buttonWith(host, 'td.table-actions button', 'Remover').click();
     harness.detectChanges();
     const dialog = host.ownerDocument.querySelector('dialog[open]')!;
     expect(dialog.textContent).toContain('Livro de atas 2025.pdf');

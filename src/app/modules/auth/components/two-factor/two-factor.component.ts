@@ -1,3 +1,4 @@
+import { BrandLogoComponent } from '../../../../shared/components/brand-logo/brand-logo.component';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -8,7 +9,7 @@ type TwoFactorView = 'loading' | 'setup' | 'verify' | 'error';
 
 @Component({
   host: { style: 'display: contents' },
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, BrandLogoComponent],
   selector: 'app-two-factor',
   templateUrl: './two-factor.component.html',
 })

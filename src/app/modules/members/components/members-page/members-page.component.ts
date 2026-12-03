@@ -14,6 +14,7 @@ import { MemberFormComponent, MemberFormSubmission } from '../member-form/member
 import { MemberSelectComponent } from '../../../../shared/components/member-select/member-select.component';
 import { MemberLookup } from '../../../../shared/dtos/member-lookup.dto';
 import { formatPhoneMask } from '../../../../shared/utils/phone-mask';
+import { formatZipCodeLabel } from '../../../../shared/utils/zip-mask';
 import { DataPaginationComponent } from '../../../../shared/components/data-pagination/data-pagination.component';
 import { GridActionComponent } from '../../../../shared/components/grid-action/grid-action.component';
 
@@ -91,6 +92,7 @@ export class MembersPageComponent implements OnInit {
     ACTIVE: 'Ativo', INACTIVE: 'Inativo', TRANSFERRED: 'Transferido', DECEASED: 'Falecido',
   };
   protected readonly formatPhone = formatPhoneMask;
+  protected readonly formatZipCode = formatZipCodeLabel;
   protected readonly filters = new FormGroup({
     q: new FormControl('', { nonNullable: true }),
     memberTypeId: new FormControl('', { nonNullable: true }),

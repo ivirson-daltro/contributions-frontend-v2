@@ -10,7 +10,7 @@ import { TeamComponent } from '../team/team.component';
   selector: 'app-team-page',
   imports: [TeamComponent],
   template: `
-    @for (tenant of tenants(); track tenant) {
+    @for (tenant of tenants(); track tenant.membership.tenantId) {
       <app-team [token]="tenant.accessToken" [tenantId]="tenant.membership.tenantId"
         [tenantSlug]="tenant.membership.slug" [tenantName]="tenant.membership.name" />
     }
@@ -29,7 +29,7 @@ export class TeamPageComponent {
   selector: 'app-team-roles-page',
   imports: [TeamRolesComponent],
   template: `
-    @for (tenant of tenants(); track tenant) {
+    @for (tenant of tenants(); track tenant.membership.tenantId) {
       @if (membershipId(); as id) {
         <app-team-roles [token]="tenant.accessToken" [tenantId]="tenant.membership.tenantId"
           [tenantSlug]="tenant.membership.slug" [membershipId]="id" />

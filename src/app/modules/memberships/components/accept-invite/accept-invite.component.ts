@@ -1,3 +1,4 @@
+import { BrandLogoComponent } from '../../../../shared/components/brand-logo/brand-logo.component';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -11,7 +12,7 @@ type InvitationView = 'loading' | 'ready' | 'success' | 'unavailable' | 'error' 
 
 @Component({
   host: { style: 'display: contents' },
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, BrandLogoComponent],
   selector: 'app-accept-invite',
   templateUrl: './accept-invite.component.html',
 })
@@ -171,6 +172,10 @@ export class AcceptInviteComponent implements OnInit {
       TREASURER: 'Tesoureiro(a)',
       TENANT_ADMIN: 'Administrador da igreja',
       AUDITOR: 'Fiscal',
+      FISCAL: 'Fiscal',
+      PRESIDENT: 'Presidente',
+      EBD_SUPERINTENDENT: 'Superintendente da EBD',
+      EBD_TEACHER: 'Professor(a) da EBD',
       MEMBER: 'Membro',
     };
     return labels[role] ?? role;

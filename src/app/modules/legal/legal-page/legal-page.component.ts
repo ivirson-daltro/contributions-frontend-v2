@@ -1,10 +1,11 @@
+import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-logo.component';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LEGAL_DOCUMENTS, LEGAL_ENTITY, LegalBlock, LegalDocumentKey } from '../legal-documents';
 
 @Component({
   selector: 'app-legal-page',
-  imports: [RouterLink],
+  imports: [RouterLink, BrandLogoComponent],
   templateUrl: './legal-page.component.html',
   styleUrl: './legal-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -190,7 +190,6 @@ export class TeamComponent implements OnInit {
   }
 
   protected editRoles(user: TeamUser): void {
-    if (user.isSelf) return;
     void this.router.navigate(['/tenant', this.tenantSlug(), 'users', user.membershipId, 'roles']);
   }
 

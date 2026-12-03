@@ -309,6 +309,46 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'tenant/:slug/ebd',
+    canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
+    data: { ebdAccess: true },
+    loadComponent: () =>
+      import('./layout/tenant-layout/tenant-layout.component').then(
+        (module) => module.TenantLayoutComponent,
+      ),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('./modules/ebd/components/ebd-page/ebd-page.component').then((module) => module.EbdPageComponent),
+        data: { breadcrumb: 'Escola Bíblica' },
+        title: 'Escola Bíblica | Eklesis Gestão de Igrejas',
+      },
+      {
+        path: 'classes/:classId',
+        loadComponent: () =>
+          import('./modules/ebd/components/class-page/class-page.component').then((module) => module.ClassPageComponent),
+        data: { breadcrumb: 'Classe' },
+        title: 'Classe da EBD | Eklesis Gestão de Igrejas',
+      },
+      {
+        path: 'lessons/:lessonId',
+        loadComponent: () =>
+          import('./modules/ebd/components/lesson-page/lesson-page.component').then((module) => module.LessonPageComponent),
+        data: { breadcrumb: 'Aula e chamada' },
+        title: 'Aula e chamada | Eklesis Gestão de Igrejas',
+      },
+      {
+        path: 'students/:studentId',
+        loadComponent: () =>
+          import('./modules/ebd/components/student-page/student-page.component').then((module) => module.StudentPageComponent),
+        data: { breadcrumb: 'Aluno' },
+        title: 'Aluno da EBD | Eklesis Gestão de Igrejas',
+      },
+    ],
+  },
+  {
     path: 'tenant/:slug/expenses',
     canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
     data: { expenseAccess: true },

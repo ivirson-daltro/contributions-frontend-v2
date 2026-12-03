@@ -1,3 +1,4 @@
+import { BrandLogoComponent } from '../../../../shared/components/brand-logo/brand-logo.component';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -9,7 +10,7 @@ import { ToastService } from '../../../../core/ui/toast.service';
 @Component({
   selector: 'app-forgot-password',
   host: { style: 'display: contents' },
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, BrandLogoComponent],
   templateUrl: './forgot-password.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

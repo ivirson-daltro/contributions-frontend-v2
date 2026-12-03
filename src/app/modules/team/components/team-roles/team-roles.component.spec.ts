@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
+import { TenantContextService } from '../../../../core/tenant/services/tenant-context.service';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { TeamUser } from '../../models/team';
 import { TeamService } from '../../services/team.service';
@@ -71,13 +72,50 @@ describe('TeamRolesComponent', () => {
     expect(toast.error).toHaveBeenCalledWith('A igreja precisa manter ao menos um administrador ativo.');
   });
 
-  it('blocks self edits and handles missing users', async () => {
-    const self = await render([{ ...ricardo, isSelf: true }]);
-    self.component['toggle']('PRESIDENT', true);
-    self.component['reason'].setValue('Tentativa própria');
-    expect(self.component['valid']()).toBe(false);
-    fixture.destroy();
-    TestBed.resetTestingModule();
+  it('lets the only active admin add roles but not drop the admin role', async () => {
+    const onlyAdmin: TeamUser = { ...ricardo, isSelf: true, roles: ['TENANT_ADMIN'] };
+    const suspendedAdmin: TeamUser = { ...ricardo, membershipId: 'm3', userId: 'u3', status: 'SUSPENDED', roles: ['TENANT_ADMIN'] };
+    service.updateRoles.mockResolvedValue({ ...onlyAdmin, roles: ['PRESIDENT', 'TENANT_ADMIN'] });
+    const { host, component } = await render([onlyAdmin, suspendedAdmin]);
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    expect(host.querySelector('h1')?.textContent).toContain('Editar meus perfis');
+    expect(host.textContent).toContain('Você é o único administrador ativo');
+    const adminBox = [...host.querySelectorAll<HTMLInputElement>('.role-option input')]
+      .find((input) => input.closest('label')!.textContent!.includes('Administrador da igreja'))!;
+    expect(adminBox.disabled).toBe(true);
+
+    component['toggle']('TENANT_ADMIN', false);
+    expect(component['selected']()).toContain('TENANT_ADMIN');
+    component['toggle']('PRESIDENT', true);
+    component['reason'].setValue('Também presido a igreja.');
+    expect(component['valid']()).toBe(true);
+    await component['save']();
+    expect(toast.success).toHaveBeenCalledWith('Seus perfis foram atualizados.');
+  });
+
+  it('lets an admin step down when another admin is active and updates the session', async () => {
+    const self: TeamUser = { ...ricardo, isSelf: true, roles: ['TENANT_ADMIN', 'TREASURER'] };
+    const otherAdmin: TeamUser = { ...ricardo, membershipId: 'm3', userId: 'u3', roles: ['TENANT_ADMIN'] };
+    service.updateRoles.mockResolvedValue({ ...self, roles: ['TREASURER'] });
+    const { host, component } = await render([self, otherAdmin]);
+    const context = TestBed.inject(TenantContextService);
+    context.current.set({ accessToken: 'token', userId: 'u2', canSwitchChurch: false,
+      membership: { tenantId: 'tenant', slug: 'graca', name: 'Graça', status: 'ACTIVE', roles: ['TENANT_ADMIN', 'TREASURER'] } });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    component['toggle']('TENANT_ADMIN', false);
+    fixture.detectChanges();
+    expect(host.textContent).toContain('Ao salvar, você deixa de administrar esta igreja');
+    component['reason'].setValue('Passo a administração para a nova diretoria.');
+    expect(component['valid']()).toBe(true);
+    await component['save']();
+    expect(service.updateRoles).toHaveBeenCalledWith('token', 'tenant', 'm2', ['TREASURER'], 'Passo a administração para a nova diretoria.');
+    expect(context.current()?.membership.roles).toEqual(['TREASURER']);
+    expect(toast.success).toHaveBeenCalledWith('Seus perfis foram atualizados. Você não administra mais esta igreja.');
+    expect(navigate).toHaveBeenCalledWith(['/tenant', 'graca']);
+  });
+
+  it('handles missing users', async () => {
     const missing = await render([]);
     expect(missing.host.textContent).toContain('Este usuário não tem mais acesso à igreja.');
   });

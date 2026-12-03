@@ -1,3 +1,4 @@
+import { BrandLogoComponent } from '../../../../shared/components/brand-logo/brand-logo.component';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -27,7 +28,7 @@ const matchingPasswords: ValidatorFn = (control) => {
 @Component({
   selector: 'app-reset-password',
   host: { style: 'display: contents' },
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, BrandLogoComponent],
   templateUrl: './reset-password.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -1,12 +1,13 @@
+import { BrandLogoComponent } from '../../../../shared/components/brand-logo/brand-logo.component';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/services/auth.service';
 import { TenantMembership } from '../../../../core/auth/dtos/tenant-membership.dto';
 import { ToastService } from '../../../../core/ui/toast.service';
-import { canManageMembers } from '../../../../core/tenant/tenant-access';
+import { canManageMembers, isEbdOnly } from '../../../../core/tenant/tenant-access';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, BrandLogoComponent],
   selector: 'app-select-church',
   templateUrl: './select-church.component.html',
 })
@@ -54,7 +55,7 @@ export class SelectChurchComponent implements OnInit {
       }
       this.memberships.set(memberships);
 
-      if (memberships.length === 1 && canManageMembers(memberships[0].roles)) {
+      if (memberships.length === 1 && (canManageMembers(memberships[0].roles) || isEbdOnly(memberships[0].roles))) {
         await this.router.navigate(this.destination(memberships[0]));
       }
     } catch {
@@ -65,8 +66,9 @@ export class SelectChurchComponent implements OnInit {
   }
 
   private destination(membership: TenantMembership): string[] {
-    return membership.roles.includes('TENANT_ADMIN')
-      ? ['/tenant', membership.slug]
-      : ['/tenant', membership.slug, 'members'];
+    if (membership.roles.includes('TENANT_ADMIN')) return ['/tenant', membership.slug];
+    // superintendente e professor da EBD entram direto na EBD
+    if (isEbdOnly(membership.roles)) return ['/tenant', membership.slug, 'ebd'];
+    return ['/tenant', membership.slug, 'members'];
   }
 }

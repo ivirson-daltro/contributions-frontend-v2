@@ -1,4 +1,4 @@
-export type TeamRole = 'TENANT_ADMIN' | 'TREASURER' | 'SECRETARY' | 'FISCAL' | 'PRESIDENT';
+export type TeamRole = 'TENANT_ADMIN' | 'TREASURER' | 'SECRETARY' | 'FISCAL' | 'PRESIDENT' | 'EBD_SUPERINTENDENT' | 'EBD_TEACHER';
 export type TeamUserStatus = 'ACTIVE' | 'SUSPENDED' | 'INVITED' | 'REMOVED';
 
 export interface TeamUser {
@@ -63,6 +63,14 @@ export const TEAM_ROLES: readonly { role: TeamRole; label: string; description: 
   {
     role: 'PRESIDENT', label: 'Presidente', description: 'Acompanhamento, contribuintes e reabertura',
     permissions: ['Consultar finanças e fechamentos', 'Consultar membros e auditoria', 'Relatório de contribuintes', 'Fechar e reabrir meses'],
+  },
+  {
+    role: 'EBD_SUPERINTENDENT', label: 'Superintendente da EBD', description: 'Toda a Escola Bíblica: classes, alunos, chamadas e anotações',
+    permissions: ['Gerenciar classes, períodos e alunos da EBD', 'Lançar chamadas e conteúdo das aulas', 'Ler e escrever anotações de todas as classes'],
+  },
+  {
+    role: 'EBD_TEACHER', label: 'Professor da EBD', description: 'Só as classes em que dá aula: chamada, conteúdo e anotações',
+    permissions: ['Lançar chamadas e conteúdo das aulas', 'Escrever anotações dos próprios alunos'],
   },
   {
     role: 'TENANT_ADMIN', label: 'Administrador da igreja', description: 'Configurações, equipe e acesso completo à própria igreja',

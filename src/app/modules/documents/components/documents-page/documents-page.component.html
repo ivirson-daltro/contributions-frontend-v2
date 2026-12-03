@@ -144,7 +144,7 @@
 
       <div class="table-wrap" [attr.aria-busy]="filesLoading()">
         <table>
-          <thead><tr><th>Arquivo</th><th>Páginas</th><th>Tamanho</th><th>Atas</th><th>Situação</th><th>Enviado em</th>@if (canWrite()) {<th><span class="sr-only">Ações</span></th>}</tr></thead>
+          <thead><tr><th>Arquivo</th><th>Páginas</th><th>Tamanho</th><th>Atas</th><th>Situação</th><th>Enviado em</th>@if (canWrite()) {<th class="table-actions">Ações</th>}</tr></thead>
           <tbody>
             @for (file of files()?.data ?? []; track file.id) {
               <tr>
@@ -158,10 +158,10 @@
                 <td><span class="chip" [class.ready]="file.status === 'READY'">{{ statusLabels[file.status] }}</span></td>
                 <td class="nowrap">{{ formatDate(file.createdAt) }}</td>
                 @if (canWrite()) {
-                  <td class="actions">
-                    <a class="button" [routerLink]="['files', file.id, 'minutes', 'new']">Cadastrar ata</a>
-                    <button type="button" class="danger" (click)="askRemove(file)" [attr.aria-label]="'Remover ' + file.name">Remover</button>
-                  </td>
+                  <td class="table-actions"><div class="grid-actions">
+                    <app-grid-action icon="plus" label="Cadastrar ata" [ariaLabel]="'Cadastrar ata de ' + file.name" (action)="newMinute(file)" />
+                    <app-grid-action icon="delete" label="Remover arquivo" [ariaLabel]="'Remover ' + file.name" (action)="askRemove(file)" />
+                  </div></td>
                 }
               </tr>
             } @empty {

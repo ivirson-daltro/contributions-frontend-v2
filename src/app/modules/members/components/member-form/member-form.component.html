@@ -155,8 +155,17 @@
               }
             </label>
             <label
-              >Estado <input formControlName="state" maxlength="40" autocomplete="address-level1"
-            /></label>
+              >UF
+              <select formControlName="state" autocomplete="address-level1">
+                <option value="">Selecione</option>
+                @for (uf of states; track uf) {
+                  <option [value]="uf">{{ uf }}</option>
+                }
+                @if (form.controls.state.value && !states.includes($any(form.controls.state.value))) {
+                  <option [value]="form.controls.state.value">{{ form.controls.state.value }}</option>
+                }
+              </select>
+            </label>
             <label class="full-width"
               >Rua <input formControlName="street" maxlength="200" autocomplete="address-line1"
             /></label>

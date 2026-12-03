@@ -3,7 +3,9 @@ import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, injec
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { Member, MemberPayload, MemberStatus, MemberType } from '../../dtos/member.dto';
-import { formatPhoneMask } from '../../../../shared/utils/phone-mask';
+import { BRAZIL_STATES } from '../../../../shared/utils/brazil-states';
+import { formatPhoneInput } from '../../../../shared/utils/phone-mask';
+import { formatZipCode } from '../../../../shared/utils/zip-mask';
 
 export interface MemberFormSubmission {
   payload: MemberPayload;
@@ -39,6 +41,7 @@ export class MemberFormComponent implements OnInit {
   readonly duplicateConfirmed = output<void>();
   readonly duplicateReviewed = output<void>();
 
+  protected readonly states = BRAZIL_STATES;
   protected readonly step = signal(1);
   protected readonly editing = signal<Member | null>(null);
   protected readonly zipLoading = signal(false);
@@ -194,13 +197,11 @@ export class MemberFormComponent implements OnInit {
   }
 
   private formatPhone(value: string): string {
-    const formatted = formatPhoneMask(value);
-    return formatted === '—' ? '' : formatted;
+    return formatPhoneInput(value);
   }
 
   private formatZipCode(value: string): string {
-    const digits = value.replace(/\D/g, '').slice(0, 8);
-    return digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+    return formatZipCode(value);
   }
 
   protected submit(): void {

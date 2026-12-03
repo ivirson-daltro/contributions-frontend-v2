@@ -1,0 +1,136 @@
+<div class="ebd-content">
+  <a class="back" routerLink="../.." [queryParams]="{ tab: 'students' }">← Alunos</a>
+  @if (loading() && !student()) {
+    <p class="state" role="status">Carregando...</p>
+  } @else if (loadError()) {
+    <p class="state">{{ loadError() }} <button type="button" class="link" (click)="load()">Tentar novamente</button></p>
+  } @else if (student(); as current) {
+    <header class="heading">
+      <div>
+        <h1>{{ current.name }}</h1>
+        <p class="chips">
+          <span class="chip" [class.ok]="current.status === 'ACTIVE'">{{ current.status === 'ACTIVE' ? 'Ativo' : 'Inativo' }}</span>
+          <span class="chip brand">{{ current.memberId ? 'Membro da igreja' : 'Visitante / só da EBD' }}</span>
+          @if (current.minor) { <span class="chip warn">Menor de idade</span> }
+        </p>
+      </div>
+      @if (canManage()) {
+        <div class="heading-actions"><button type="button" (click)="edit()">Editar aluno</button></div>
+      }
+    </header>
+
+    <section class="panel">
+      <dl>
+        <div><dt>Idade</dt><dd>{{ current.age ?? '—' }}</dd></div>
+        <div><dt>Nascimento</dt><dd>{{ formatDate(current.birthDate) }}</dd></div>
+        <div><dt>Telefone</dt><dd>{{ formatPhone(current.phone) }}</dd></div>
+        @if (current.guardian.name || current.guardian.phone) {
+          <div><dt>Responsável</dt><dd>{{ current.guardian.name ?? '—' }}{{ current.guardian.phone ? ' · ' + formatPhone(current.guardian.phone) : '' }}</dd></div>
+          <div><dt>Consentimento</dt><dd>{{ current.guardian.consentAt ? 'Registrado em ' + formatDate(current.guardian.consentAt) : 'Não registrado' }}</dd></div>
+        }
+      </dl>
+      @if (current.notes) { <p class="pre">{{ current.notes }}</p> }
+    </section>
+
+    <section class="panel" aria-labelledby="progress-title">
+      <h2 id="progress-title">Frequência e evolução</h2>
+      @if (!progress()?.periods?.length) {
+        <p class="muted">Ainda não há chamadas registradas para este aluno.</p>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Período</th><th>Classe</th><th class="num">Aulas</th><th class="num">Presenças</th><th class="num">Faltas</th><th class="num">Justificadas</th><th class="num">Frequência</th><th class="num">Faltas seguidas</th></tr></thead>
+            <tbody>
+              @for (row of progress()!.periods; track row.periodId + row.classId) {
+                <tr>
+                  <td>{{ row.periodName }}</td>
+                  <td><a [routerLink]="['../../classes', row.classId]">{{ row.className }}</a></td>
+                  <td class="num">{{ row.lessonsHeld }}</td>
+                  <td class="num">{{ row.present }}</td>
+                  <td class="num">{{ row.absent }}</td>
+                  <td class="num">{{ row.justified }}</td>
+                  <td class="num"><strong>{{ formatPct(row.attendancePct) }}</strong></td>
+                  <td class="num" [class.alert-text]="row.absenceStreak >= alertMin()">{{ row.absenceStreak }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="muted">Frequência = presenças ÷ (presenças + faltas). Falta justificada não entra no cálculo, mas conta nas faltas seguidas.</p>
+        <h3>Últimas aulas</h3>
+        <ol class="timeline" aria-label="Presença por aula, da mais recente para a mais antiga">
+          @for (item of progress()!.timeline; track item.lessonId) {
+            <li [class]="'dot dot-' + item.status.toLowerCase()" [title]="formatDate(item.date) + ' · ' + item.className + ' · ' + attendanceLabels[item.status] + (item.note ? ' · ' + item.note : '')">
+              <a [routerLink]="['../../lessons', item.lessonId]" [attr.aria-label]="formatDate(item.date) + ': ' + attendanceLabels[item.status]">{{ recentLabel(item.status) }}</a>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="enrollments-title">
+      <h2 id="enrollments-title">Matrículas</h2>
+      @if (!current.enrollments.length) {
+        <p class="muted">Sem matrícula. Matricule pela página da classe.</p>
+      } @else {
+        <ul class="list">
+          @for (item of current.enrollments; track item.id) {
+            <li>
+              <a [routerLink]="['../../classes', item.classId]">{{ item.className }}</a> · {{ item.periodName }}
+              <span class="chip" [class.ok]="item.status === 'ACTIVE'">{{ enrollmentLabels[item.status] }}</span>
+              <span class="muted">desde {{ formatDate(item.enrolledOn) }}{{ item.leftOn ? ' até ' + formatDate(item.leftOn) : '' }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (canReadNotes()) {
+      <section class="panel" aria-labelledby="notes-title">
+        <h2 id="notes-title">Anotações</h2>
+        <p class="muted">Visíveis só a quem escreveu, aos professores da classe e à liderança. Use com cuidado: são informações pessoais.</p>
+        @if (canWriteNotes()) {
+          <form class="form note-form" [formGroup]="noteForm" (submit)="$event.preventDefault(); saveNote()">
+            <div class="note-row">
+              <label>Tipo
+                <select formControlName="kind">
+                  @for (kind of kinds; track kind) { <option [value]="kind">{{ kindLabels[kind] }}</option> }
+                </select>
+              </label>
+              <label class="grow">{{ editingNote() ? 'Editar anotação' : 'Nova anotação' }}
+                <textarea formControlName="note" rows="2" maxlength="4000"></textarea>
+              </label>
+            </div>
+            <div class="heading-actions">
+              <button type="submit" class="primary" [disabled]="busy()">{{ editingNote() ? 'Salvar' : 'Registrar' }}</button>
+              @if (editingNote()) { <button type="button" (click)="cancelEdit()">Cancelar</button> }
+            </div>
+          </form>
+        }
+        @if (notes(); as list) {
+          @if (!list.length) {
+            <p class="muted">Nenhuma anotação.</p>
+          }
+          <ul class="notes">
+            @for (note of list; track note.id) {
+              <li>
+                <div class="note-head">
+                  <span class="chip brand">{{ kindLabels[note.kind] }}</span>
+                  <span class="muted">{{ formatDate(note.notedOn) }} · {{ note.author.name }}{{ note.class ? ' · ' + note.class.name : '' }}</span>
+                  @if (note.mine && canWriteNotes()) { <button type="button" class="link" (click)="startEdit(note)">Editar</button> }
+                  @if (note.mine || canRemoveAny()) { <button type="button" class="link danger-link" (click)="askRemove(note)">Remover</button> }
+                </div>
+                <p class="pre">{{ note.note }}</p>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  }
+</div>
+
+<app-student-form [auth]="auth()" (saved)="saved($event)" />
+
+<app-custom-confirm #removeDialog title="Remover anotação?" message="Ela deixa de aparecer para todos. O registro da remoção fica na auditoria."
+  confirmLabel="Remover" [busy]="busy()" (confirmed)="remove()" />

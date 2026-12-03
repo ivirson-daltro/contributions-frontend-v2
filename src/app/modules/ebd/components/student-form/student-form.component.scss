@@ -1,0 +1,10 @@
+:host { display: contents; }
+.kind { display: flex; flex-wrap: wrap; gap: 16px; }
+.lookup-status { margin: -4px 0 0; }
+.options { display: grid; gap: 6px; margin: 0; padding: 8px 10px; max-height: 160px; overflow-y: auto; list-style: none;
+  border: 1px solid var(--color-border-default); border-radius: 6px; font-size: .75rem; }
+.options li { display: flex; justify-content: space-between; gap: 8px; }
+.picked { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding: 9px 10px; border-radius: 6px;
+  background: var(--color-surface-subtle); color: var(--color-text-primary); font-weight: 600; }
+.guardian { display: grid; gap: 10px; margin: 0; padding: 12px; border: 1px solid var(--color-border-default); border-radius: 8px; }
+.guardian legend { padding: 0 4px; font-size: .6875rem; font-weight: 700; }

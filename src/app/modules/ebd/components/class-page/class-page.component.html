@@ -1,0 +1,198 @@
+<div class="ebd-content">
+  <a class="back" routerLink="../..">← Escola Bíblica</a>
+  @if (loading() && !klass()) {
+    <p class="state" role="status">Carregando...</p>
+  } @else if (loadError()) {
+    <p class="state">{{ loadError() }} <button type="button" class="link" (click)="load()">Tentar novamente</button></p>
+  } @else if (klass(); as current) {
+    <header class="heading">
+      <div>
+        <h1>{{ current.name }}</h1>
+        <p>{{ current.kind === 'SPECIAL' ? 'Classe especial' : ageRange(current.minAge, current.maxAge) }}{{ current.room ? ' · Sala ' + current.room : '' }}{{ current.active ? '' : ' · Inativa' }}</p>
+        <p class="chips">
+          @for (teacher of current.teachers; track teacher.membershipId) {
+            <span class="chip brand">{{ teacher.name }} · {{ teacherRoleLabels[teacher.role] }}</span>
+          } @empty {
+            <span class="chip warn">Sem professor atribuído</span>
+          }
+        </p>
+      </div>
+      @if (canManage()) {
+        <div class="heading-actions">
+          <button type="button" (click)="openTeachers()">Professores</button>
+          <button type="button" (click)="editClass()">Editar classe</button>
+        </div>
+      }
+    </header>
+
+    @if (periods().length) {
+      <label class="period-select">Período
+        <select (change)="changePeriod($any($event.target).value)">
+          @for (item of periods(); track item.id) {
+            <option [value]="item.id" [selected]="item.id === periodId()">{{ item.name }} · {{ periodLabels[item.status] }}</option>
+          }
+        </select>
+      </label>
+    } @else {
+      <p class="notice">Nenhum período cadastrado. A superintendência cria os períodos na aba Períodos.</p>
+    }
+
+    <div class="columns">
+      <section class="panel" aria-labelledby="students-title">
+        <div class="panel-head">
+          <h2 id="students-title">Alunos</h2>
+          @if (canMoveHere() && periodId() && periodOpen()) { <button type="button" (click)="openEnroll()">Matricular aluno</button> }
+        </div>
+        @if (special() && canManage() && !canMoveSpecial()) {
+          <p class="muted">Classe especial: só o superintendente da EBD coloca ou tira alunos daqui.</p>
+        }
+        @if (!activeStudents().length) {
+          <p class="muted">Nenhum aluno matriculado neste período.</p>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Aluno</th><th class="num">Frequência</th><th class="num">Faltas seguidas</th><th>Última presença</th>@if (canManage() && periodOpen()) { <th class="table-actions">Ações</th> }</tr></thead>
+              <tbody>
+                @for (row of activeStudents(); track row.studentId) {
+                  <tr>
+                    <td><a [routerLink]="['../../students', row.studentId]">{{ row.name }}</a></td>
+                    <td class="num">{{ formatPct(row.attendancePct) }}<small class="muted"> ({{ row.present }}/{{ row.present + row.absent }})</small></td>
+                    <td class="num" [class.alert-text]="row.absenceStreak >= alertMin()">{{ row.absenceStreak }}</td>
+                    <td class="nowrap">{{ formatDate(row.lastPresentOn) }}</td>
+                    @if (canManage() && periodOpen()) {
+                      <td class="table-actions">
+                        @if (row.enrollmentStatus === 'ACTIVE') {
+                          <div class="grid-actions">
+                            @if (canMoveHere()) {
+                              <app-grid-action icon="arrow-right" label="Transferir de classe" [ariaLabel]="'Transferir ' + row.name"
+                                (action)="askEnrollmentAction(row, 'transfer')" />
+                            }
+                            <app-grid-action icon="log-out" label="Registrar saída" [ariaLabel]="'Registrar saída de ' + row.name"
+                              (action)="askEnrollmentAction(row, 'withdraw')" />
+                          </div>
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        @if (formerStudents().length) {
+          <p class="muted former">Saíram da classe neste período:
+            @for (row of formerStudents(); track row.studentId; let last = $last) {
+              <a [routerLink]="['../../students', row.studentId]">{{ row.name }}</a> ({{ enrollmentLabels[row.enrollmentStatus].toLowerCase() }} em {{ formatDate(row.leftOn) }}){{ last ? '' : ', ' }}
+            }
+          </p>
+        }
+      </section>
+
+      <section class="panel" aria-labelledby="lessons-title">
+        <div class="panel-head"><h2 id="lessons-title">Aulas</h2></div>
+        @if (canAttend() && periodId() && periodOpen()) {
+          <form class="new-lesson" [formGroup]="lessonForm" (submit)="$event.preventDefault(); createLesson()">
+            <label>Data <input type="date" formControlName="lessonDate" /></label>
+            <label>Lição nº <input type="number" min="1" max="999" formControlName="number" /></label>
+            <label class="grow">Título <input formControlName="title" maxlength="200" /></label>
+            <button type="submit" class="primary" [disabled]="busy()">Nova aula</button>
+          </form>
+        }
+        @if (!lessons().length) {
+          <p class="muted">Nenhuma aula neste período.</p>
+        } @else {
+          <ul class="lessons">
+            @for (lesson of lessons(); track lesson.id) {
+              <li>
+                <a [routerLink]="['../../lessons', lesson.id]">
+                  <strong>{{ formatDate(lesson.lessonDate) }}</strong>
+                  {{ lesson.number ? 'Lição ' + lesson.number : '' }}{{ lesson.number && lesson.title ? ' · ' : '' }}{{ lesson.title ?? '' }}
+                </a>
+                <span class="chip" [class.ok]="lesson.status === 'HELD' && lesson.attendanceClosed" [class.warn]="lesson.status === 'HELD' && !lesson.attendanceClosed"
+                  [class.danger]="lesson.status === 'CANCELLED'">
+                  {{ lesson.status === 'HELD' && !lesson.attendanceClosed ? 'Chamada pendente' : lessonLabels[lesson.status] }}
+                </span>
+                @if (lesson.status === 'HELD') {
+                  <span class="muted">{{ lesson.attendance.present }} presentes · {{ lesson.attendance.absent }} faltas{{ lesson.visitorsCount ? ' · ' + lesson.visitorsCount + ' visitantes' : '' }}</span>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+</div>
+
+<app-class-form [auth]="auth()" (saved)="classSaved($event)" />
+
+<app-custom-confirm #teachersDialog title="Professores da classe" message="Só pessoas com acesso ativo à igreja. Convide novos professores em Usuários e convites com o perfil “Professor da EBD”."
+  confirmLabel="Salvar" [busy]="busy()" (confirmed)="saveTeachers()">
+  <ul class="teacher-options">
+    @for (option of teacherOptions(); track option.membershipId) {
+      <li>
+        <label class="check">
+          <input type="checkbox" [checked]="teacherSelection().has(option.membershipId)" (change)="toggleTeacher(option.membershipId, $any($event.target).checked)" />
+          <span>{{ option.name }} <small class="muted">{{ roleNames(option) }}</small></span>
+        </label>
+        @if (teacherSelection().get(option.membershipId); as role) {
+          <select [value]="role" (change)="setTeacherRole(option.membershipId, $any($event.target).value)" [attr.aria-label]="'Função de ' + option.name">
+            <option value="TEACHER" [selected]="role === 'TEACHER'">Professor(a)</option>
+            <option value="ASSISTANT" [selected]="role === 'ASSISTANT'">Auxiliar</option>
+          </select>
+        }
+      </li>
+    }
+  </ul>
+</app-custom-confirm>
+
+<app-custom-confirm #enrollDialog title="Matricular aluno" message="O aluno fica em uma classe por período. Quem se matricula depois de uma aula não conta nela."
+  confirmLabel="Matricular" [busy]="busy()" [confirmDisabled]="!candidate()" (confirmed)="enroll()">
+  <div class="form">
+    @if (candidate(); as chosen) {
+      <p class="picked">{{ chosen.name }} <button type="button" class="link" (click)="candidate.set(null)">Trocar</button></p>
+    } @else {
+      <input #term type="search" placeholder="Digite o nome do aluno" aria-label="Buscar aluno" autocomplete="off"
+        (input)="candidates.input(term.value)" (keydown.enter)="$event.preventDefault(); candidates.now(term.value)" />
+      @if (candidates.loading()) {
+        <p class="muted lookup-status">Buscando...</p>
+      } @else if (candidates.noMatch()) {
+        <p class="muted lookup-status">Nenhum aluno encontrado. Cadastre o aluno na tela da EBD.</p>
+      } @else if (!candidates.results().length) {
+        <p class="muted lookup-status">A busca começa a partir de {{ minChars }} letras.</p>
+      }
+      @if (candidates.results().length) {
+        <ul class="options">
+          @for (option of candidates.results(); track option.id) {
+            <li>
+              <button type="button" class="link" (click)="pickCandidate(option)">{{ option.name }}</button>
+              <span class="muted">{{ option.current ? option.current.className + ' · ' + option.current.periodName : 'sem classe' }}</span>
+            </li>
+          }
+        </ul>
+      }
+    }
+    <label>Data da matrícula <input type="date" [formControl]="enrolledOn" [min]="period()?.startsOn ?? ''" [max]="period()?.endsOn ?? ''" /></label>
+  </div>
+</app-custom-confirm>
+
+<app-custom-confirm #enrollmentDialog [title]="enrollmentAction()?.action === 'transfer' ? 'Transferir aluno' : 'Registrar saída'"
+  [message]="enrollmentAction()?.action === 'transfer'
+    ? (enrollmentAction()?.student?.name ?? '') + ' sai desta classe na data abaixo e passa a outra classe do mesmo período.'
+    : (enrollmentAction()?.student?.name ?? '') + ' deixa de frequentar a classe a partir da data abaixo. O histórico é mantido.'"
+  [confirmLabel]="enrollmentAction()?.action === 'transfer' ? 'Transferir' : 'Registrar saída'" [busy]="busy()" (confirmed)="confirmEnrollmentAction()">
+  <div class="form">
+    @if (enrollmentAction()?.action === 'transfer') {
+      <label>Classe de destino
+        <select [formControl]="targetClass">
+          <option value="">Escolha</option>
+          @for (option of otherClasses(); track option.id) { <option [value]="option.id">{{ classLabel(option) }}</option> }
+        </select>
+      </label>
+    }
+    <label>Data <input type="date" [formControl]="actionDate" /></label>
+    @if (enrollmentAction()?.action === 'transfer') {
+      <p class="muted">Nas classes por faixa etária, a mudança só é aceita se a idade do aluno na data couber na faixa da nova classe.</p>
+    }
+  </div>
+</app-custom-confirm>

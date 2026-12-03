@@ -1,0 +1,151 @@
+<div class="ebd-content">
+  @if (loading() && !lesson()) {
+    <p class="state" role="status">Carregando...</p>
+  } @else if (loadError()) {
+    <a class="back" routerLink="../..">← Escola Bíblica</a>
+    <p class="state">{{ loadError() }} <button type="button" class="link" (click)="load()">Tentar novamente</button></p>
+  } @else if (lesson(); as current) {
+    <a class="back" [routerLink]="['../../classes', current.classId]">← {{ current.className }}</a>
+    <header class="heading">
+      <div>
+        <h1>{{ formatDate(current.lessonDate) }}{{ current.number ? ' · Lição ' + current.number : '' }}</h1>
+        <p>{{ current.title ?? 'Aula sem título' }} · {{ current.className }} · {{ current.periodName }}</p>
+        <p class="chips">
+          <span class="chip" [class.ok]="current.status === 'HELD'" [class.danger]="current.status === 'CANCELLED'">{{ lessonLabels[current.status] }}</span>
+          @if (current.status === 'HELD') {
+            <span class="chip" [class.ok]="current.attendanceClosed" [class.warn]="!current.attendanceClosed">{{ current.attendanceClosed ? 'Chamada finalizada' : 'Chamada pendente' }}</span>
+          }
+          @if (current.periodClosed) { <span class="chip">Período encerrado</span> }
+        </p>
+      </div>
+      @if (editable()) {
+        <div class="heading-actions">
+          @if (current.status === 'PLANNED') {
+            <button type="button" class="primary" (click)="hold()" [disabled]="busy() || isFuture()"
+              [title]="isFuture() ? 'A aula ainda não aconteceu' : ''">Marcar como realizada</button>
+          }
+          <button type="button" class="danger" (click)="askCancel()" [disabled]="busy()">Cancelar aula</button>
+        </div>
+      }
+    </header>
+
+    @if (current.status === 'CANCELLED') {
+      <p class="notice">Aula cancelada: {{ current.cancelReason }}. Ela não entra na frequência.</p>
+    }
+
+    <div class="layout">
+      <section class="panel attendance" aria-labelledby="attendance-title">
+        <div class="panel-head">
+          <h2 id="attendance-title">Chamada</h2>
+          @if (current.status === 'HELD') {
+            <span class="muted">{{ counts().PRESENT }} presentes · {{ counts().ABSENT }} faltas · {{ counts().JUSTIFIED }} justificadas{{ counts().UNMARKED ? ' · ' + counts().UNMARKED + ' sem marcação' : '' }}</span>
+          }
+        </div>
+        @if (current.status === 'PLANNED') {
+          <p class="muted">{{ isFuture() ? 'A chamada fica disponível no dia da aula.' : 'Marque a aula como realizada para fazer a chamada.' }}</p>
+        } @else if (current.status === 'CANCELLED') {
+          <p class="muted">Sem chamada em aula cancelada.</p>
+        } @else if (!current.roster.length) {
+          <p class="muted">Nenhum aluno matriculado nesta classe na data da aula.</p>
+        } @else {
+          @if (editable()) {
+            <div class="hint">
+              <p class="muted">Toque no nome para marcar: Presente → Falta → Justificada. Ao finalizar, quem ficar sem marcação entra como falta.</p>
+              @if (counts().UNMARKED) { <button type="button" class="link" (click)="markRemainingPresent()">Marcar os restantes como presentes</button> }
+            </div>
+          }
+          <ul class="roster">
+            @for (row of current.roster; track row.studentId) {
+              @let mark = marks()[row.studentId];
+              <li [class]="'mark-' + (mark.status ?? 'unmarked').toLowerCase()">
+                <button type="button" class="student" (click)="toggle(row.studentId)" [disabled]="!editable()"
+                  [attr.aria-label]="row.name + ': ' + (mark.status ? attendanceLabels[mark.status] : 'sem marcação') + (editable() ? '. Toque para alterar.' : '')">
+                  <span class="initials" aria-hidden="true">{{ row.name.charAt(0) }}</span>
+                  <span class="name">{{ row.name }}</span>
+                  <span class="status">{{ mark.status ? attendanceLabels[mark.status] : 'Marcar' }}</span>
+                </button>
+                <div class="extra">
+                  @if (row.recent.length) {
+                    <span class="recent" [title]="'Últimas aulas: ' + row.recent.join(', ')">
+                      @for (status of row.recent; track $index) { <span [class]="'dot dot-' + status.toLowerCase()">{{ recentLabel(status) }}</span> }
+                    </span>
+                  }
+                  @if (editable()) {
+                    <button type="button" class="link" (click)="openNote.set(openNote() === row.studentId ? null : row.studentId)">
+                      {{ mark.note ? 'Observação' : '+ Observação' }}
+                    </button>
+                  } @else if (mark.note) {
+                    <span class="muted">{{ mark.note }}</span>
+                  }
+                </div>
+                @if (openNote() === row.studentId) {
+                  <input class="note" [value]="mark.note" maxlength="300" placeholder="Ex.: chegou atrasado, avisou que viajaria"
+                    (input)="setNote(row.studentId, $any($event.target).value)" [attr.aria-label]="'Observação de ' + row.name" />
+                }
+              </li>
+            }
+          </ul>
+          <div class="visitors">
+            <span>Visitantes sem cadastro</span>
+            @if (editable()) {
+              <button type="button" (click)="changeVisitors(-1)" aria-label="Menos um visitante">−</button>
+              <strong aria-live="polite">{{ visitors() }}</strong>
+              <button type="button" (click)="changeVisitors(1)" aria-label="Mais um visitante">+</button>
+            } @else {
+              <strong>{{ visitors() }}</strong>
+            }
+          </div>
+          @if (editable()) {
+            <footer class="sticky-actions">
+              @if (current.attendanceClosed) {
+                <button type="button" class="primary" (click)="saveAttendance(false)" [disabled]="busy() || !dirty()">{{ busy() ? 'Salvando...' : 'Salvar correções' }}</button>
+              } @else {
+                <button type="button" (click)="saveAttendance(false)" [disabled]="busy() || !dirty()">Salvar</button>
+                <button type="button" class="primary" (click)="finalize()" [disabled]="busy()">{{ busy() ? 'Salvando...' : 'Finalizar chamada' }}</button>
+              }
+            </footer>
+          }
+        }
+      </section>
+
+      <section class="panel content" aria-labelledby="content-title">
+        <div class="panel-head">
+          <h2 id="content-title">Conteúdo da aula</h2>
+          @if (editable() && !editingContent()) { <button type="button" class="link" (click)="editingContent.set(true)">Editar</button> }
+        </div>
+        @if (editingContent()) {
+          <form class="form" [formGroup]="contentForm" (submit)="$event.preventDefault(); saveContent()">
+            <div class="row">
+              <label>Data <input type="date" formControlName="lessonDate" [readonly]="current.status !== 'PLANNED'" /></label>
+              <label>Lição nº <input type="number" min="1" max="999" formControlName="number" /></label>
+            </div>
+            <label>Título <input formControlName="title" maxlength="200" /></label>
+            <label>Tema <input formControlName="theme" maxlength="200" /></label>
+            <label>Texto bíblico <input formControlName="bibleText" maxlength="200" placeholder="Ex.: Romanos 12.1-8" /></label>
+            <label>Conteúdo ministrado <textarea formControlName="content" rows="6" maxlength="10000"></textarea></label>
+            <div class="heading-actions">
+              <button type="submit" class="primary" [disabled]="busy()">Salvar conteúdo</button>
+              <button type="button" (click)="editingContent.set(false)">Cancelar</button>
+            </div>
+          </form>
+        } @else {
+          <dl>
+            <div><dt>Tema</dt><dd>{{ current.theme ?? '—' }}</dd></div>
+            <div><dt>Texto bíblico</dt><dd>{{ current.bibleText ?? '—' }}</dd></div>
+            <div><dt>Professor(a)</dt><dd>{{ current.taughtBy?.name ?? '—' }}</dd></div>
+          </dl>
+          @if (current.content) { <p class="lesson-text">{{ current.content }}</p> } @else { <p class="muted">Nenhum conteúdo registrado.</p> }
+        }
+      </section>
+    </div>
+  }
+</div>
+
+<app-custom-confirm #finalizeDialog title="Finalizar chamada?"
+  [message]="counts().UNMARKED + (counts().UNMARKED === 1 ? ' aluno está sem marcação e entrará' : ' alunos estão sem marcação e entrarão') + ' como falta.'"
+  confirmLabel="Finalizar assim mesmo" [busy]="busy()" (confirmed)="confirmFinalize()" />
+
+<app-custom-confirm #cancelDialog title="Cancelar aula?" message="A aula deixa de contar na frequência. Se já houver chamada, ela é desconsiderada."
+  confirmLabel="Cancelar aula" [busy]="busy()" (confirmed)="cancel()">
+  <label class="reason">Motivo <textarea [formControl]="cancelReason" rows="2" maxlength="500" placeholder="Ex.: culto especial"></textarea></label>
+</app-custom-confirm>

@@ -1,7 +1,7 @@
 <div class="roles-content">
   @if (user(); as u) {
     <header>
-      <h1>Editar perfis de {{ firstName() }}</h1>
+      <h1>{{ u.isSelf ? 'Editar meus perfis' : 'Editar perfis de ' + firstName() }}</h1>
       <p>As permissões efetivas são a união dos perfis selecionados.</p>
     </header>
 
@@ -10,22 +10,31 @@
         <h2>{{ u.name || u.email }}</h2>
         <p class="muted">{{ u.email }} · Associação {{ statusLabels[u.status] === 'Ativo' ? 'ativa' : statusLabels[u.status].toLowerCase() }}</p>
 
-        <fieldset [disabled]="u.isSelf || busy()">
+        <fieldset [disabled]="busy()">
           <legend class="sr-hidden">Perfis</legend>
           @for (item of roles; track item.role) {
-            <label class="role-option">
-              <input type="checkbox" [checked]="selected().includes(item.role)" (change)="toggle(item.role, $any($event.target).checked)" />
-              <span><strong>{{ item.label }}</strong><small>{{ item.description }}</small></span>
+            @let locked = item.role === 'TENANT_ADMIN' && adminLocked();
+            <label class="role-option" [class.locked]="locked">
+              <input type="checkbox" [checked]="selected().includes(item.role)" [disabled]="locked"
+                [attr.aria-describedby]="locked ? 'admin-locked-hint' : null" (change)="toggle(item.role, $any($event.target).checked)" />
+              <span>
+                <strong>{{ item.label }}</strong><small>{{ item.description }}</small>
+                @if (locked) {
+                  <small id="admin-locked-hint" class="locked-hint">Você é o único administrador ativo. Para deixar este perfil, dê o perfil de administrador a outra pessoa primeiro.</small>
+                }
+              </span>
             </label>
           }
         </fieldset>
         @if (!selected().length) {
           <small class="error">Selecione ao menos um perfil. Para tirar o acesso, altere a situação do usuário.</small>
         }
+        @if (leavingAdmin()) {
+          <p class="leaving-admin" role="alert">Ao salvar, você deixa de administrar esta igreja e perde acesso às configurações e à equipe. Só outro administrador poderá devolver esse perfil.</p>
+        }
 
         <label class="reason">Motivo da alteração *
-          <input type="text" [formControl]="reason" maxlength="2000" placeholder="Ex.: Ricardo passa a apoiar a administração da igreja."
-            [readonly]="u.isSelf" />
+          <input type="text" [formControl]="reason" maxlength="2000" placeholder="Ex.: Ricardo passa a apoiar a administração da igreja." />
         </label>
 
         <footer>
@@ -51,7 +60,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/alert.svg#alert" /></svg>
           <div>
             <strong>Proteção da administração</strong>
-            <span>Você não pode alterar os próprios perfis. A igreja sempre deve manter um administrador ativo.</span>
+            <span>A igreja sempre deve manter ao menos um administrador ativo. Você pode ajustar os próprios perfis, mas não a própria situação de acesso.</span>
           </div>
         </div>
       </aside>

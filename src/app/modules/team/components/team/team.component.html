@@ -62,9 +62,7 @@
                     </td>
                     <td class="row-actions">
                       @if (user.isSelf) {
-                        <span class="self-lock" title="Seus próprios perfis e status não podem ser alterados por você">
-                          <svg viewBox="0 0 24 24" aria-label="Protegido"><use href="icons/lock.svg#lock" /></svg>
-                        </span>
+                        <app-grid-action icon="edit" label="Editar meus perfis" (action)="editRoles(user)" />
                         <app-grid-action icon="users" label="Vincular cadastro de membro" (action)="openMember(user)" />
                       } @else {
                         <app-grid-action icon="edit" label="Editar perfis" [ariaLabel]="'Editar perfis de ' + (user.name || user.email)" (action)="editRoles(user)" />
@@ -81,7 +79,7 @@
           </div>
           <footer class="list-footer">
             <span>{{ filteredUsers().length }} de {{ d.users.length }} {{ d.users.length === 1 ? 'usuário' : 'usuários' }}</span>
-            <small class="muted">Seus próprios perfis e status não podem ser alterados por você.</small>
+            <small class="muted">Você pode ajustar os próprios perfis, mas não a própria situação de acesso. A igreja sempre mantém ao menos um administrador ativo.</small>
           </footer>
         } @else {
           <div class="filters labeled">

@@ -1,0 +1,210 @@
+<div class="ebd-content">
+  <header class="heading">
+    <div>
+      <h1>Escola Bíblica Dominical</h1>
+      <p>Classes, alunos, aulas e chamada. Frequência e faltas seguidas são calculadas a partir das chamadas finalizadas.</p>
+    </div>
+    @if (canManage()) {
+      <div class="heading-actions">
+        <button type="button" (click)="newStudent()">Novo aluno</button>
+        <button type="button" class="primary" (click)="newClass()">Nova classe</button>
+      </div>
+    }
+  </header>
+
+  <nav class="tabs" aria-label="Seções da EBD">
+    <button type="button" [class.active]="tab() === 'classes'" [attr.aria-current]="tab() === 'classes' ? 'page' : null" (click)="selectTab('classes')">
+      {{ canManage() ? 'Classes' : 'Minhas classes' }}
+    </button>
+    <button type="button" [class.active]="tab() === 'students'" [attr.aria-current]="tab() === 'students' ? 'page' : null" (click)="selectTab('students')">Alunos</button>
+    <button type="button" [class.active]="tab() === 'alerts'" [attr.aria-current]="tab() === 'alerts' ? 'page' : null" (click)="selectTab('alerts')">Faltas seguidas</button>
+    @if (canManage()) {
+      <button type="button" [class.active]="tab() === 'periods'" [attr.aria-current]="tab() === 'periods' ? 'page' : null" (click)="selectTab('periods')">Períodos</button>
+    }
+  </nav>
+
+  @if (loadError()) {
+    <p class="state">{{ loadError() }}</p>
+  }
+
+  @switch (tab()) {
+    @case ('classes') {
+      @if (periods().length) {
+        <label class="period-select">Período
+          <select [value]="selectedPeriod() ?? ''" (change)="changePeriod($any($event.target).value)">
+            @for (period of periods(); track period.id) {
+              <option [value]="period.id" [selected]="period.id === selectedPeriod()">{{ period.name }} · {{ statusLabels[period.status] }}</option>
+            }
+          </select>
+        </label>
+      } @else if (canManage() && !loading()) {
+        <p class="notice">Crie o primeiro período (trimestre ou semestre) na aba Períodos para começar a lançar aulas.</p>
+      }
+      @if (loading() && !overview()) {
+        <p class="state" role="status">Carregando...</p>
+      } @else if (overview(); as data) {
+        @if (!data.classes.length) {
+          <p class="state">{{ canManage() ? 'Nenhuma classe cadastrada ainda.' : 'Você ainda não foi atribuído a nenhuma classe. Fale com a superintendência da EBD.' }}</p>
+        }
+        <ul class="cards">
+          @for (klass of data.classes; track klass.id) {
+            <li class="panel card" [class.inactive]="!klass.active">
+              <div class="card-head">
+                <a [routerLink]="['classes', klass.id]"><strong>{{ klass.name }}</strong></a>
+                @if (klass.alerts) { <span class="chip danger" [title]="klass.alerts + ' aluno(s) com ' + alertMin() + ' ou mais faltas seguidas'">{{ klass.alerts }} em alerta</span> }
+                @if (!klass.active) { <span class="chip">Inativa</span> }
+              </div>
+              <p>{{ klass.kind === 'SPECIAL' ? 'Classe especial' : ageRange(klass.minAge, klass.maxAge) }}{{ klass.room ? ' · Sala ' + klass.room : '' }}</p>
+              <p>{{ teacherNames(klass) }}</p>
+              <dl class="stats">
+                <div><dt>Alunos</dt><dd>{{ klass.students }}</dd></div>
+                <div><dt>Aulas</dt><dd>{{ klass.lessonsHeld }}</dd></div>
+                <div><dt>Frequência</dt><dd>{{ formatPct(klass.attendancePct) }}</dd></div>
+              </dl>
+              @if (klass.nextLesson; as next) {
+                <a class="next" [routerLink]="['lessons', next.id]">Próxima aula: {{ formatDate(next.date) }}{{ next.title ? ' · ' + next.title : '' }}</a>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+
+    @case ('students') {
+      <form class="search" (submit)="$event.preventDefault(); searchStudents(term.value)">
+        <input #term type="search" placeholder="Buscar aluno pelo nome" aria-label="Buscar aluno" [value]="studentQuery()" />
+        <button type="submit">Buscar</button>
+      </form>
+      @if (loading() && !students()) {
+        <p class="state" role="status">Carregando...</p>
+      } @else if (students(); as page) {
+        @if (!page.data.length) {
+          <p class="state">Nenhum aluno encontrado.</p>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Aluno</th><th>Classe atual</th><th>Idade</th><th>Contato</th><th>Situação</th></tr></thead>
+              <tbody>
+                @for (student of page.data; track student.id) {
+                  <tr>
+                    <td><a [routerLink]="['students', student.id]">{{ student.name }}</a> @if (!student.memberId) { <span class="chip">Visitante</span> }</td>
+                    <td>{{ student.current?.className ?? '—' }}</td>
+                    <td class="nowrap">{{ student.age ?? '—' }}</td>
+                    <td class="nowrap">{{ studentContact(student) }}</td>
+                    <td>@if (student.status === 'ACTIVE') { <span class="chip ok">Ativo</span> } @else { <span class="chip">Inativo</span> }</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-data-pagination [rangeText]="rangeText(page.meta)" [page]="page.meta.page" [pageCount]="pageCount(page.meta)"
+            [pageSize]="page.meta.pageSize" [pageSizeOptions]="[page.meta.pageSize]" [loading]="loading()" (pageChange)="loadStudents($event)" />
+        }
+      }
+    }
+
+    @case ('alerts') {
+      <p class="intro">Alunos com {{ alertMin() }} ou mais aulas seguidas sem presença (falta ou justificada) nos períodos em andamento.</p>
+      @if (canConfigure()) {
+        <form class="threshold" (submit)="$event.preventDefault(); saveAlertMin()">
+          <label>Alertar a partir de
+            <input type="number" min="1" max="20" [formControl]="alertMinInput" aria-describedby="threshold-help" />
+          </label>
+          <span id="threshold-help" class="muted">faltas seguidas (vale para toda a igreja)</span>
+          <button type="submit" [disabled]="settingsBusy()">Salvar</button>
+        </form>
+      }
+      @if (loading() && !alerts()) {
+        <p class="state" role="status">Carregando...</p>
+      } @else if (alerts(); as list) {
+        @if (!list.length) {
+          <p class="state">Nenhum aluno com faltas seguidas. 🙌</p>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Aluno</th><th>Classe</th><th class="num">Faltas seguidas</th><th>Última presença</th><th>Contato</th></tr></thead>
+              <tbody>
+                @for (alert of list; track alert.studentId + alert.classId) {
+                  <tr>
+                    <td><a [routerLink]="['students', alert.studentId]">{{ alert.name }}</a></td>
+                    <td><a [routerLink]="['classes', alert.classId]">{{ alert.className }}</a></td>
+                    <td class="num alert-text">{{ alert.absenceStreak }}</td>
+                    <td class="nowrap">{{ formatDate(alert.lastPresentOn) }}</td>
+                    <td class="nowrap">{{ contact(alert) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    }
+
+    @case ('periods') {
+      <div class="panel-head">
+        <p class="intro">Encerrar um período trava aulas e chamadas e conclui as matrículas. Reabrir libera correções.</p>
+        <button type="button" class="primary" (click)="openPeriod(null)">Novo período</button>
+      </div>
+      @if (!periods().length) {
+        <p class="state">Nenhum período cadastrado.</p>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Período</th><th>Datas</th><th>Situação</th><th class="num">Alunos</th><th class="num">Aulas</th><th class="table-actions">Ações</th></tr></thead>
+            <tbody>
+              @for (period of periods(); track period.id) {
+                <tr>
+                  <td><strong>{{ period.name }}</strong></td>
+                  <td class="nowrap">{{ formatDate(period.startsOn) }} a {{ formatDate(period.endsOn) }}</td>
+                  <td><span class="chip" [class.ok]="period.status === 'ACTIVE'" [class.warn]="period.status === 'PLANNED'">{{ statusLabels[period.status] }}</span></td>
+                  <td class="num">{{ period.students }}</td>
+                  <td class="num">{{ period.lessonsHeld }}</td>
+                  <td class="table-actions">
+                    <div class="grid-actions">
+                      @if (period.status === 'PLANNED') {
+                        <app-grid-action icon="play" label="Iniciar período" [ariaLabel]="'Iniciar ' + period.name" (action)="activate(period)" />
+                      }
+                      @if (period.status !== 'CLOSED') {
+                        <app-grid-action icon="edit" label="Editar período" [ariaLabel]="'Editar ' + period.name" (action)="openPeriod(period)" />
+                        <app-grid-action icon="lock" label="Encerrar período" [ariaLabel]="'Encerrar ' + period.name" (action)="askPeriodAction(period, 'close')" />
+                      } @else {
+                        <app-grid-action icon="unlock" label="Reabrir período" [ariaLabel]="'Reabrir ' + period.name" (action)="askPeriodAction(period, 'reopen')" />
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  }
+</div>
+
+<app-class-form [auth]="auth()" (saved)="classSaved($event)" />
+<app-student-form [auth]="auth()" (saved)="studentSaved($event)" />
+
+<app-custom-confirm #periodDialog [title]="editingPeriod() ? 'Editar período' : 'Novo período'"
+  message="Use um nome fácil de reconhecer, como “1º trimestre de 2027”." [confirmLabel]="editingPeriod() ? 'Salvar' : 'Criar período'"
+  [busy]="periodBusy()" (confirmed)="savePeriod()">
+  <form class="form" [formGroup]="periodForm" (submit)="$event.preventDefault(); savePeriod()">
+    <label>Nome <input formControlName="name" maxlength="80" /></label>
+    <div class="row">
+      <label>Início <input type="date" formControlName="startsOn" /></label>
+      <label>Fim <input type="date" formControlName="endsOn" /></label>
+    </div>
+    <label>Observações <textarea formControlName="notes" rows="2" maxlength="1000"></textarea></label>
+  </form>
+</app-custom-confirm>
+
+<app-custom-confirm #periodActionDialog
+  [title]="periodAction()?.action === 'reopen' ? 'Reabrir período?' : 'Encerrar período?'"
+  [message]="periodAction()?.action === 'reopen'
+    ? 'Aulas e chamadas de “' + (periodAction()?.period?.name ?? '') + '” voltam a aceitar alterações e as matrículas voltam a valer.'
+    : 'Aulas e chamadas de “' + (periodAction()?.period?.name ?? '') + '” ficam travadas e as matrículas ativas são concluídas.'"
+  [confirmLabel]="periodAction()?.action === 'reopen' ? 'Reabrir' : 'Encerrar'" [busy]="periodBusy()" (confirmed)="confirmPeriodAction()">
+  <label class="reason">{{ periodAction()?.action === 'reopen' ? 'Motivo (obrigatório)' : 'Motivo (opcional)' }}
+    <textarea [formControl]="reason" rows="2" maxlength="500"></textarea>
+  </label>
+</app-custom-confirm>

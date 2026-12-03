@@ -1,0 +1,15 @@
+.period-select { max-width: 320px; margin-bottom: 16px; }
+.notice, .intro { margin: 0 0 14px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.card { display: grid; gap: 4px; align-content: start; }
+.card.inactive { opacity: .7; }
+.card p { margin: 0; }
+.card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.card-head a { color: var(--color-text-primary); font-size: .9375rem; text-decoration: none; }
+.stats { grid-template-columns: repeat(3, 1fr); margin-top: 10px; }
+.next { margin-top: 8px; font-size: .6875rem; font-weight: 600; text-decoration: none; }
+.search { display: grid; grid-template-columns: minmax(0, 420px) auto; gap: 8px; margin-bottom: 14px; }
+.reason { margin-top: 4px; text-align: left; }
+.threshold { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 0 0 16px; }
+.threshold label { width: 150px; }
+.threshold .muted { padding-bottom: 10px; }

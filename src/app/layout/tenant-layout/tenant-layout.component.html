@@ -38,12 +38,14 @@
         Visão geral
       </a>
       }
+      @if (!isEbdOnly(tenant()?.membership?.roles ?? [])) {
       <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLink]="['/tenant', tenantSlug, 'members']">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/users.svg#users" />
         </svg>
         Membros
       </a>
+      }
       @if (tenant()?.membership?.roles?.includes('TENANT_ADMIN')) {
       <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }" [routerLink]="['/tenant', tenantSlug, 'contributions']">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -82,6 +84,14 @@
           <use href="icons/file-text.svg#file-text" />
         </svg>
         Atas e documentos
+      </a>
+      }
+      @if (canReadEbd(tenant()?.membership?.roles ?? [])) {
+      <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLink]="['/tenant', tenantSlug, 'ebd']">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <use href="icons/book.svg#book" />
+        </svg>
+        Escola Bíblica
       </a>
       }
       @if (tenant()?.membership?.roles?.includes('TENANT_ADMIN') || canReadAudit(tenant()?.membership?.roles ?? [])) {

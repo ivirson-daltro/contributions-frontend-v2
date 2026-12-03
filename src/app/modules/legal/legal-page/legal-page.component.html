@@ -1,6 +1,6 @@
 <div class="legal-page">
   <header class="legal-topbar">
-    <a class="brand" routerLink="/login" [attr.aria-label]="product + ', início'">ibg</a>
+    <a class="brand" routerLink="/login" [attr.aria-label]="product + ', início'"><app-brand-logo /></a>
     <nav aria-label="Documentos legais">
       <a routerLink="/privacy" [class.active]="doc.key === 'privacy'" [attr.aria-current]="doc.key === 'privacy' ? 'page' : null">Privacidade</a>
       <a routerLink="/terms" [class.active]="doc.key === 'terms'" [attr.aria-current]="doc.key === 'terms' ? 'page' : null">Termos de uso</a>

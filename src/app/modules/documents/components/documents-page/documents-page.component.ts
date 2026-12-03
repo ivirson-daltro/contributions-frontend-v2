@@ -7,6 +7,7 @@ import { canWriteDocuments } from '../../../../core/tenant/tenant-access';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { CustomConfirmComponent } from '../../../../shared/components/custom-confirm/custom-confirm.component';
 import { DataPaginationComponent } from '../../../../shared/components/data-pagination/data-pagination.component';
+import { GridActionComponent } from '../../../../shared/components/grid-action/grid-action.component';
 import {
   DOCUMENT_ACCEPT, DocumentFile, FILE_STATUS_LABELS, MEETING_TYPE_LABELS, MeetingType, Minute, MinuteSearchPage, MinutesPage,
   Paged,
@@ -26,7 +27,7 @@ interface UploadItem {
 
 @Component({
   selector: 'app-documents-page',
-  imports: [RouterLink, CustomConfirmComponent, DataPaginationComponent],
+  imports: [RouterLink, CustomConfirmComponent, DataPaginationComponent, GridActionComponent],
   templateUrl: './documents-page.component.html',
   styleUrls: ['../documents.scss', './documents-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -234,6 +235,10 @@ export class DocumentsPageComponent implements OnInit {
 
   protected dismissUploads(): void {
     this.uploads.update((items) => items.filter((item) => item.state === 'sending'));
+  }
+
+  protected newMinute(file: DocumentFile): void {
+    void this.router.navigate(['files', file.id, 'minutes', 'new'], { relativeTo: this.route });
   }
 
   protected askRemove(file: DocumentFile): void {

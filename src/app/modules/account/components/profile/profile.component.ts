@@ -5,7 +5,9 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { TenantContextService } from '../../../../core/tenant/services/tenant-context.service';
 import { ToastService } from '../../../../core/ui/toast.service';
-import { formatPhoneMask } from '../../../../shared/utils/phone-mask';
+import { BRAZIL_STATES } from '../../../../shared/utils/brazil-states';
+import { formatPhoneInput } from '../../../../shared/utils/phone-mask';
+import { formatZipCode } from '../../../../shared/utils/zip-mask';
 import { Profile, ProfileContact } from '../../models/profile';
 import { AVATAR_MAX_BYTES, AVATAR_TYPES, ProfileService } from '../../services/profile.service';
 
@@ -16,11 +18,6 @@ interface ViaCepAddress {
   localidade?: string;
   uf?: string;
 }
-
-export const BRAZIL_STATES = [
-  'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA',
-  'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
-] as const;
 
 const text = (max: number) => new FormControl('', { nonNullable: true, validators: [Validators.maxLength(max)] });
 
@@ -285,14 +282,11 @@ export class ProfileComponent implements OnInit {
   }
 
   private formatPhone(value: string): string {
-    if (!value) return '';
-    const formatted = formatPhoneMask(value);
-    return formatted === '—' ? '' : formatted;
+    return formatPhoneInput(value);
   }
 
   private formatZipCode(value: string): string {
-    const digits = value.replace(/\D/g, '').slice(0, 8);
-    return digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+    return formatZipCode(value);
   }
 
   private errorMessage(error: unknown): string {

@@ -7,7 +7,7 @@ export function teamError(error: unknown): string {
       case 'INVITATION_PENDING': return 'Já existe um convite pendente para este e-mail. Reenvie o convite existente.';
       case 'INVITATION_NOT_FOUND': return 'Este convite já foi usado ou revogado. Atualize a página.';
       case 'PLATFORM_INVITATION_READONLY': return 'Convites emitidos pela plataforma são somente leitura nesta área.';
-      case 'SELF_CHANGE_FORBIDDEN': return 'Você não pode alterar os próprios perfis ou a própria situação.';
+      case 'SELF_CHANGE_FORBIDDEN': return 'Você não pode alterar a própria situação de acesso.';
       case 'LAST_TENANT_ADMIN': return 'A igreja precisa manter ao menos um administrador ativo.';
       case 'USER_NOT_FOUND': return 'Este usuário não tem mais acesso à igreja. Atualize a página.';
       case 'MEMBER_ALREADY_LINKED': return 'Este membro já está vinculado a outro acesso ativo.';

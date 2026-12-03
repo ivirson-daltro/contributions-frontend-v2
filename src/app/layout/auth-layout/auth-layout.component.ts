@@ -1,10 +1,11 @@
+import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-logo.component';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 
 @Component({
-  imports: [RouterLink, RouterOutlet],
+  imports: [RouterLink, RouterOutlet, BrandLogoComponent],
   selector: 'app-auth-layout',
   templateUrl: './auth-layout.component.html',
 })

@@ -203,7 +203,7 @@
       <div><dt>Nascimento</dt><dd>{{ (member.birthDate | date:'dd/MM/yyyy') || '—' }}</dd></div>
       <div><dt>Entrada</dt><dd>{{ (member.entryDate | date:'dd/MM/yyyy') || '—' }}</dd></div>
       <div><dt>Batismo</dt><dd>{{ (member.baptismDate | date:'dd/MM/yyyy') || '—' }}</dd></div>
-      <div><dt>CEP</dt><dd>{{ member.zipCode || '—' }}</dd></div>
+      <div><dt>CEP</dt><dd>{{ formatZipCode(member.zipCode) }}</dd></div>
       <div><dt>Rua</dt><dd>{{ member.street || '—' }}</dd></div>
       <div><dt>Número</dt><dd>{{ member.number || '—' }}</dd></div>
       <div><dt>Complemento</dt><dd>{{ member.complement || '—' }}</dd></div>

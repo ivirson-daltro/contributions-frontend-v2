@@ -28,7 +28,7 @@ label { display: grid; gap: 8px; font-size: .75rem; font-weight: 600; }
 .heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
 .summary-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
 .scope-note { margin-left: auto; }
-.chip { display: inline-block; padding: 4px 10px; border-radius: 5px; font-size: .6875rem; font-weight: 600; white-space: nowrap; }
+.chip { display: inline-block; padding: 4px 10px; border-radius: 5px; font-size: .6875rem; font-weight: 600; line-height: 1.4; letter-spacing: normal; white-space: nowrap; }
 .chip.success { background: var(--color-success-subtle); color: var(--color-success-foreground); }
 .chip.brand { background: var(--color-brand-subtle); color: var(--color-brand-foreground); }
 .chip.warning { background: var(--color-warning-subtle); color: var(--color-warning-foreground); }
@@ -57,7 +57,6 @@ tr.suspended td { opacity: .65; }
 .access.ok { color: var(--color-success-foreground); }
 .access.warn { color: var(--color-warning-foreground); font-weight: 600; }
 .row-actions { display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
-.self-lock { display: inline-flex; padding: 6px; color: var(--color-text-secondary); }
 .link-actions { display: grid; justify-items: start; gap: 6px; }
 .list-footer { display: grid; gap: 6px; margin-top: 16px; font-size: .6875rem; }
 

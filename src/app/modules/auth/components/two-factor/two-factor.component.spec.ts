@@ -43,7 +43,7 @@ describe('TwoFactorComponent', () => {
 
     const element = fixture.nativeElement as HTMLElement;
     expect(authService.enrollTotp).toHaveBeenCalled();
-    expect(element.querySelector<HTMLImageElement>('img')?.src).toContain('qr-code');
+    expect(element.querySelector<HTMLImageElement>('img[alt^="QR code"]')?.src).toContain('qr-code');
     expect(element.textContent).toContain('JBSWY3DPEHPK3PXP');
   });
 

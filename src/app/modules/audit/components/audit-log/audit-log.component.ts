@@ -81,6 +81,8 @@ export class AuditLogComponent implements OnInit {
       payable_occurrence: /^PAYABLE_OCCURRENCE/, payment: /^PAYMENT_/, invitation: /^invitation\./, membership: /^membership\./,
       monthly_balance: /^(MONTH_|OPENING_|CASH_ON_HAND_)/, cash_transfer: /^CASH_(DEPOSIT|WITHDRAWAL|TRANSFER)/,
       document_file: /^DOCUMENT_/, minute: /^MINUTE_/,
+      ebd_period: /^EBD_PERIOD_/, ebd_class: /^EBD_(CLASS|TEACHER)_/, ebd_student: /^EBD_(STUDENT_|NOTE_READ)/,
+      ebd_enrollment: /^EBD_(ENROLLED|TRANSFERRED|WITHDRAWN)/, ebd_lesson: /^EBD_(LESSON|ATTENDANCE)_/, ebd_student_note: /^EBD_NOTE_(CREATED|UPDATED|REMOVED)/,
     };
     const pattern = prefix[entity];
     return pattern ? actions.filter((action) => pattern.test(action)) : actions;

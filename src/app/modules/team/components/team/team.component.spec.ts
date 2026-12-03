@@ -88,7 +88,8 @@ describe('TeamComponent', () => {
     expect(host.textContent).toContain('2 convites pendentes');
     const rows = Array.from(host.querySelectorAll('tbody tr'));
     expect(rows[0].textContent).toContain('Você');
-    expect(rows[0].querySelector('.self-lock')).not.toBeNull();
+    expect(rows[0].querySelector('button[aria-label="Editar meus perfis"]')).not.toBeNull();
+    expect(rows[0].querySelector('button[aria-label^="Alterar situação"]')).toBeNull();
     expect(rows[1].textContent).toContain('MFA ativo');
     expect(rows[1].textContent).toContain('Tesoureiro');
 
@@ -191,11 +192,11 @@ describe('TeamComponent', () => {
     expect(service.linkMember).toHaveBeenLastCalledWith('token', 'tenant', 'm3', null);
   });
 
-  it('navigates to the role editor except for the current user', async () => {
+  it('navigates to the role editor, including for the current user', async () => {
     const { component } = await render();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     component['editRoles'](overview().users[0]);
-    expect(navigate).not.toHaveBeenCalledWith(expect.arrayContaining(['roles']));
+    expect(navigate).toHaveBeenCalledWith(['/tenant', 'graca', 'users', overview().users[0].membershipId, 'roles']);
     component['editRoles'](overview().users[1]);
     expect(navigate).toHaveBeenCalledWith(['/tenant', 'graca', 'users', 'm2', 'roles']);
   });
