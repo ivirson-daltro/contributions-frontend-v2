@@ -2,7 +2,24 @@ import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { createClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
 import { vi } from 'vitest';
-import { AuthService, InvalidCurrentPasswordError, SUPABASE_CLIENT, SUPABASE_VERIFY_CLIENT } from './auth.service';
+import { AuthService, InvalidCurrentPasswordError, MfaCodeRequiredError, SUPABASE_CLIENT, SUPABASE_VERIFY_CLIENT } from './auth.service';
+
+function mfaMock() {
+  return {
+    getAuthenticatorAssuranceLevel: vi.fn(),
+    listFactors: vi.fn(),
+    challenge: vi.fn(),
+    verify: vi.fn(),
+  };
+}
+
+/** Conta com TOTP verificado e sessão ainda AAL1 */
+function requireMfa(mfa: ReturnType<typeof mfaMock>) {
+  mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal1', nextLevel: 'aal2' }, error: null });
+  mfa.listFactors.mockResolvedValue({ data: { totp: [{ id: 'factor-id', status: 'verified' }] }, error: null });
+  mfa.challenge.mockResolvedValue({ data: { id: 'challenge-id' }, error: null });
+  mfa.verify.mockResolvedValue({ error: null });
+}
 
 const supabase = {
   onAuthStateChange: vi.fn(),
@@ -10,6 +27,7 @@ const supabase = {
   resetPasswordForEmail: vi.fn(),
   updateUser: vi.fn(),
   signOut: vi.fn(),
+  mfa: mfaMock(),
 };
 
 describe('AuthService password recovery', () => {
@@ -27,6 +45,7 @@ describe('AuthService password recovery', () => {
     supabase.resetPasswordForEmail.mockResolvedValue({ error: null });
     supabase.updateUser.mockResolvedValue({ error: null });
     supabase.signOut.mockResolvedValue({ error: null });
+    supabase.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: null });
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), { provide: SUPABASE_CLIENT, useValue: { auth: supabase } }],
     });
@@ -142,6 +161,30 @@ describe('AuthService password recovery', () => {
     supabase.signOut.mockResolvedValueOnce({ error: signOutError });
     await expect(auth.signOutRecovery()).rejects.toBe(signOutError);
   });
+
+  it('elevates the recovery session to AAL2 before saving when the account has MFA', async () => {
+    requireMfa(supabase.mfa);
+    const auth = TestBed.inject(AuthService);
+    notify('PASSWORD_RECOVERY', session);
+    await expect(auth.pendingMfaFactorId()).resolves.toBe('factor-id');
+    await expect(auth.updateRecoveredPassword('Password1')).rejects.toBeInstanceOf(MfaCodeRequiredError);
+    expect(supabase.updateUser).not.toHaveBeenCalled();
+
+    await auth.updateRecoveredPassword('Password1', '123456');
+    expect(supabase.mfa.verify).toHaveBeenCalledWith({ factorId: 'factor-id', challengeId: 'challenge-id', code: '123456' });
+    expect(supabase.mfa.verify.mock.invocationCallOrder[0]).toBeLessThan(supabase.updateUser.mock.invocationCallOrder[0]);
+    expect(supabase.updateUser).toHaveBeenCalledWith({ password: 'Password1' });
+  });
+
+  it('does not save the password when the MFA code is rejected', async () => {
+    requireMfa(supabase.mfa);
+    const codeError = { code: 'mfa_verification_failed' };
+    supabase.mfa.verify.mockResolvedValue({ error: codeError });
+    const auth = TestBed.inject(AuthService);
+    notify('PASSWORD_RECOVERY', session);
+    await expect(auth.updateRecoveredPassword('Password1', '000000')).rejects.toBe(codeError);
+    expect(supabase.updateUser).not.toHaveBeenCalled();
+  });
 });
 
 describe('AuthService with the Supabase client', () => {
@@ -178,10 +221,13 @@ describe('AuthService with the Supabase client', () => {
 
   it('accepts a recovery callback processed by the real SDK', async () => {
     const expiresAt = Math.floor(Date.now() / 1000) + 3600;
+    // O SDK decodifica o token para saber o nível de MFA (AAL) antes de gravar a senha
+    const encode = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+    const accessToken = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: 'user-id', aal: 'aal1', amr: [], exp: expiresAt })}.c2lnbmF0dXJl`;
     window.history.replaceState(
       {},
       '',
-      `/reset-password#access_token=test-token&refresh_token=test-refresh&expires_in=3600&expires_at=${expiresAt}&token_type=bearer&type=recovery`,
+      `/reset-password#access_token=${accessToken}&refresh_token=test-refresh&expires_in=3600&expires_at=${expiresAt}&token_type=bearer&type=recovery`,
     );
     const fetch = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify({
       id: 'user-id',
@@ -220,6 +266,7 @@ describe('AuthService account security', () => {
     onAuthStateChange: vi.fn(),
     getUser: vi.fn(),
     updateUser: vi.fn(),
+    mfa: mfaMock(),
   };
   const verify = { signInWithPassword: vi.fn(), signOut: vi.fn() };
 
@@ -227,6 +274,7 @@ describe('AuthService account security', () => {
     vi.clearAllMocks();
     main.getUser.mockResolvedValue({ data: { user: { email: 'ana@exemplo.com', new_email: 'ana.novo@exemplo.com' } }, error: null });
     main.updateUser.mockResolvedValue({ error: null });
+    main.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: null });
     verify.signInWithPassword.mockResolvedValue({ error: null });
     verify.signOut.mockResolvedValue({ error: null });
     TestBed.configureTestingModule({
@@ -251,6 +299,27 @@ describe('AuthService account security', () => {
     const auth = TestBed.inject(AuthService);
     await expect(auth.changePassword('errada', 'novaSenha1')).rejects.toBeInstanceOf(InvalidCurrentPasswordError);
     expect(main.updateUser).not.toHaveBeenCalled();
+  });
+
+  it('asks for the MFA code and verifies it before changing the password of an AAL1 session', async () => {
+    requireMfa(main.mfa);
+    const auth = TestBed.inject(AuthService);
+    await expect(auth.changePassword('antiga123', 'novaSenha1')).rejects.toBeInstanceOf(MfaCodeRequiredError);
+    expect(verify.signInWithPassword).not.toHaveBeenCalled();
+    expect(main.updateUser).not.toHaveBeenCalled();
+
+    await auth.changePassword('antiga123', 'novaSenha1', '654321');
+    expect(main.mfa.verify).toHaveBeenCalledWith({ factorId: 'factor-id', challengeId: 'challenge-id', code: '654321' });
+    expect(main.updateUser).toHaveBeenCalledWith({ password: 'novaSenha1', current_password: 'antiga123' });
+  });
+
+  it('does not ask for the MFA code when the session is already AAL2', async () => {
+    requireMfa(main.mfa);
+    main.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal2', nextLevel: 'aal2' }, error: null });
+    const auth = TestBed.inject(AuthService);
+    await auth.changePassword('antiga123', 'novaSenha1');
+    expect(main.mfa.verify).not.toHaveBeenCalled();
+    expect(main.updateUser).toHaveBeenCalled();
   });
 
   it('requests a login e-mail change and reads the pending address', async () => {

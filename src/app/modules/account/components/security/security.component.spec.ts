@@ -17,11 +17,11 @@ describe('SecurityComponent', () => {
   const toast = { error: vi.fn(), success: vi.fn(), warning: vi.fn() };
   let fixture: ComponentFixture<SecurityComponent>;
 
-  async function render(options: { mfaActive?: boolean; pending?: string | null; required?: boolean } = {}) {
+  async function render(options: { mfaActive?: boolean; pending?: string | null; required?: boolean; aal1?: boolean } = {}) {
     auth.getCurrentUserEmail.mockResolvedValue('ana@exemplo.com');
     auth.getPendingEmail.mockResolvedValue(options.pending ?? null);
     auth.getTotpFactorStatus.mockResolvedValue({
-      factors: options.mfaActive === false ? [] : [{ id: 'f1', status: 'verified' }], currentLevel: 'aal2', nextLevel: 'aal2',
+      factors: options.mfaActive === false ? [] : [{ id: 'f1', status: 'verified' }], currentLevel: options.aal1 ? 'aal1' : 'aal2', nextLevel: 'aal2',
     });
     TestBed.configureTestingModule({ imports: [SecurityComponent], providers: [
       provideRouter([]), { provide: AuthService, useValue: auth }, { provide: ToastService, useValue: toast },
@@ -60,33 +60,55 @@ describe('SecurityComponent', () => {
   it('changes the password after validating the form', async () => {
     const { host, component } = await render();
     const form = component['passwordForm'];
-    form.setValue({ current: 'antiga123', password: 'curta', confirmation: 'curta' });
+    form.patchValue({ current: 'antiga123', password: 'curta', confirmation: 'curta' });
     await component['changePassword']();
     expect(auth.changePassword).not.toHaveBeenCalled();
-    form.setValue({ current: 'antiga123', password: 'novaSenha1', confirmation: 'outraSenha1' });
+    form.patchValue({ current: 'antiga123', password: 'novaSenha1', confirmation: 'outraSenha1' });
     expect(form.hasError('mismatch')).toBe(true);
 
     auth.changePassword.mockResolvedValue(undefined);
-    form.setValue({ current: 'antiga123', password: 'novaSenha1', confirmation: 'novaSenha1' });
+    form.patchValue({ current: 'antiga123', password: 'novaSenha1', confirmation: 'novaSenha1' });
     host.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
     await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Senha atualizada.'));
-    expect(auth.changePassword).toHaveBeenCalledWith('antiga123', 'novaSenha1');
-    expect(form.getRawValue()).toEqual({ current: '', password: '', confirmation: '' });
+    expect(auth.changePassword).toHaveBeenCalledWith('antiga123', 'novaSenha1', undefined);
+    expect(form.getRawValue()).toEqual({ current: '', password: '', confirmation: '', mfaCode: '' });
   });
 
   it('reports a wrong current password and other auth errors', async () => {
     const { component } = await render();
     const form = component['passwordForm'];
     auth.changePassword.mockRejectedValueOnce(new InvalidCurrentPasswordError());
-    form.setValue({ current: 'errada123', password: 'novaSenha1', confirmation: 'novaSenha1' });
+    form.patchValue({ current: 'errada123', password: 'novaSenha1', confirmation: 'novaSenha1' });
     await component['changePassword']();
     expect(toast.error).toHaveBeenCalledWith('A senha atual está incorreta.');
     expect(form.controls.current.value).toBe('');
 
     auth.changePassword.mockRejectedValueOnce(new AuthError('same', 422, 'same_password'));
-    form.setValue({ current: 'antiga123', password: 'novaSenha1', confirmation: 'novaSenha1' });
+    form.patchValue({ current: 'antiga123', password: 'novaSenha1', confirmation: 'novaSenha1' });
     await component['changePassword']();
     expect(toast.error).toHaveBeenCalledWith('A nova senha deve ser diferente da senha atual.');
+  });
+
+  it('asks for the authenticator code when the session is not AAL2 yet', async () => {
+    const { host, component } = await render({ aal1: true });
+    fixture.detectChanges();
+    expect(host.querySelector('input[formControlName="mfaCode"]')).not.toBeNull();
+    const form = component['passwordForm'];
+    form.patchValue({ current: 'antiga123', password: 'novaSenha1', confirmation: 'novaSenha1' });
+    await component['changePassword']();
+    expect(auth.changePassword).not.toHaveBeenCalled();
+
+    auth.changePassword.mockRejectedValueOnce(new AuthError('bad code', 422, 'mfa_verification_failed'));
+    form.patchValue({ mfaCode: '000000' });
+    await component['changePassword']();
+    expect(toast.error).toHaveBeenCalledWith('Código de verificação inválido ou expirado. Confira o aplicativo autenticador.');
+    expect(form.controls.mfaCode.value).toBe('');
+
+    auth.changePassword.mockResolvedValue(undefined);
+    form.patchValue({ current: 'antiga123', password: 'novaSenha1', confirmation: 'novaSenha1', mfaCode: '123456' });
+    await component['changePassword']();
+    expect(auth.changePassword).toHaveBeenLastCalledWith('antiga123', 'novaSenha1', '123456');
+    expect(component['mfaCodeRequired']()).toBe(false);
   });
 
   it('requests a login e-mail change that waits for confirmation', async () => {

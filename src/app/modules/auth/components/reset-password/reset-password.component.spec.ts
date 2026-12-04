@@ -11,6 +11,7 @@ describe('ResetPasswordComponent', () => {
     initializePasswordRecovery: vi.fn(),
     updateRecoveredPassword: vi.fn(),
     signOutRecovery: vi.fn(),
+    pendingMfaFactorId: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -18,6 +19,7 @@ describe('ResetPasswordComponent', () => {
     auth.initializePasswordRecovery.mockResolvedValue(true);
     auth.updateRecoveredPassword.mockResolvedValue(undefined);
     auth.signOutRecovery.mockResolvedValue(undefined);
+    auth.pendingMfaFactorId.mockResolvedValue(null);
     await TestBed.configureTestingModule({
       imports: [ResetPasswordComponent],
       providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
@@ -79,7 +81,7 @@ describe('ResetPasswordComponent', () => {
     expect(element.querySelector('#confirm-password-error')).toBeNull();
     submit(element);
     await fixture.whenStable();
-    expect(auth.updateRecoveredPassword).toHaveBeenCalledWith('Password1');
+    expect(auth.updateRecoveredPassword).toHaveBeenCalledWith('Password1', undefined);
     expect(auth.signOutRecovery).toHaveBeenCalledOnce();
     expect(element.querySelector('[role="status"]')?.textContent).toContain('senha foi redefinida');
   });
@@ -182,6 +184,30 @@ describe('ResetPasswordComponent', () => {
     await fixture.whenStable();
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('Solicite outro link');
     expect(element.querySelector('form')).toBeNull();
+  });
+
+  it('asks for the authenticator code when the account has MFA', async () => {
+    auth.pendingMfaFactorId.mockResolvedValue('factor-id');
+    const fixture = await render();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('#mfa-code')).not.toBeNull();
+    setValue(element, '#new-password', 'Password1');
+    setValue(element, '#confirm-password', 'Password1');
+    submit(element);
+    await fixture.whenStable();
+    expect(auth.updateRecoveredPassword).not.toHaveBeenCalled();
+
+    auth.updateRecoveredPassword.mockRejectedValueOnce(new AuthApiError('bad code', 422, 'mfa_verification_failed'));
+    setValue(element, '#mfa-code', '000000');
+    submit(element);
+    await fixture.whenStable();
+    expect(TestBed.inject(ToastService).toasts().at(-1)?.message).toContain('Código de verificação inválido');
+    expect(element.querySelector<HTMLInputElement>('#mfa-code')!.value).toBe('');
+
+    setValue(element, '#mfa-code', '123456');
+    submit(element);
+    await fixture.whenStable();
+    expect(auth.updateRecoveredPassword).toHaveBeenLastCalledWith('Password1', '123456');
   });
 
   it('preserves success and warns if local sign-out fails', async () => {

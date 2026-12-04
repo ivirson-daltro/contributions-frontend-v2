@@ -27,6 +27,13 @@ export class InvalidCurrentPasswordError extends Error {
   }
 }
 
+/** A conta tem verificação em duas etapas e a sessão ainda não foi elevada (AAL2): é preciso o código do autenticador */
+export class MfaCodeRequiredError extends Error {
+  constructor() {
+    super('Código da verificação em duas etapas obrigatório.');
+  }
+}
+
 /** Cliente sem sessão persistida, só para conferir a senha atual sem tocar na sessão do usuário (nem no nível de MFA) */
 export const SUPABASE_VERIFY_CLIENT = new InjectionToken('Supabase password verification client', {
   factory: () =>
@@ -140,8 +147,9 @@ export class AuthService {
     });
   }
 
-  async updateRecoveredPassword(password: string): Promise<void> {
+  async updateRecoveredPassword(password: string, mfaCode?: string): Promise<void> {
     if (!this.recoveryReady) throw new RecoverySessionUnavailableError();
+    await this.ensureAal2(mfaCode);
     const { error } = await this.supabase.auth.updateUser({ password });
     if (error) throw error;
     this.recoveryReady = false;
@@ -201,9 +209,11 @@ export class AuthService {
    * Troca a senha do usuário logado. A senha atual é conferida numa sessão à parte (encerrada em seguida),
    * para que um terceiro com a sessão aberta não consiga trocá-la.
    */
-  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  async changePassword(currentPassword: string, newPassword: string, mfaCode?: string): Promise<void> {
     const email = await this.getCurrentUserEmail();
     if (!email) throw new InvalidCurrentPasswordError();
+    const mfaFactorId = await this.pendingMfaFactorId();
+    if (mfaFactorId && !mfaCode) throw new MfaCodeRequiredError();
     const { error: checkError } = await this.verifyClient.auth.signInWithPassword({
       email,
       password: currentPassword,
@@ -214,6 +224,7 @@ export class AuthService {
       throw checkError;
     }
     await this.verifyClient.auth.signOut({ scope: 'local' }).catch(() => undefined);
+    if (mfaFactorId) await this.verifyTotp(mfaFactorId, mfaCode!);
 
     const { error } = await this.supabase.auth.updateUser({
       password: newPassword,
@@ -234,6 +245,25 @@ export class AuthService {
     const { data, error } = await this.supabase.auth.getUser();
     if (error) throw error;
     return data.user.new_email ?? null;
+  }
+
+  /**
+   * Fator TOTP a confirmar antes de trocar senha ou e-mail: o Supabase exige sessão AAL2 quando a conta
+   * tem MFA ativo (erro insufficient_aal). null quando a sessão já é AAL2 ou a conta não tem MFA.
+   */
+  async pendingMfaFactorId(): Promise<string | null> {
+    const { data, error } = await this.supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error) throw error;
+    if (data.currentLevel === 'aal2' || data.nextLevel !== 'aal2') return null;
+    const [factor] = await this.getVerifiedTotpFactors();
+    return factor?.id ?? null;
+  }
+
+  private async ensureAal2(mfaCode?: string): Promise<void> {
+    const factorId = await this.pendingMfaFactorId();
+    if (!factorId) return;
+    if (!mfaCode) throw new MfaCodeRequiredError();
+    await this.verifyTotp(factorId, mfaCode);
   }
 
   async getVerifiedTotpFactors() {

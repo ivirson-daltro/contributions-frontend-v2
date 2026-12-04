@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, inj
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { isAuthError, isAuthRetryableFetchError } from '@supabase/supabase-js';
-import { AuthService, InvalidCurrentPasswordError } from '../../../../core/auth/services/auth.service';
+import { AuthService, InvalidCurrentPasswordError, MfaCodeRequiredError } from '../../../../core/auth/services/auth.service';
 import { ToastService } from '../../../../core/ui/toast.service';
 
 const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).+$/;
@@ -43,7 +43,10 @@ export class SecurityComponent implements OnInit {
       validators: [Validators.required, Validators.minLength(8), Validators.pattern(PASSWORD_RULE)],
     }),
     confirmation: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    mfaCode: new FormControl('', { nonNullable: true }),
   }, { validators: passwordsMatch });
+  /** Conta com MFA e sessão ainda AAL1: o Supabase exige o código para gravar a senha */
+  protected readonly mfaCodeRequired = signal(false);
 
   protected readonly newEmail = new FormControl('', {
     nonNullable: true,
@@ -54,7 +57,7 @@ export class SecurityComponent implements OnInit {
     void this.load();
   }
 
-  protected invalid(control: 'current' | 'password' | 'confirmation'): boolean {
+  protected invalid(control: 'current' | 'password' | 'confirmation' | 'mfaCode'): boolean {
     const field = this.passwordForm.controls[control];
     if (control === 'confirmation' && this.passwordForm.hasError('mismatch')) return field.touched || field.dirty;
     return field.invalid && (field.touched || field.dirty);
@@ -68,16 +71,22 @@ export class SecurityComponent implements OnInit {
     if (this.savingPassword()) return;
     this.passwordForm.markAllAsTouched();
     if (this.passwordForm.invalid) return;
-    const { current, password } = this.passwordForm.getRawValue();
+    const { current, password, mfaCode } = this.passwordForm.getRawValue();
     this.savingPassword.set(true);
     try {
-      await this.auth.changePassword(current, password);
+      await this.auth.changePassword(current, password, this.mfaCodeRequired() ? mfaCode : undefined);
       if (this.destroyRef.destroyed) return;
       this.passwordForm.reset();
+      // A sessão agora é AAL2: as próximas trocas não pedem o código de novo
+      this.setMfaCodeRequired(false);
       this.toast.success('Senha atualizada.');
     } catch (error) {
       if (this.destroyRef.destroyed) return;
       this.toast.error(this.passwordError(error));
+      if (error instanceof MfaCodeRequiredError) this.setMfaCodeRequired(true);
+      if (isAuthError(error) && (error.code === 'mfa_verification_failed' || error.code === 'mfa_challenge_expired')) {
+        this.passwordForm.controls.mfaCode.setValue('');
+      }
       if (error instanceof InvalidCurrentPasswordError) this.passwordForm.controls.current.setValue('');
     } finally {
       if (!this.destroyRef.destroyed) this.savingPassword.set(false);
@@ -134,14 +143,26 @@ export class SecurityComponent implements OnInit {
       this.loginEmail.set(email);
       this.pendingEmail.set(pending);
       this.mfa.set({ active: status.factors.some((factor) => factor.status === 'verified') });
+      this.setMfaCodeRequired(status.currentLevel !== 'aal2' && status.nextLevel === 'aal2');
     } catch {
       if (!this.destroyRef.destroyed) this.toast.error('Não foi possível carregar os dados de segurança da conta.');
     }
   }
 
+  private setMfaCodeRequired(required: boolean): void {
+    this.mfaCodeRequired.set(required);
+    const control = this.passwordForm.controls.mfaCode;
+    control.setValidators(required ? [Validators.required, Validators.pattern(/^\d{6}$/)] : []);
+    control.updateValueAndValidity();
+  }
+
   private passwordError(error: unknown): string {
     if (error instanceof InvalidCurrentPasswordError) return 'A senha atual está incorreta.';
+    if (error instanceof MfaCodeRequiredError) return 'Informe o código do aplicativo autenticador para trocar a senha.';
     if (isAuthError(error)) {
+      if (error.code === 'mfa_verification_failed' || error.code === 'mfa_challenge_expired') {
+        return 'Código de verificação inválido ou expirado. Confira o aplicativo autenticador.';
+      }
       if (error.code === 'same_password') return 'A nova senha deve ser diferente da senha atual.';
       if (error.code === 'weak_password') return 'A senha não atende aos requisitos de segurança. Escolha uma senha mais forte.';
       if (error.code === 'insufficient_aal') return 'Confirme a verificação em duas etapas antes de trocar a senha.';

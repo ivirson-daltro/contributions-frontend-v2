@@ -31,6 +31,16 @@
             <small class="error">{{ passwordForm.hasError('mismatch') ? 'As senhas devem ser iguais.' : 'Confirme a nova senha.' }}</small>
           }
         </label>
+        @if (mfaCodeRequired()) {
+          <label [class.has-error]="invalid('mfaCode')">Código do autenticador *
+            <input formControlName="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
+            @if (invalid('mfaCode')) {
+              <small class="error">Informe os 6 dígitos do código.</small>
+            } @else {
+              <small class="muted">Sua conta usa verificação em duas etapas.</small>
+            }
+          </label>
+        }
         <label>E-mail de login
           <input [value]="loginEmail() ?? ''" readonly />
         </label>

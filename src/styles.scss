@@ -52,7 +52,8 @@ textarea {
   resize: vertical;
 }
 
-:is(app-expense-form, app-payable-form, app-payment-form) input:not([type='checkbox']):not([type='radio']):not([type='file']):disabled,
+:is(app-expense-form, app-payable-form, app-payment-form)
+  input:not([type='checkbox']):not([type='radio']):not([type='file']):disabled,
 :is(app-expense-form, app-payable-form, app-payment-form) select:disabled,
 :is(app-expense-form, app-payable-form, app-payment-form) textarea:disabled {
   background: var(--color-disabled-background);
@@ -198,7 +199,7 @@ textarea:focus-visible {
   --color-constant-black: var(--color-neutral-1000);
   --color-constant-white: var(--color-neutral-000);
   color-scheme: light;
-  font-size: 126.5%;
+  font-size: 115%;
   font-family: Inter, 'Segoe UI', Arial, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -706,6 +707,13 @@ a {
   display: block;
   margin-top: 5px;
   color: #b42338;
+  font-size: 0.625rem;
+}
+
+.field > .field-hint {
+  display: block;
+  margin-top: 5px;
+  color: #7b8298;
   font-size: 0.625rem;
 }
 
@@ -2478,7 +2486,6 @@ $spacing-sizes: (
     .tenant-table tbody tr:hover {
       background: #2b3044;
     }
-
 
     .empty-tenants p,
     .platform-footer,

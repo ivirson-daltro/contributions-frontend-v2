@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { isAuthError, isAuthRetryableFetchError, isAuthSessionMissingError } from '@supabase/supabase-js';
-import { AuthService, RecoverySessionUnavailableError } from '../../../../core/auth/services/auth.service';
+import { AuthService, MfaCodeRequiredError, RecoverySessionUnavailableError } from '../../../../core/auth/services/auth.service';
 import { GlobalLoadingService } from '../../../../core/ui/global-loading.service';
 import { ToastService } from '../../../../core/ui/toast.service';
 
@@ -47,11 +47,18 @@ export class ResetPasswordComponent implements OnInit {
       validators: [Validators.required, Validators.minLength(8), Validators.pattern(/^(?=.*[A-Za-z])(?=.*\d).+$/)],
     }),
     confirmation: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    mfaCode: new FormControl('', { nonNullable: true }),
   }, { validators: matchingPasswords });
+  /** A conta tem verificação em duas etapas: o Supabase só grava a senha após confirmar o código */
+  protected readonly mfaRequired = signal(false);
 
   async ngOnInit(): Promise<void> {
     try {
-      const valid = await this.loading.track(() => this.auth.initializePasswordRecovery());
+      const valid = await this.loading.track(async () => {
+        const ok = await this.auth.initializePasswordRecovery();
+        if (ok) this.setMfaRequired((await this.auth.pendingMfaFactorId()) !== null);
+        return ok;
+      });
       this.view.set(valid ? 'ready' : 'invalid');
     } catch {
       this.view.set('error');
@@ -63,13 +70,21 @@ export class ResetPasswordComponent implements OnInit {
     if (this.isSubmitting() || this.view() !== 'ready') return;
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
-    const { password } = this.form.getRawValue();
+    const { password, mfaCode } = this.form.getRawValue();
 
     this.isSubmitting.set(true);
     try {
-      await this.loading.track(() => this.auth.updateRecoveredPassword(password));
+      await this.loading.track(() =>
+        this.auth.updateRecoveredPassword(password, this.mfaRequired() ? mfaCode : undefined),
+      );
     } catch (error) {
-      if (
+      if (error instanceof MfaCodeRequiredError) {
+        this.setMfaRequired(true);
+        this.toast.error('Informe o código do aplicativo autenticador para redefinir a senha.');
+      } else if (isAuthError(error) && (error.code === 'mfa_verification_failed' || error.code === 'mfa_challenge_expired')) {
+        this.form.controls.mfaCode.setValue('');
+        this.toast.error('Código de verificação inválido ou expirado. Confira o aplicativo autenticador.');
+      } else if (
         error instanceof RecoverySessionUnavailableError ||
         isAuthSessionMissingError(error) ||
         (isAuthError(error) && error.code !== undefined && unavailableSessionCodes.has(error.code))
@@ -99,5 +114,11 @@ export class ResetPasswordComponent implements OnInit {
     } finally {
       this.isSubmitting.set(false);
     }
+  }
+
+  private setMfaRequired(required: boolean): void {
+    this.mfaRequired.set(required);
+    this.form.controls.mfaCode.setValidators(required ? [Validators.required, Validators.pattern(/^\d{6}$/)] : []);
+    this.form.controls.mfaCode.updateValueAndValidity();
   }
 }
