@@ -1,3 +1,4 @@
+import { isProjectStorageUrl } from '../../../core/storage/storage-url';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -72,7 +73,7 @@ export class ExpensesService {
 
   upload(reservation: UploadReservation, file: File, mimeType: string): Promise<void> {
     const url = new URL(reservation.uploadUrl);
-    if (url.origin !== new URL(environment.supabase.url).origin || url.protocol !== 'https:') {
+    if (!isProjectStorageUrl(url)) {
       throw new Error('URL de upload inválida.');
     }
     return firstValueFrom(this.http.put<void>(url.href, file, {
@@ -89,7 +90,7 @@ export class ExpensesService {
   async attachmentDownloadUrl(token: string, tenantId: string, id: string): Promise<string> {
     const response = await this.attachmentUrl(token, tenantId, id);
     const url = new URL(response.url);
-    if (url.protocol !== 'https:' || url.origin !== new URL(environment.supabase.url).origin) {
+    if (!isProjectStorageUrl(url)) {
       throw new Error('URL de comprovante inválida.');
     }
     return url.href;

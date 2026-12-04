@@ -1,3 +1,4 @@
+import { isProjectStorageUrl } from '../../../core/storage/storage-url';
 import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -34,7 +35,7 @@ export class DocumentsService {
       `${this.base}/${encodeURIComponent(fileId)}/url`, { headers: this.headers(token, tenantId) },
     ));
     const url = new URL(response.url);
-    if (url.protocol !== 'https:' || url.origin !== new URL(environment.supabase.url).origin) {
+    if (!isProjectStorageUrl(url)) {
       throw new Error('URL de documento inválida.');
     }
     return url.href;
@@ -49,7 +50,7 @@ export class DocumentsService {
       fileName: file.name, mimeType, sizeBytes: file.size,
     }, { headers: this.headers(token, tenantId) }));
     const url = new URL(reservation.uploadUrl);
-    if (url.origin !== new URL(environment.supabase.url).origin || url.protocol !== 'https:') {
+    if (!isProjectStorageUrl(url)) {
       throw new Error('URL de envio inválida.');
     }
     await firstValueFrom(this.http.put<void>(url.href, file, { headers: new HttpHeaders({ 'Content-Type': mimeType }) }));

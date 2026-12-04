@@ -44,3 +44,8 @@ __screenshots__/
 Thumbs.db
 
 /src/environments/environment.ts
+
+# E2E
+e2e/.fixture.json
+test-results/
+playwright-report/

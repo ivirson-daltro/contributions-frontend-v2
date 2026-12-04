@@ -151,7 +151,7 @@ describe('TenantDashboardComponent', () => {
     const card = (fixture.nativeElement as HTMLElement).querySelectorAll('.overview-card')[3];
     expect(card.textContent).toContain('Missões');
     expect(card.textContent).toContain('R$ 340,00');
-    expect(card.textContent).toContain('sem descontar despesas');
+    expect(card.textContent).toContain('Total recebido acumulado');
     expect(card.querySelector('select')).toBeNull();
   });
 

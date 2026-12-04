@@ -1,0 +1,108 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { fixture, login, loginAs, tenantPath } from './support';
+
+/**
+ * Administração da igreja: acesso dos perfis por igreja (§5.3), convite e aceite (F04),
+ * pedido de cancelamento visto pela plataforma (RN-1.6, RN-21.8) e exportação (RN-1.5).
+ * Cada teste devolve a igreja A ao estado inicial.
+ */
+
+const nav = (page: Page) => page.getByRole('navigation', { name: 'Navegação da igreja' });
+
+async function newPage(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({ baseURL: 'http://127.0.0.1:4300', locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
+  return context.newPage();
+}
+
+test('acesso dos perfis: liberar contribuições ao Secretário muda o menu dele e restaurar volta ao padrão', async ({ page, browser }) => {
+  await loginAs(page, 'TENANT_ADMIN');
+  await page.goto(tenantPath('access'));
+  const cell = page.getByRole('combobox', { name: /^Contribuições · Secret/ });
+  await expect(cell).toHaveValue('NONE');
+  await cell.selectOption('READ');
+  await expect(page.getByText('Padrão: Sem acesso')).toBeVisible();
+  await page.getByRole('button', { name: 'Salvar alterações' }).click();
+  await expect(page.getByRole('button', { name: 'Salvar alterações' })).toBeDisabled();
+
+  const secretary = await newPage(browser);
+  await loginAs(secretary, 'SECRETARY');
+  await expect(nav(secretary).getByRole('link', { name: 'Contribuições', exact: true })).toBeVisible();
+  await secretary.goto(tenantPath('contributions'));
+  await expect(secretary.getByRole('cell', { name: /Maria A/ }).first()).toBeVisible();
+  await expect(secretary.getByRole('button', { name: 'Nova contribuição' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Restaurar padrão' }).click();
+  await page.getByRole('button', { name: 'Salvar alterações' }).click();
+  await expect(page.getByRole('button', { name: 'Restaurar padrão' })).toBeDisabled();
+  await expect(cell).toHaveValue('NONE');
+
+  await secretary.reload();
+  await expect(secretary.getByRole('heading', { name: 'Acesso não disponível' })).toBeVisible();
+  await secretary.context().close();
+});
+
+test('convite: o administrador gera o link e a pessoa cria o acesso com o perfil convidado', async ({ page, browser }) => {
+  await loginAs(page, 'TENANT_ADMIN');
+  await page.goto(tenantPath('users'));
+  await page.getByPlaceholder('pessoa@exemplo.com').fill('novo.fiscal@example.test');
+  await page.locator('label.role-option').filter({ hasText: /Conselho fiscal|Fiscal/ }).getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Gerar link de convite' }).click();
+  const link = page.getByRole('textbox', { name: 'Link do convite' });
+  await expect(link).toBeVisible();
+  const url = new URL(await link.inputValue());
+
+  const guest = await newPage(browser);
+  await guest.goto(`${url.pathname}${url.search}${url.hash}`);
+  await expect(guest.getByRole('heading', { name: 'Você foi convidado' })).toBeVisible();
+  await guest.getByLabel('Nome de exibição').fill('Novo Fiscal');
+  await guest.locator('#invite-password').fill('Senha123forte');
+  await guest.getByRole('button', { name: /Aceitar|Criar|Confirmar/ }).click();
+  await expect(guest.getByRole('heading', { name: 'Convite aceito!' })).toBeVisible();
+
+  await login(guest, 'novo.fiscal@example.test', 'Senha123forte');
+  await expect(guest).toHaveURL(new RegExp(`/tenant/${fixture().tenants.A.slug}`));
+  await expect(nav(guest).getByRole('link', { name: 'Auditoria', exact: true })).toBeVisible();
+  await expect(nav(guest).getByRole('link', { name: 'Configurações', exact: true })).toHaveCount(0);
+  await guest.context().close();
+});
+
+test('pedido de cancelamento: a igreja registra, a plataforma vê na grade e a igreja retira', async ({ page, browser }) => {
+  const data = fixture();
+  await loginAs(page, 'TENANT_ADMIN');
+  await page.goto(tenantPath('settings'));
+  await page.getByRole('button', { name: 'Solicitar encerramento' }).click();
+  const reason = page.getByLabel(/Motivo do cancelamento/);
+  await reason.fill('abc');
+  await expect(page.getByRole('button', { name: 'Registrar pedido' })).toBeDisabled();
+  await reason.fill('Igreja vai se fundir com outra congregação');
+  await page.getByRole('button', { name: 'Registrar pedido' }).click();
+  await expect(page.getByText('Pedido de cancelamento registrado', { exact: true })).toBeVisible();
+
+  const platform = await newPage(browser);
+  await login(platform, data.platformAdmin);
+  await platform.goto('/platform/tenants');
+  const row = platform.getByRole('row').filter({ hasText: data.tenants.A.name });
+  await expect(row).toContainText('Cancelamento solicitado');
+  await expect(platform.getByRole('row').filter({ hasText: data.tenants.B.name })).not.toContainText('Cancelamento solicitado');
+
+  await page.getByRole('button', { name: 'Retirar pedido' }).click();
+  await expect(page.getByRole('button', { name: 'Solicitar encerramento' })).toBeVisible();
+  await platform.reload();
+  await expect(platform.getByRole('row').filter({ hasText: data.tenants.A.name })).not.toContainText('Cancelamento solicitado');
+  await platform.context().close();
+});
+
+test('exportação dos dados gera a planilha na hora', async ({ page }) => {
+  await loginAs(page, 'TENANT_ADMIN');
+  await page.goto(tenantPath('settings'));
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exportar para Excel' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^exportacao-\d{4}-\d{2}-\d{2}\.xlsx$/);
+});
+
+test('auditoria lista as ações registradas', async ({ page }) => {
+  await loginAs(page, 'TENANT_ADMIN');
+  await page.goto(tenantPath('audit'));
+  await expect(page.getByRole('heading', { level: 1, name: 'Auditoria' })).toBeVisible();
+  await expect(page.getByRole('row').nth(1)).toBeVisible();
+});

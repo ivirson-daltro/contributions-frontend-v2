@@ -119,7 +119,7 @@
       @if (summary(); as data) {
         @if (data.customCard.contributionTypeId) {
           <strong>{{ formatNullableCurrency(data.customCard.total) }}</strong>
-          <span class="card-caption">Total recebido acumulado · sem descontar despesas</span>
+          <span class="card-caption">Total recebido acumulado</span>
         } @else {
           <strong>{{ formatNullableCurrency(data.balance.accumulated) }}</strong>
           <span class="card-caption">Acumulado · saldo parcial</span>
@@ -320,33 +320,33 @@
         <div>
           @if (summary(); as data) {
             <strong>{{ formatCurrency(data.constructionOffering.total) }}</strong>
-            <span>Ofertas de construção</span>
+            <span>Ofertas de construção no mês</span>
           } @else {
             <strong>—</strong>
-            <span>Ofertas de construção</span>
+            <span>Ofertas de construção no mês</span>
           }
         </div>
       </div>
     </section>
 
     @if (canWriteContributions()) {
-    <section class="side-card action-card">
-      <h2>O que você precisa fazer?</h2>
-      <a
-        class="primary-dashboard-action"
-        [routerLink]="['/tenant', tenantSlug, 'contributions']"
-        [queryParams]="{ new: '1' }"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/plus.svg#plus" /></svg>
-        Nova contribuição
-      </a>
-      <button class="secondary-dashboard-action" type="button" disabled>
-        Consultar fechamento mensal
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <use href="icons/arrow-right.svg#arrow-right" />
-        </svg>
-      </button>
-    </section>
+      <section class="side-card action-card">
+        <h2>O que você precisa fazer?</h2>
+        <a
+          class="primary-dashboard-action"
+          [routerLink]="['/tenant', tenantSlug, 'contributions']"
+          [queryParams]="{ new: '1' }"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/plus.svg#plus" /></svg>
+          Nova contribuição
+        </a>
+        <button class="secondary-dashboard-action" type="button" disabled>
+          Consultar fechamento mensal
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <use href="icons/arrow-right.svg#arrow-right" />
+          </svg>
+        </button>
+      </section>
     }
   </div>
 
