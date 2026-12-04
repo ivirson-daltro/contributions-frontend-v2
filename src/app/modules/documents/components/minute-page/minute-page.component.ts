@@ -28,7 +28,7 @@ export class MinutePageComponent implements OnInit {
   protected readonly formatDate = formatDate;
   protected readonly pageRange = pageRange;
   protected readonly tenant = this.context.current;
-  protected readonly canWrite = computed(() => canWriteDocuments(this.tenant()?.membership.roles ?? []));
+  protected readonly canWrite = computed(() => canWriteDocuments(this.tenant()?.membership));
   protected readonly minuteId = this.route.snapshot.paramMap.get('minuteId') ?? '';
   protected readonly minute = signal<MinuteDetail | null>(null);
   /** Ata de PDF que quem pode editar consegue preencher com "Trazer texto do PDF" */

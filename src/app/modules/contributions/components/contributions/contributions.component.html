@@ -7,6 +7,7 @@
   </header>
 
   <div class="d-flex justify-content-end">
+    @if (canReport()) {
     <button
       type="button"
       class="contributions-button secondary report-button me-2"
@@ -19,6 +20,8 @@
       </svg>
       Gerar relatório
     </button>
+    }
+    @if (canWrite()) {
     <button
       type="button"
       class="contributions-button primary new-contribution-button"
@@ -28,6 +31,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/plus.svg#plus" /></svg>
       Nova contribuição
     </button>
+    }
   </div>
 
   @if (catalogError()) {
@@ -142,7 +146,7 @@
                   </td>
                   <td class="contribution-amount">{{ formatCurrency(item.amount) }}</td>
                   <td class="table-actions contribution-row-actions">
-                    @if (item.status === 'ACTIVE') {
+                    @if (item.status === 'ACTIVE' && canWrite()) {
                       <div class="grid-actions">
                         <app-grid-action
                           icon="edit"
@@ -227,8 +231,12 @@
 >
   <fieldset class="void-reason-fields" [disabled]="deletingBusy()">
     <label class="void-reason">
-      <span>Motivo da anulação (opcional)</span>
-      <textarea [formControl]="voidReason" maxlength="2000" rows="3"></textarea>
+      <span>Motivo do cancelamento</span>
+      <textarea [formControl]="voidReason" maxlength="2000" rows="3" required aria-required="true"
+        [attr.aria-invalid]="voidReason.touched && voidReason.invalid"></textarea>
+      @if (voidReason.touched && voidReason.invalid) {
+        <small class="field-error">Informe o motivo, com pelo menos 5 caracteres.</small>
+      }
     </label>
   </fieldset>
 </app-custom-confirm>

@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../../auth/services/auth.service';
 import { TenantContextService } from '../services/tenant-context.service';
-import { canManageMembers, canReadAudit, canReadClosings, canReadDocuments, canReadEbd, canReadExpenses, canReadPayables } from '../tenant-access';
+import { canOpenRoute } from '../tenant-access';
 
 export const tenantAdminGuard: CanActivateFn = (route, state) => {
   const authService = inject(AuthService);
@@ -32,21 +32,8 @@ export const tenantAdminGuard: CanActivateFn = (route, state) => {
         (item) => item.slug === slug && item.status === 'ACTIVE',
       );
 
-      const allowed = membership && (route.data['accountAccess'] ? true : route.data['memberAccess']
-        ? canManageMembers(membership.roles)
-        : route.data['expenseAccess']
-          ? canReadExpenses(membership.roles)
-          : route.data['payableAccess']
-            ? canReadPayables(membership.roles)
-          : route.data['auditAccess']
-            ? canReadAudit(membership.roles)
-          : route.data['closingAccess']
-            ? canReadClosings(membership.roles)
-          : route.data['documentAccess']
-            ? canReadDocuments(membership.roles)
-          : route.data['ebdAccess']
-            ? canReadEbd(membership.roles)
-          : membership.roles.includes('TENANT_ADMIN'));
+      // avalia a rota inteira (ex.: /tenant/:slug/contributions), não só o primeiro segmento
+      const allowed = membership && canOpenRoute(route, membership);
       if (!membership || !allowed) {
         context.current.set(null);
         context.displayName.set('');

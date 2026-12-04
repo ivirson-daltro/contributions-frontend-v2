@@ -30,7 +30,7 @@
 
     <nav class="tenant-navigation" aria-label="Navegação da igreja">
       <span class="navigation-label">PRINCIPAL</span>
-      @if (tenant()?.membership?.roles?.includes('TENANT_ADMIN')) {
+      @if (canReadDashboard(tenant()?.membership)) {
       <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }" [routerLink]="['/tenant', tenantSlug]">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/dashboard.svg#dashboard" />
@@ -38,7 +38,7 @@
         Visão geral
       </a>
       }
-      @if (!isEbdOnly(tenant()?.membership?.roles ?? [])) {
+      @if (canReadMembers(tenant()?.membership)) {
       <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLink]="['/tenant', tenantSlug, 'members']">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/users.svg#users" />
@@ -46,7 +46,7 @@
         Membros
       </a>
       }
-      @if (tenant()?.membership?.roles?.includes('TENANT_ADMIN')) {
+      @if (canReadContributions(tenant()?.membership)) {
       <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }" [routerLink]="['/tenant', tenantSlug, 'contributions']">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/arrow-up.svg#arrow-up" />
@@ -54,7 +54,7 @@
         Contribuições
       </a>
       }
-      @if (canReadExpenses(tenant()?.membership?.roles ?? [])) {
+      @if (canReadExpenses(tenant()?.membership)) {
       <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLink]="['/tenant', tenantSlug, 'expenses']">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/arrow-down.svg#arrow-down" />
@@ -62,7 +62,7 @@
         Despesas
       </a>
       }
-      @if (canReadPayables(tenant()?.membership?.roles ?? [])) {
+      @if (canReadPayables(tenant()?.membership)) {
       <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLink]="['/tenant', tenantSlug, 'payables']">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/wallet.svg#wallet" />
@@ -70,7 +70,7 @@
         Contas a pagar
       </a>
       }
-      @if (canReadClosings(tenant()?.membership?.roles ?? [])) {
+      @if (canReadClosings(tenant()?.membership)) {
       <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }" [routerLink]="['/tenant', tenantSlug, 'closing']">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/calendar-details.svg#calendar-details" />
@@ -78,7 +78,7 @@
         Fechamento mensal
       </a>
       }
-      @if (canReadDocuments(tenant()?.membership?.roles ?? [])) {
+      @if (canReadDocuments(tenant()?.membership)) {
       <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLink]="['/tenant', tenantSlug, 'documents']">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/file-text.svg#file-text" />
@@ -86,7 +86,7 @@
         Atas e documentos
       </a>
       }
-      @if (canReadEbd(tenant()?.membership?.roles ?? [])) {
+      @if (canReadEbd(tenant()?.membership)) {
       <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLink]="['/tenant', tenantSlug, 'ebd']">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/book.svg#book" />
@@ -94,7 +94,7 @@
         Escola Bíblica
       </a>
       }
-      @if (tenant()?.membership?.roles?.includes('TENANT_ADMIN') || canReadAudit(tenant()?.membership?.roles ?? [])) {
+      @if (tenant()?.membership?.roles?.includes('TENANT_ADMIN') || canReadAudit(tenant()?.membership)) {
       <span class="navigation-label administration-label">ADMINISTRAÇÃO</span>
       }
       @if (tenant()?.membership?.roles?.includes('TENANT_ADMIN')) {
@@ -104,8 +104,14 @@
         </svg>
         Usuários e convites
       </a>
+      <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLink]="['/tenant', tenantSlug, 'access']">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <use href="icons/lock.svg#lock" />
+        </svg>
+        Acesso dos perfis
+      </a>
       }
-      @if (canReadAudit(tenant()?.membership?.roles ?? [])) {
+      @if (canReadAudit(tenant()?.membership)) {
       <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLink]="['/tenant', tenantSlug, 'audit']">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <use href="icons/shield-check.svg#shield-check" />
@@ -211,7 +217,7 @@
     @if (view() === 'denied') {
       <section class="dashboard-state" role="alert">
         <h1>Acesso não disponível</h1>
-        <p>Esta área é exclusiva para {{ route.snapshot.data['memberAccess'] || route.snapshot.data['expenseAccess'] || route.snapshot.data['payableAccess'] ? 'perfis autorizados' : 'administradores ativos' }} da igreja.</p>
+        <p>Esta área é exclusiva para {{ isAdminOnlyRoute(route.snapshot) ? 'administradores ativos' : 'perfis autorizados' }} da igreja.</p>
         <a routerLink="/select-church">Voltar para seleção de igreja</a>
       </section>
     } @else if (view() === 'error') {

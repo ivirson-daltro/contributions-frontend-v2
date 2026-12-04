@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, injec
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TenantContextService } from '../../../../core/tenant/services/tenant-context.service';
-import { canManageEbd, canReadEbdNotes, canWriteEbdNotes } from '../../../../core/tenant/tenant-access';
+import { canManageEbd, canReadEbdNotes, canRemoveAnyEbdNote, canWriteEbdNotes } from '../../../../core/tenant/tenant-access';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { CustomConfirmComponent } from '../../../../shared/components/custom-confirm/custom-confirm.component';
 import { formatPhoneMask } from '../../../../shared/utils/phone-mask';
@@ -39,12 +39,12 @@ export class StudentPageComponent implements OnInit {
 
   protected readonly tenant = this.context.current;
   protected readonly studentId = this.route.snapshot.paramMap.get('studentId') ?? '';
-  protected readonly roles = computed(() => this.tenant()?.membership.roles ?? []);
-  protected readonly canManage = computed(() => canManageEbd(this.roles()));
-  protected readonly canReadNotes = computed(() => canReadEbdNotes(this.roles()));
-  protected readonly canWriteNotes = computed(() => canWriteEbdNotes(this.roles()));
+  protected readonly access = computed(() => this.tenant()?.membership);
+  protected readonly canManage = computed(() => canManageEbd(this.access()));
+  protected readonly canReadNotes = computed(() => canReadEbdNotes(this.access()));
+  protected readonly canWriteNotes = computed(() => canWriteEbdNotes(this.access()));
   /** Quem gerencia a EBD e lê todas as anotações também pode remover as dos outros */
-  protected readonly canRemoveAny = computed(() => this.roles().some((role) => ['TENANT_ADMIN', 'EBD_SUPERINTENDENT'].includes(role)));
+  protected readonly canRemoveAny = computed(() => canRemoveAnyEbdNote(this.access()));
   protected readonly auth = computed<EbdAuth>(() => ({ token: this.tenant()?.accessToken ?? '', tenantId: this.tenant()?.membership.tenantId ?? '' }));
 
   protected readonly student = signal<StudentDetail | null>(null);

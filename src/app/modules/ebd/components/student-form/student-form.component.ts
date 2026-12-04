@@ -67,7 +67,7 @@ export class StudentFormComponent {
   protected readonly canEditMember = computed(() => {
     const student = this.editing();
     return !!student?.memberId && this.member()?.id === student.memberId
-      && canEditEbdStudentMember(this.context.current()?.membership.roles ?? []);
+      && canEditEbdStudentMember(this.context.current()?.membership);
   });
   protected readonly memberEditing = signal(false);
   protected readonly memberLoading = signal(false);

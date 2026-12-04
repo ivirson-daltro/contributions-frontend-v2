@@ -74,6 +74,25 @@ describe('TenantsComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/platform/tenants', 't1']);
   });
 
+  it('shows the cancellation request registered by the church and filters by it', async () => {
+    const { host, component } = await render([
+      tenant(),
+      tenant({ id: 't2', slug: 'vida', name: 'Igreja Vida',
+        cancelRequest: { requestedAt: '2026-12-03T15:00:00Z', reason: 'Fusão com outra igreja', requestedBy: 'Ana' } }),
+    ]);
+    const rows = Array.from(host.querySelectorAll('tbody tr'));
+    expect(rows[0].querySelector('.pc-cancel-request')).toBeNull();
+    const badge = rows[1].querySelector('.pc-cancel-request')!;
+    expect(badge.textContent).toContain('Cancelamento solicitado');
+    expect(badge.getAttribute('title')).toContain('Fusão com outra igreja');
+    expect(rows[1].textContent).toContain('03/12/2026');
+
+    component['status'].setValue('CANCEL_REQUESTED');
+    fixture.detectChanges();
+    expect(host.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(host.querySelector('tbody tr')!.textContent).toContain('Igreja Vida');
+  });
+
   it('exports the filtered list as CSV', async () => {
     const { component } = await render([tenant()]);
     const createUrl = vi.fn().mockReturnValue('blob:x');

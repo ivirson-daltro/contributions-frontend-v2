@@ -50,7 +50,7 @@ export class TenantsComponent implements OnInit {
     const { search, status } = this.filters();
     const term = search.trim().toLocaleLowerCase('pt-BR');
     return this.tenants().filter((tenant) =>
-      (status === 'ALL' || tenant.status === status) &&
+      (status === 'ALL' || tenant.status === status || (status === 'CANCEL_REQUESTED' && !!tenant.cancelRequest)) &&
       (!term || tenant.name.toLocaleLowerCase('pt-BR').includes(term) || tenant.slug.includes(term)));
   });
 
@@ -95,10 +95,12 @@ export class TenantsComponent implements OnInit {
       this.toast.warning('Nenhuma igreja para exportar com os filtros atuais.');
       return;
     }
-    const header = ['Igreja', 'Identificador', 'Status', 'Usuários ativos', 'Membros', 'Anexos (bytes)', 'Administrador', 'Criada em'];
+    const header = ['Igreja', 'Identificador', 'Status', 'Usuários ativos', 'Membros', 'Anexos (bytes)', 'Administrador', 'Criada em',
+      'Cancelamento solicitado em', 'Motivo do cancelamento'];
     const lines = rows.map((tenant) => [
       tenant.name, tenant.slug, this.statusLabels[tenant.status] ?? tenant.status, tenant.metrics.activeUsers,
       tenant.metrics.activeMembers, tenant.metrics.storageBytes, this.adminLabel(tenant), formatDate(tenant.createdAt),
+      tenant.cancelRequest ? formatDate(tenant.cancelRequest.requestedAt) : '', tenant.cancelRequest?.reason ?? '',
     ]);
     const csv = [header, ...lines]
       .map((line) => line.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(';'))

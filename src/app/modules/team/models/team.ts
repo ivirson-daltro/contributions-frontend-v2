@@ -53,8 +53,8 @@ export const TEAM_ROLES: readonly { role: TeamRole; label: string; description: 
     permissions: ['Registrar contribuições e despesas', 'Baixar e estornar pagamentos', 'Fechar e reabrir meses', 'Consultar membros'],
   },
   {
-    role: 'SECRETARY', label: 'Secretário', description: 'Cadastro de membros e consulta de contribuições',
-    permissions: ['Cadastrar e editar membros', 'Registrar contribuições'],
+    role: 'SECRETARY', label: 'Secretário', description: 'Membros, atas e documentos; consulta do painel e da EBD',
+    permissions: ['Cadastrar e editar membros', 'Cadastrar atas e documentos', 'Consultar o painel e a EBD'],
   },
   {
     role: 'FISCAL', label: 'Fiscal', description: 'Consulta de listas, finanças e auditoria',

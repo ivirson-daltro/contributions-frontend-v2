@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, injec
 import { FormsModule } from '@angular/forms';
 import { TenantContextService } from '../../../../core/tenant/services/tenant-context.service';
 import { ToastService } from '../../../../core/ui/toast.service';
-import { CatalogItem, CatalogKind, CatalogPayload, ChurchSettings, FeeRule, LogoTheme, Preferences, SettingsService } from '../../services/settings.service';
+import { CancelRequest, CatalogItem, CatalogKind, CatalogPayload, ChurchSettings, FeeRule, LogoTheme, Preferences, SettingsService } from '../../services/settings.service';
 import { cnpjDigits, formatCnpj } from '../../../../shared/utils/cnpj-mask';
 import { TenantDashboardService } from '../../../dashboard/services/tenant-dashboard.service';
 import { GridActionComponent } from '../../../../shared/components/grid-action/grid-action.component';
@@ -41,11 +41,11 @@ export class SettingsPageComponent {
   protected readonly exportIncludeMembers = signal(true);
   protected readonly cancellationFormOpen = signal(false);
   protected readonly cancellationReason = signal('');
-  protected readonly cancellationWhatsappUrl = computed(() => {
+  /** Pedido de cancelamento registrado no cadastro da igreja (visto pela plataforma na grade de igrejas). */
+  protected readonly cancelRequest = signal<CancelRequest | null>(null);
+  protected readonly cancellationReasonValid = computed(() => {
     const reason = this.cancellationReason().trim();
-    if (reason.length < 5 || reason.length > 500) return null;
-    const message = `Olá, sou usuário do sistema da igreja e gostaria de solicitar o encerramento da conta. Motivo: ${reason}`;
-    return `https://wa.me/5571981399071?text=${encodeURIComponent(message)}`;
+    return reason.length >= 5 && reason.length <= 500;
   });
   protected readonly lightLogoPreview = signal<string | null>(null);
   protected readonly darkLogoPreview = signal<string | null>(null);
@@ -98,6 +98,7 @@ export class SettingsPageComponent {
       this.catalogFormOpen.set(false);
       this.cancellationFormOpen.set(false);
       this.cancellationReason.set('');
+      this.cancelRequest.set(null);
       this.church = { name: '', document: null, timezone: '' };
       this.fees = [];
       this.catalogs.set({ 'member-types': [], 'contribution-types': [], 'payment-methods': [], 'expense-categories': [] });
@@ -128,6 +129,7 @@ export class SettingsPageComponent {
       ]);
       if (!this.isCurrent(tenant, request)) return;
       this.church = { ...church, document: formatCnpj(church.document) };
+      this.cancelRequest.set(church.cancelRequest ?? null);
       this.preferences = preferences;
       this.fees = fees;
       this.catalogs.set({
@@ -148,6 +150,29 @@ export class SettingsPageComponent {
       });
       if (current()) this.church = result;
     });
+  }
+
+  protected async requestCancellation(): Promise<void> {
+    if (!this.cancellationReasonValid()) return;
+    const reason = this.cancellationReason().trim();
+    await this.perform('Pedido de cancelamento registrado.', async (token, tenantId, current) => {
+      const result = await this.service.requestCancellation(token, tenantId, reason);
+      if (!current()) return;
+      this.cancelRequest.set(result.cancelRequest ?? null);
+      this.cancellationFormOpen.set(false);
+      this.cancellationReason.set('');
+    });
+  }
+
+  protected async withdrawCancellation(): Promise<void> {
+    await this.perform('Pedido de cancelamento retirado.', async (token, tenantId, current) => {
+      const result = await this.service.withdrawCancellation(token, tenantId);
+      if (current()) this.cancelRequest.set(result.cancelRequest ?? null);
+    });
+  }
+
+  protected formatDateTime(value: string): string {
+    return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
   }
 
   protected async savePreferences(): Promise<void> {

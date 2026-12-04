@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 export function isStaleContribution(error: unknown): boolean {
   return error instanceof HttpErrorResponse &&
     (error.status === 404 ||
-      ['VERSION_MISMATCH', 'CONTRIBUTION_VOIDED', 'ALREADY_VOIDED'].includes(error.error?.code));
+      ['STALE_VERSION', 'CONTRIBUTION_VOIDED', 'ALREADY_VOIDED'].includes(error.error?.code));
 }
 
 export function mutationError(error: unknown, action: 'editar' | 'anular'): string {

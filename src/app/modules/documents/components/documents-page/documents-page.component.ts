@@ -53,7 +53,7 @@ export class DocumentsPageComponent implements OnInit {
   protected readonly snippetParts = snippetParts;
 
   protected readonly tenant = this.context.current;
-  protected readonly canWrite = computed(() => canWriteDocuments(this.tenant()?.membership.roles ?? []));
+  protected readonly canWrite = computed(() => canWriteDocuments(this.tenant()?.membership));
   protected readonly tab = signal<Tab>('minutes');
 
   // Atas e busca

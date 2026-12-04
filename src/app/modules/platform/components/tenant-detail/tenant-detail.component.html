@@ -57,6 +57,15 @@
       </div>
 
       <aside class="pc-aside">
+        @if (t.cancelRequest; as request) {
+          <section class="pc-card tone-danger pc-cancel-request-card" role="status">
+            <h3>Cancelamento solicitado</h3>
+            <p>
+              Pedido registrado pela igreja em {{ formatDateTime(request.requestedAt) }}{{ request.requestedBy ? ' por ' + request.requestedBy : '' }}.
+            </p>
+            <p>Motivo: {{ request.reason }}</p>
+          </section>
+        }
         @if (t.pendingInvitation; as pending) {
           <section class="pc-card tone-brand">
             <h3>Convite pendente</h3>

@@ -49,8 +49,8 @@ export class EbdPageComponent implements OnInit {
   protected readonly ageRange = ageRange;
 
   protected readonly tenant = this.context.current;
-  protected readonly canManage = computed(() => canManageEbd(this.tenant()?.membership.roles ?? []));
-  protected readonly canConfigure = computed(() => canConfigureEbd(this.tenant()?.membership.roles ?? []));
+  protected readonly canManage = computed(() => canManageEbd(this.tenant()?.membership));
+  protected readonly canConfigure = computed(() => canConfigureEbd(this.tenant()?.membership));
   protected readonly auth = computed<EbdAuth>(() => ({ token: this.tenant()?.accessToken ?? '', tenantId: this.tenant()?.membership.tenantId ?? '' }));
   protected readonly tab = signal<Tab>('classes');
 

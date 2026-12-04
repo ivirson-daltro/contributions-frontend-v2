@@ -155,11 +155,11 @@ export class PayableFormComponent {
       const code: unknown = error instanceof HttpErrorResponse ? error.error?.code : null;
       if (!this.uncertain() && error instanceof HttpErrorResponse && [
         'VALIDATION_ERROR', 'INVALID_REFERENCE', 'ATTACHMENT_INVALID', 'ATTACHMENT_LIMIT_EXCEEDED',
-        'VERSION_MISMATCH', 'PAYABLE_INACTIVE', 'PAYABLE_TYPE_IMMUTABLE',
+        'STALE_VERSION', 'PAYABLE_INACTIVE', 'PAYABLE_TYPE_IMMUTABLE',
       ].includes(String(code))) {
         this.submittedPayload = null;
         this.attachments().preserveUploads(false);
-        if (code === 'VERSION_MISMATCH' || code === 'PAYABLE_INACTIVE') this.stale.set(true);
+        if (code === 'STALE_VERSION' || code === 'PAYABLE_INACTIVE') this.stale.set(true);
       } else {
         this.uncertain.set(true);
       }

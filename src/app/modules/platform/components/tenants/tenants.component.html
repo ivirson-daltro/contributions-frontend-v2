@@ -35,6 +35,7 @@
           @for (item of statuses; track item) {
             <option [value]="item">{{ statusLabels[item] }}</option>
           }
+          <option value="CANCEL_REQUESTED">Com pedido de cancelamento</option>
         </select>
       </label>
       <button type="button" class="pc-button" (click)="exportCsv()">Exportar lista</button>
@@ -68,7 +69,16 @@
                   <a class="pc-strong-link" [routerLink]="['/platform/tenants', tenant.id]" (click)="$event.stopPropagation()">{{ tenant.name }}</a>
                   <small>{{ tenant.slug }}</small>
                 </td>
-                <td><span class="pc-badge" [attr.data-status]="tenant.status">{{ statusLabels[tenant.status] ?? tenant.status }}</span></td>
+                <td>
+                  <span class="pc-badge" [attr.data-status]="tenant.status">{{ statusLabels[tenant.status] ?? tenant.status }}</span>
+                  @if (tenant.cancelRequest; as request) {
+                    <span class="pc-badge pc-cancel-request" data-status="CANCELLED"
+                      [attr.title]="'Pedido em ' + formatDate(request.requestedAt) + ': ' + request.reason">
+                      Cancelamento solicitado
+                    </span>
+                    <small class="pc-cancel-request-date">em {{ formatDate(request.requestedAt) }}</small>
+                  }
+                </td>
                 <td class="num">{{ tenant.metrics.activeUsers }}</td>
                 <td class="num">{{ tenant.metrics.activeMembers }}</td>
                 <td class="num">{{ formatStorage(tenant.metrics.storageBytes) }}</td>

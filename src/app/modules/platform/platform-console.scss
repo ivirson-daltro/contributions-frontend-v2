@@ -58,6 +58,7 @@
   .pc-card.tone-brand { border-color: transparent; background: var(--color-brand-subtle); }
   .pc-card.tone-warning { border-color: transparent; background: var(--color-warning-subtle); }
   .pc-card.tone-success { border-color: transparent; background: var(--color-success-subtle); }
+  .pc-card.tone-danger { border-color: transparent; background: var(--color-danger-subtle); color: var(--color-danger-foreground); }
   .pc-card p { line-height: 1.6; }
 
   .pc-toolbar, .pc-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
@@ -94,6 +95,8 @@
   .pc-badge[data-status='TRIAL'] { background: var(--color-brand-subtle); color: var(--color-brand-foreground); }
   .pc-badge[data-status='PAST_DUE'] { background: var(--color-warning-subtle); color: var(--color-warning-foreground); }
   .pc-badge[data-status='SUSPENDED'], .pc-badge[data-status='CANCELLED'] { background: var(--color-danger-subtle); color: var(--color-danger-foreground); }
+  .pc-badge.pc-cancel-request { margin-left: 6px; cursor: help; }
+  .pc-cancel-request-date { display: block; margin-top: 2px; color: var(--color-text-secondary); font-size: .625rem; }
 
   .pc-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 10px; list-style: none;
     border: 1px solid var(--color-border-default); border-radius: 10px; background: var(--color-surface-default); font-size: .6875rem; }

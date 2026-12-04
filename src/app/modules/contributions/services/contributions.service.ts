@@ -63,10 +63,12 @@ export class ContributionsService {
     tenantId: string,
     payload: CreateContribution,
     idempotencyKey: string,
+    force = false,
   ): Promise<Contribution> {
     return firstValueFrom(
       this.http.post<Contribution>(`${this.baseUrl}/contributions`, payload, {
         headers: this.headers(accessToken, tenantId).set('Idempotency-Key', idempotencyKey),
+        ...(force ? { params: { force: 'true' } } : {}),
       }),
     );
   }

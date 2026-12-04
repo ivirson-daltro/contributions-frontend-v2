@@ -462,7 +462,8 @@ describe('Tenant routes', () => {
   it('opens the account pages for any active role through the user menu', async () => {
     auth.getCurrentUser.mockResolvedValue({
       user: { id: 'user-id', displayName: 'Fiscal', email: 'fiscal@example.com' },
-      memberships: [{ ...membership, roles: ['FISCAL'] }],
+      // sem nenhuma área liberada pela igreja: só a conta pessoal
+      memberships: [{ ...membership, roles: ['FISCAL'], permissions: [] }],
     });
     profile.get.mockReset().mockResolvedValue({ displayName: 'Fiscal', loginEmail: 'fiscal@example.com', avatarUpdatedAt: null, member: null });
     const harness = await RouterTestingHarness.create('/tenant/igreja-central/members');
@@ -492,21 +493,31 @@ describe('Tenant routes', () => {
     expect(TestBed.inject(Router).url).toBe('/tenant/igreja-central/account/profile');
   });
 
-  it('does not instantiate a page for a non-admin membership', async () => {
+  it('does not instantiate contributions for the secretary (no contributions access by default)', async () => {
     auth.getCurrentUser.mockResolvedValue({
       user: { displayName: 'Member' },
-      memberships: [{ ...membership, roles: ['TREASURER'] }],
+      memberships: [{ ...membership, roles: ['SECRETARY'] }],
     });
 
     const harness = await RouterTestingHarness.create('/tenant/igreja-central/contributions');
     await vi.waitFor(() => {
       harness.detectChanges();
-      expect(harness.routeNativeElement?.textContent).toContain(
-        'exclusiva para administradores ativos',
-      );
+      expect(harness.routeNativeElement?.textContent).toContain('exclusiva para perfis autorizados');
     });
     expect(contributions.list).not.toHaveBeenCalled();
     expect(dashboard.getSummary).not.toHaveBeenCalled();
+  });
+
+  it('keeps team and settings exclusive to the church administrator', async () => {
+    auth.getCurrentUser.mockResolvedValue({
+      user: { displayName: 'Member' },
+      memberships: [{ ...membership, roles: ['TREASURER'] }],
+    });
+    const harness = await RouterTestingHarness.create('/tenant/igreja-central/access');
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(harness.routeNativeElement?.textContent).toContain('exclusiva para administradores ativos');
+    });
   });
 
     it.each(['TREASURER', 'SECRETARY', 'TENANT_ADMIN'])('opens members directly for %s', async (role) => {
@@ -520,16 +531,17 @@ describe('Tenant routes', () => {
         expect(members.list).toHaveBeenCalledWith('token', 'tenant-id', expect.objectContaining({ page: 1 }));
       });
       expect(harness.routeNativeElement?.textContent).toContain('Nenhum membro encontrado');
-      if (role !== 'TENANT_ADMIN') {
+      // menu segue as permissões: o secretário não vê Contribuições
+      if (role === 'SECRETARY') {
         expect(harness.routeNativeElement?.textContent).not.toContain('Contribuições');
       }
       expect(dashboard.getSummary).not.toHaveBeenCalled();
     });
 
-    it('denies access to members for an unauthorized role', async () => {
+    it('denies access to members when the church removed it from the role', async () => {
       auth.getCurrentUser.mockResolvedValue({
         user: { id: 'user-id', displayName: 'User' },
-        memberships: [{ ...membership, roles: ['FISCAL'] }],
+        memberships: [{ ...membership, roles: ['FISCAL'], permissions: ['dashboard:read', 'audit:read'] }],
       });
 
       const harness = await RouterTestingHarness.create('/tenant/igreja-central/members');

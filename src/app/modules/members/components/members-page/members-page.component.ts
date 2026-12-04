@@ -5,8 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime } from 'rxjs';
 import { TenantContextService } from '../../../../core/tenant/services/tenant-context.service';
-import { canManageAllMemberFields } from '../../../../core/tenant/tenant-access';
-import { canManageMembers } from '../../../../core/tenant/tenant-access';
+import { canManageAllMemberFields, canManageMembers, hasPermission } from '../../../../core/tenant/tenant-access';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { ContributorList, Member, MemberList, MemberPayload, MemberStatus, MemberStatusFilter, MemberSummary, MemberType } from '../../dtos/member.dto';
 import { MembersService } from '../../services/members.service';
@@ -54,7 +53,11 @@ export class MembersPageComponent implements OnInit {
   };
 
   protected readonly tenant = this.context.current;
-  protected readonly fullAccess = computed(() => canManageAllMemberFields(this.tenant()?.membership.roles ?? []));
+  protected readonly fullAccess = computed(() => canManageAllMemberFields(this.tenant()?.membership));
+  /** Perfis só de consulta (ex.: fiscal) veem a lista sem cadastrar */
+  protected readonly canManage = computed(() => canManageMembers(this.tenant()?.membership));
+  protected readonly canReadDetail = computed(() => hasPermission(this.tenant()?.membership, 'members:read-detail'));
+  protected readonly canReadContributors = computed(() => hasPermission(this.tenant()?.membership, 'contributors-report:read'));
   protected readonly view = signal<MembersView>('list');
   protected readonly tab = signal<MembersTab>('members');
   protected readonly contributorList = signal<ContributorList | null>(null);
@@ -130,7 +133,7 @@ export class MembersPageComponent implements OnInit {
   }
 
   protected changeTab(tab: MembersTab): void {
-    if (this.tab() === tab) return;
+    if (this.tab() === tab || (tab === 'contributors' && !this.canReadContributors())) return;
     this.tab.set(tab);
     if (tab === 'contributors') void this.loadContributors();
   }
@@ -325,7 +328,7 @@ export class MembersPageComponent implements OnInit {
 
   protected canEditSummary(member: MemberSummary): boolean {
     void member;
-    return canManageMembers(this.tenant()?.membership.roles ?? []);
+    return canManageMembers(this.tenant()?.membership);
   }
 
   protected openEdit(): void {

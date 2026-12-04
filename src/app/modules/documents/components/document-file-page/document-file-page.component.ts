@@ -27,7 +27,7 @@ export class DocumentFilePageComponent implements OnInit {
   protected readonly formatBytes = formatBytes;
   protected readonly pageRange = pageRange;
   protected readonly tenant = this.context.current;
-  protected readonly canWrite = computed(() => canWriteDocuments(this.tenant()?.membership.roles ?? []));
+  protected readonly canWrite = computed(() => canWriteDocuments(this.tenant()?.membership));
   protected readonly file = signal<DocumentFileDetail | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal('');

@@ -196,7 +196,7 @@ describe('ExpenseFormComponent', () => {
 
   it('does not clean up an upload after an ambiguous update followed by a version mismatch', async () => {
     service.update.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }))
-      .mockRejectedValueOnce(new HttpErrorResponse({ status: 409, error: { code: 'VERSION_MISMATCH' } }));
+      .mockRejectedValueOnce(new HttpErrorResponse({ status: 409, error: { code: 'STALE_VERSION' } }));
     component.open(detail);
     const input = fixture.nativeElement.querySelector('input[type=file]') as HTMLInputElement;
     Object.defineProperty(input, 'files', { configurable: true, value: [new File(['pdf'], 'novo.pdf', { type: 'application/pdf' })] });

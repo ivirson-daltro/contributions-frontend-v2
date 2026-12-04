@@ -1,0 +1,85 @@
+<div class="access-content">
+  <header class="heading">
+    <div>
+      <h1>Acesso dos perfis</h1>
+      <p>Defina o que cada perfil pode ver e alterar nesta igreja.</p>
+    </div>
+    @if (state() === 'ready') {
+      <div class="heading-actions">
+        <button type="button" (click)="restoreDefaults()" [disabled]="saving() || !customized()">Restaurar padrão</button>
+        <button type="button" class="primary" (click)="save()" [disabled]="saving() || !dirty()">
+          {{ saving() ? 'Salvando...' : 'Salvar alterações' }}
+        </button>
+      </div>
+    }
+  </header>
+
+  <div class="notice" role="note">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/info.svg#info" /></svg>
+    <span>
+      O administrador da igreja tem sempre acesso total. Usuários, convites, configurações e exportação de dados
+      continuam exclusivos dele. Quem tem mais de um perfil recebe a soma dos acessos.
+    </span>
+  </div>
+
+  @if (state() === 'loading') {
+    <p class="state" role="status">Carregando o acesso dos perfis...</p>
+  } @else if (state() === 'error') {
+    <div class="state" role="alert">
+      <p>Não foi possível carregar o acesso dos perfis.</p>
+      <button type="button" (click)="load()">Tentar novamente</button>
+    </div>
+  } @else if (view(); as data) {
+    <section class="panel">
+      <div class="table-wrap">
+        <table>
+          <caption class="sr-only">Nível de acesso por módulo e perfil</caption>
+          <thead>
+            <tr>
+              <th scope="col">Módulo</th>
+              @for (role of data.roles; track role) {
+                <th scope="col">{{ roleLabel(role) }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (module of data.modules; track module.key) {
+              <tr>
+                <th scope="row">
+                  <strong>{{ moduleLabel(module.key) }}</strong>
+                  <small>{{ moduleHint(module.key) }}</small>
+                </th>
+                @for (role of data.roles; track role) {
+                  <td [class.changed]="!isDefault(role, module.key)" [attr.data-level]="level(role, module.key)">
+                    <select
+                      [attr.aria-label]="moduleLabel(module.key) + ' · ' + roleLabel(role)"
+                      [value]="level(role, module.key)"
+                      [disabled]="saving()"
+                      (change)="setLevel(role, module.key, $event)"
+                    >
+                      @for (option of levelsFor(module.hasWrite); track option) {
+                        <option [value]="option" [selected]="option === level(role, module.key)">{{ levelLabels[option] }}</option>
+                      }
+                    </select>
+                    @if (!isDefault(role, module.key)) {
+                      <small class="default-note">Padrão: {{ defaultLabel(role, module.key) }}</small>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer class="panel-footer">
+        <span class="muted">
+          As mudanças valem a partir da próxima ação de cada usuário. Quem estiver com a tela aberta pode precisar
+          recarregar a página para ver o menu atualizado.
+        </span>
+        @if (dirty()) {
+          <button type="button" class="link" (click)="discard()" [disabled]="saving()">Descartar alterações</button>
+        }
+      </footer>
+    </section>
+  }
+</div>

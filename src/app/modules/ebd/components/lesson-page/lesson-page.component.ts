@@ -40,7 +40,7 @@ export class LessonPageComponent implements OnInit {
 
   protected readonly tenant = this.context.current;
   protected readonly lessonId = this.route.snapshot.paramMap.get('lessonId') ?? '';
-  protected readonly canAttend = computed(() => canTakeEbdAttendance(this.tenant()?.membership.roles ?? []));
+  protected readonly canAttend = computed(() => canTakeEbdAttendance(this.tenant()?.membership));
   protected readonly auth = computed<EbdAuth>(() => ({ token: this.tenant()?.accessToken ?? '', tenantId: this.tenant()?.membership.tenantId ?? '' }));
 
   protected readonly lesson = signal<LessonDetail | null>(null);

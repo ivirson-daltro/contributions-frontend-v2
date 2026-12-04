@@ -5,7 +5,7 @@ import { DashboardSeriesResponse } from '../../dtos/dashboard-series-response.dt
 import { DashboardSummaryResponse } from '../../dtos/dashboard-summary-response.dto';
 import { TenantDashboardService } from '../../services/tenant-dashboard.service';
 import { ToastService } from '../../../../core/ui/toast.service';
-import { canCalculateFees } from '../../../../core/tenant/tenant-access';
+import { canCalculateFees, canWriteContributions } from '../../../../core/tenant/tenant-access';
 import { FeeCalculatorComponent } from '../../../fees/components/fee-calculator/fee-calculator.component';
 
 type DashboardView = 'loading' | 'ready' | 'error';
@@ -29,7 +29,9 @@ export class TenantDashboardComponent {
   protected readonly lastUpdated = signal<number | null>(null);
   protected readonly membership = computed(() => this.context.current()?.membership ?? null);
   protected readonly chartMetric = signal<ChartMetric>('overview');
-  protected readonly canCalculateFees = computed(() => canCalculateFees(this.membership()?.roles ?? []));
+  protected readonly canCalculateFees = computed(() => canCalculateFees(this.membership()));
+  /** Painel só de consulta (ex.: secretário) não mostra o atalho de lançamento */
+  protected readonly canWriteContributions = computed(() => canWriteContributions(this.membership()));
   private readonly feeCalculator = viewChild(FeeCalculatorComponent);
   protected readonly payableItems = computed(() => {
     const payables = this.summary()?.payables;

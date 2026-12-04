@@ -14,7 +14,7 @@ describe('SettingsPageComponent', () => {
   const service = {
     getChurch: vi.fn(), getPreferences: vi.fn(), getFees: vi.fn(), getLogo: vi.fn(), listCatalog: vi.fn(),
     saveChurch: vi.fn(), savePreferences: vi.fn(), uploadLogo: vi.fn(), updateCatalog: vi.fn(),
-    createCatalog: vi.fn(), deleteCatalog: vi.fn(), saveFees: vi.fn(), requestCancellation: vi.fn(),
+    createCatalog: vi.fn(), deleteCatalog: vi.fn(), saveFees: vi.fn(), requestCancellation: vi.fn(), withdrawCancellation: vi.fn(),
   };
   const toast = { success: vi.fn(), error: vi.fn() };
   const dashboard = { getSummary: vi.fn(), updateCard: vi.fn() };
@@ -88,29 +88,30 @@ describe('SettingsPageComponent', () => {
     await vi.waitFor(() => expect(exportData).toHaveBeenCalledWith('token', 'tenant', false));
   });
 
-  it('opens WhatsApp with the cancellation reason without calling the cancellation endpoint', async () => {
+  it('registers the cancellation request on the church record instead of messaging the platform', async () => {
+    service.requestCancellation.mockResolvedValue({
+      ...church,
+      cancelRequest: { requestedAt: '2026-12-03T15:00:00.000Z', reason: 'Mudança de endereço & reorganização', requestedBy: 'Ana' },
+    });
     click('Solicitar encerramento');
     await fixture.whenStable();
-    const reason = 'Mudança de endereço & reorganização';
     const textarea = element.querySelector<HTMLTextAreaElement>('[name="cancellationReason"]')!;
-    textarea.value = reason;
+    textarea.value = '  Mudança de endereço & reorganização ';
     textarea.dispatchEvent(new Event('input'));
     fixture.detectChanges();
+    expect(element.querySelector('a[href*="wa.me"]')).toBeNull();
 
-    const link = element.querySelector<HTMLAnchorElement>('.cancellation-whatsapp')!;
-    const url = new URL(link.href);
-    expect(url.origin + url.pathname).toBe('https://wa.me/5571981399071');
-    expect(url.searchParams.get('text')).toBe(
-      `Olá, sou usuário do sistema da igreja e gostaria de solicitar o encerramento da conta. Motivo: ${reason}`,
-    );
-    expect(link.target).toBe('_blank');
-    expect(link.rel).toContain('noopener');
-    link.addEventListener('click', (event) => event.preventDefault());
-    link.click();
-    expect(service.requestCancellation).not.toHaveBeenCalled();
+    click('Registrar pedido');
+    await vi.waitFor(() => expect(service.requestCancellation).toHaveBeenCalledWith('token', 'tenant', 'Mudança de endereço & reorganização'));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('.cancellation-registered')?.textContent).toContain('Pedido de cancelamento registrado');
+    });
+    expect(element.querySelector('.cancellation-registered')!.textContent).toContain('por Ana');
+    expect(toast.success).toHaveBeenCalledWith('Pedido de cancelamento registrado.');
   });
 
-  it('requires a cancellation reason before opening WhatsApp', async () => {
+  it('requires a cancellation reason before registering the request', async () => {
     click('Solicitar encerramento');
     await fixture.whenStable();
     const textarea = element.querySelector<HTMLTextAreaElement>('[name="cancellationReason"]')!;
@@ -118,11 +119,26 @@ describe('SettingsPageComponent', () => {
     textarea.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    expect(element.querySelector('.cancellation-whatsapp')).toBeNull();
     expect([...element.querySelectorAll('button')].find(
-      (button) => button.textContent?.trim() === 'Solicitar pelo WhatsApp',
+      (button) => button.textContent?.trim() === 'Registrar pedido',
     )?.disabled).toBe(true);
     expect(service.requestCancellation).not.toHaveBeenCalled();
+  });
+
+  it('shows an existing request and lets the admin withdraw it', async () => {
+    service.getChurch.mockResolvedValue({
+      ...church, cancelRequest: { requestedAt: '2026-12-03T15:00:00.000Z', reason: 'Fusão com outra igreja', requestedBy: null },
+    });
+    service.withdrawCancellation.mockResolvedValue({ ...church, cancelRequest: null });
+    await fixture.componentInstance['load']();
+    fixture.detectChanges();
+    expect(element.querySelector('.cancellation-registered')?.textContent).toContain('Fusão com outra igreja');
+    click('Retirar pedido');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('.cancellation-registered')).toBeNull();
+    });
+    expect(service.withdrawCancellation).toHaveBeenCalledWith('token', 'tenant');
   });
 
   it('saves the dashboard indicator in preferences and restores the default', async () => {

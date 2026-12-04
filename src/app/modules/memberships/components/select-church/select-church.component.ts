@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/services/auth.service';
 import { TenantMembership } from '../../../../core/auth/dtos/tenant-membership.dto';
 import { ToastService } from '../../../../core/ui/toast.service';
-import { canManageMembers, isEbdOnly } from '../../../../core/tenant/tenant-access';
+import { homeRoute } from '../../../../core/tenant/tenant-access';
 
 @Component({
   imports: [RouterLink, BrandLogoComponent],
@@ -29,12 +29,13 @@ export class SelectChurchComponent implements OnInit {
     const membership = this.memberships().find((item) => item.tenantId === this.selectedTenantId());
     if (!membership) return;
 
-    if (!canManageMembers(membership.roles)) {
+    const destination = this.destination(membership);
+    if (!destination) {
       this.toast.warning('A área de gestão não está disponível para seu perfil.');
       return;
     }
 
-    void this.router.navigate(this.destination(membership));
+    void this.router.navigate(destination);
   }
 
   private async loadMemberships(): Promise<void> {
@@ -55,9 +56,8 @@ export class SelectChurchComponent implements OnInit {
       }
       this.memberships.set(memberships);
 
-      if (memberships.length === 1 && (canManageMembers(memberships[0].roles) || isEbdOnly(memberships[0].roles))) {
-        await this.router.navigate(this.destination(memberships[0]));
-      }
+      const only = memberships.length === 1 ? this.destination(memberships[0]) : null;
+      if (only) await this.router.navigate(only);
     } catch {
       this.toast.error('Não foi possível carregar suas igrejas. Tente novamente.');
     } finally {
@@ -65,10 +65,10 @@ export class SelectChurchComponent implements OnInit {
     }
   }
 
-  private destination(membership: TenantMembership): string[] {
-    if (membership.roles.includes('TENANT_ADMIN')) return ['/tenant', membership.slug];
-    // superintendente e professor da EBD entram direto na EBD
-    if (isEbdOnly(membership.roles)) return ['/tenant', membership.slug, 'ebd'];
-    return ['/tenant', membership.slug, 'members'];
+  /** Primeira área liberada para a associação (painel, EBD, membros...) ou null se não houver nenhuma */
+  private destination(membership: TenantMembership): string[] | null {
+    const home = homeRoute(membership);
+    if (home === null) return null;
+    return home ? ['/tenant', membership.slug, home] : ['/tenant', membership.slug];
   }
 }

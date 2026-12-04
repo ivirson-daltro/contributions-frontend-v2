@@ -3,7 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 
-export interface ChurchSettings { name: string; document: string | null; timezone: string }
+export interface CancelRequest { requestedAt: string; reason: string; requestedBy: string | null }
+export interface ChurchSettings { name: string; document: string | null; timezone: string; cancelRequest?: CancelRequest | null }
 export type LogoTheme = 'LIGHT' | 'DARK';
 export interface Preferences {
   weekStartsOn: number;
@@ -47,6 +48,12 @@ export class SettingsService {
   }
   saveChurch(token: string, tenantId: string, value: Pick<ChurchSettings, 'name' | 'document'>): Promise<ChurchSettings> {
     return firstValueFrom(this.http.put<ChurchSettings>(`${this.base}/tenant`, value, { headers: this.headers(token, tenantId) }));
+  }
+  requestCancellation(token: string, tenantId: string, reason: string): Promise<ChurchSettings> {
+    return firstValueFrom(this.http.post<ChurchSettings>(`${this.base}/tenant/cancel-request`, { reason }, { headers: this.headers(token, tenantId) }));
+  }
+  withdrawCancellation(token: string, tenantId: string): Promise<ChurchSettings> {
+    return firstValueFrom(this.http.delete<ChurchSettings>(`${this.base}/tenant/cancel-request`, { headers: this.headers(token, tenantId) }));
   }
   getPreferences(token: string, tenantId: string): Promise<Preferences> {
     return firstValueFrom(this.http.get<Preferences>(`${this.base}/tenant/settings`, { headers: this.headers(token, tenantId) }));

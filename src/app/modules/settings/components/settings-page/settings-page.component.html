@@ -214,9 +214,21 @@
           </section>
           <section class="panel cancellation-panel">
             <h2>Precisa encerrar a conta?</h2>
+            @if (cancelRequest(); as request) {
+              <div class="cancellation-registered" role="status">
+                <p>
+                  <strong>Pedido de cancelamento registrado</strong> em {{ formatDateTime(request.requestedAt) }}{{ request.requestedBy ? ' por ' + request.requestedBy : '' }}.
+                </p>
+                <p>Motivo: {{ request.reason }}</p>
+                <p>A equipe da plataforma analisará o pedido antes de encerrar a conta e excluir os dados.</p>
+              </div>
+              <button type="button" class="text-button primary-text" (click)="withdrawCancellation()" [disabled]="saving()">
+                Retirar pedido
+              </button>
+            } @else {
             <p>
-              Solicite o cancelamento da igreja pelo WhatsApp. Nossa equipe analisará o pedido antes
-              da exclusão dos dados.
+              Registre o pedido de cancelamento da igreja. A equipe da plataforma analisará o pedido
+              antes de encerrar a conta e excluir os dados.
             </p>
             @if (cancellationFormOpen()) {
               <label
@@ -230,7 +242,7 @@
                   rows="4"
                 ></textarea>
               </label>
-              @if (!cancellationWhatsappUrl()) {
+              @if (!cancellationReasonValid()) {
                 <p>Informe o motivo com pelo menos 5 caracteres.</p>
               }
               <div class="actions">
@@ -241,13 +253,14 @@
                 >
                   Cancelar
                 </button>
-                @if (cancellationWhatsappUrl(); as whatsappUrl) {
-                  <a class="cancellation-whatsapp" [href]="whatsappUrl" target="_blank" rel="noopener noreferrer">
-                    Solicitar pelo WhatsApp
-                  </a>
-                } @else {
-                  <button type="button" class="danger" disabled>Solicitar pelo WhatsApp</button>
-                }
+                <button
+                  type="button"
+                  class="danger"
+                  (click)="requestCancellation()"
+                  [disabled]="saving() || !cancellationReasonValid()"
+                >
+                  Registrar pedido
+                </button>
               </div>
             } @else {
               <button
@@ -257,6 +270,7 @@
               >
                 Solicitar encerramento
               </button>
+            }
             }
           </section>
         </aside>

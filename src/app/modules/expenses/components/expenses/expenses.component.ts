@@ -25,6 +25,9 @@ export class ExpensesComponent implements OnInit {
   readonly accessToken = input.required<string>();
   readonly tenantId = input.required<string>();
   readonly roles = input.required<readonly string[]>();
+  /** Permissões efetivas nesta igreja (do /me); sem elas vale o padrão dos perfis */
+  readonly permissions = input<readonly string[] | undefined>(undefined);
+  protected readonly access = computed(() => ({ roles: this.roles(), permissions: this.permissions() }));
   private readonly service = inject(ExpensesService);
   private readonly settings = inject(SettingsService);
   private readonly toast = inject(ToastService);
@@ -35,7 +38,7 @@ export class ExpensesComponent implements OnInit {
   private readonly dateRange = viewChild.required(DateRangeComponent);
   private listRequest = 0;
   private expenseRequest = 0;
-  protected readonly canWrite = computed(() => canWriteExpenses(this.roles()));
+  protected readonly canWrite = computed(() => canWriteExpenses(this.access()));
   protected readonly categories = signal<ExpenseCategory[]>([]);
   protected readonly paymentMethods = signal<ExpensePaymentMethod[]>([]);
   protected readonly catalogError = signal(false);

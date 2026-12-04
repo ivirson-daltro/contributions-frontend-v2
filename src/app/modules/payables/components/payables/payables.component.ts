@@ -32,6 +32,9 @@ export class PayablesComponent implements OnInit {
   readonly token = input.required<string>();
   readonly tenantId = input.required<string>();
   readonly roles = input.required<readonly string[]>();
+  /** Permissões efetivas nesta igreja (do /me); sem elas vale o padrão dos perfis */
+  readonly permissions = input<readonly string[] | undefined>(undefined);
+  protected readonly access = computed(() => ({ roles: this.roles(), permissions: this.permissions() }));
   private readonly service = inject(PayablesService);
   private readonly expenses = inject(ExpensesService);
   private readonly toast = inject(ToastService);
@@ -42,7 +45,7 @@ export class PayablesComponent implements OnInit {
   private readonly historyDialog = viewChild.required<ElementRef<HTMLDialogElement>>('historyDialog');
   private readonly attachmentsDialog = viewChild.required(ExpenseAttachmentsComponent);
   private request = 0;
-  protected readonly canWrite = computed(() => canWritePayables(this.roles()));
+  protected readonly canWrite = computed(() => canWritePayables(this.access()));
   protected readonly tab = signal<Tab>('occurrences');
   protected readonly loading = signal(false);
   protected readonly loadingDetail = signal(false);

@@ -82,11 +82,37 @@
         <input type="text" formControlName="observation" maxlength="2000" />
       </label>
     </fieldset>
+    @if (duplicates(); as items) {
+      <div class="contribution-duplicate" role="alert">
+        <h3>Possível lançamento em duplicidade</h3>
+        <p>
+          @if (items.length === 1) {
+            Já existe uma contribuição ativa com o mesmo valor, tipo, membro e data.
+          } @else {
+            Já existem {{ items.length }} contribuições ativas com o mesmo valor, tipo, membro e data.
+          }
+          Deseja registrar mesmo assim?
+        </p>
+        @for (dup of items; track dup.id) {
+          @if (dup.observation) {
+            <p class="contribution-duplicate-note">Observação: {{ dup.observation }}</p>
+          }
+        }
+        <div class="contribution-duplicate-actions">
+          <button type="button" class="contributions-button secondary" (click)="reviewDuplicate()" [disabled]="saving()">
+            Revisar dados
+          </button>
+          <button type="button" class="contributions-button primary" (click)="confirmDuplicate()" [disabled]="saving()">
+            Registrar mesmo assim
+          </button>
+        </div>
+      </div>
+    }
     <footer>
       <button type="button" class="contributions-button secondary" (click)="closeDialog()" [disabled]="saving()">
         Cancelar
       </button>
-      <button type="submit" class="contributions-button primary" [disabled]="saving() || stale()">
+      <button type="submit" class="contributions-button primary" [disabled]="saving() || stale() || !!duplicates()">
         Salvar contribuição
       </button>
     </footer>

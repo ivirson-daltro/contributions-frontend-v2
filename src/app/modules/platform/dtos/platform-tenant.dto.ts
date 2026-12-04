@@ -18,6 +18,8 @@ export interface PlatformTenant {
   pendingAdminInvitationExpiresAt: string | null;
   /** Convite de administrador emitido pela plataforma e ainda pendente */
   pendingInvitation?: { id: string; email: string | null; name: string | null; expiresAt: string } | null;
+  /** Pedido de cancelamento registrado pela própria igreja (a rotina de cancelamento é posterior) */
+  cancelRequest?: { requestedAt: string; reason: string; requestedBy: string | null } | null;
 }
 
 export interface PlatformTenantDetail extends PlatformTenant {

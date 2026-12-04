@@ -718,6 +718,24 @@ describe('ContributionsComponent', () => {
     expect(service.list).toHaveBeenCalledTimes(2);
   });
 
+  it('requires a cancellation reason with at least 5 characters', async () => {
+    const fixture = await createComponent();
+    const element = fixture.nativeElement as HTMLElement;
+    const dialog = element.querySelector<HTMLDialogElement>('app-custom-confirm dialog')!;
+    dialog.showModal = vi.fn();
+    dialog.close = vi.fn();
+    element.querySelector<HTMLButtonElement>('.contribution-row-actions [aria-label^="Excluir"]')!.click();
+    fixture.detectChanges();
+    const reason = dialog.querySelector<HTMLTextAreaElement>('textarea')!;
+    reason.value = '  ab  ';
+    reason.dispatchEvent(new Event('input'));
+    dialog.querySelector<HTMLButtonElement>('.confirm')!.click();
+    fixture.detectChanges();
+    expect(service.void).not.toHaveBeenCalled();
+    expect(toastMessages()).toContain('motivo');
+    expect(dialog.querySelector('.field-error')?.textContent).toContain('5 caracteres');
+  });
+
   it('shows a version conflict and refreshes the list when the dialog is closed', async () => {
     const fixture = await createComponent();
     const element = fixture.nativeElement as HTMLElement;
@@ -726,8 +744,9 @@ describe('ContributionsComponent', () => {
     dialog.close = vi.fn(() => dialog.dispatchEvent(new Event('close')));
     element.querySelector<HTMLButtonElement>('.contribution-row-actions [aria-label^="Excluir"]')!.click();
     service.void.mockRejectedValue(new HttpErrorResponse({
-      status: 409, error: { code: 'VERSION_MISMATCH' },
+      status: 409, error: { code: 'STALE_VERSION' },
     }));
+    fixture.componentInstance['voidReason'].setValue('Lançada em duplicidade');
     await fixture.componentInstance['deleteContribution']();
     fixture.detectChanges();
     expect(toastMessages()).toContain('atualizar a lista');
@@ -750,7 +769,7 @@ describe('ContributionsComponent', () => {
     });
     edit.click();
     service.update.mockRejectedValue(new HttpErrorResponse({
-      status: 409, error: { code: 'VERSION_MISMATCH' },
+      status: 409, error: { code: 'STALE_VERSION' },
     }));
     await contributionForm(fixture)['save']();
     fixture.detectChanges();
@@ -803,5 +822,72 @@ describe('ContributionsComponent', () => {
       attachmentIds: [],
     });
     expect(dialog.close).toHaveBeenCalled();
+  });
+
+  it('asks for confirmation before registering a possible duplicate', async () => {
+    const fixture = await createComponent();
+    const element = fixture.nativeElement as HTMLElement;
+    const dialog = element.querySelector('dialog')!;
+    dialog.showModal = vi.fn();
+    dialog.close = vi.fn();
+    const newButton = element.querySelector<HTMLButtonElement>('.new-contribution-button')!;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(newButton.disabled).toBe(false);
+    });
+    newButton.click();
+    const component = contributionForm(fixture);
+    component['form'].patchValue({
+      contributionTypeId: 'type', paymentMethodId: 'method', occurredOn: '2026-11-20', amount: '50.00',
+    });
+    component['selectMember']({ id: 'member', name: 'Ana', memberType: { id: 'member-type', description: 'Membro' } });
+    service.create
+      .mockRejectedValueOnce(new HttpErrorResponse({
+        status: 409,
+        error: { code: 'POSSIBLE_DUPLICATE', errors: [{ id: 'old', amount: '50.00', occurredOn: '2026-11-20', observation: 'Envelope' }] },
+      }))
+      .mockResolvedValueOnce({ id: 'created' });
+    await component['save']();
+    fixture.detectChanges();
+    const box = dialog.querySelector('.contribution-duplicate')!;
+    expect(box.textContent).toContain('mesmo valor, tipo, membro e data');
+    expect(box.textContent).toContain('Envelope');
+    expect(dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
+    expect(dialog.close).not.toHaveBeenCalled();
+    expect(service.create.mock.calls[0][4]).toBe(false);
+
+    box.querySelector<HTMLButtonElement>('.primary')!.click();
+    await fixture.whenStable();
+    expect(service.create).toHaveBeenCalledTimes(2);
+    expect(service.create.mock.calls[1][4]).toBe(true);
+    expect(service.create.mock.calls[1][3]).toBe(service.create.mock.calls[0][3]);
+    expect(dialog.close).toHaveBeenCalled();
+  });
+
+  it('lets the user review the data instead of registering the duplicate', async () => {
+    const fixture = await createComponent();
+    const element = fixture.nativeElement as HTMLElement;
+    const dialog = element.querySelector('dialog')!;
+    dialog.showModal = vi.fn();
+    dialog.close = vi.fn();
+    const newButton = element.querySelector<HTMLButtonElement>('.new-contribution-button')!;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(newButton.disabled).toBe(false);
+    });
+    newButton.click();
+    const component = contributionForm(fixture);
+    component['form'].patchValue({
+      contributionTypeId: 'type', paymentMethodId: 'method', occurredOn: '2026-11-20', amount: '50.00',
+    });
+    component['selectMember']({ id: 'member', name: 'Ana', memberType: { id: 'member-type', description: 'Membro' } });
+    service.create.mockRejectedValueOnce(new HttpErrorResponse({ status: 409, error: { code: 'POSSIBLE_DUPLICATE', errors: [] } }));
+    await component['save']();
+    fixture.detectChanges();
+    dialog.querySelector<HTMLButtonElement>('.contribution-duplicate .secondary')!.click();
+    fixture.detectChanges();
+    expect(dialog.querySelector('.contribution-duplicate')).toBeNull();
+    expect(service.create).toHaveBeenCalledOnce();
+    expect(dialog.close).not.toHaveBeenCalled();
   });
 });

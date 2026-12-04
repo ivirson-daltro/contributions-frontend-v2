@@ -246,7 +246,7 @@ describe('ExpensesComponent', () => {
   });
 
   it('prevents retrying a stale cancellation until the list is refreshed', async () => {
-    service.void.mockRejectedValueOnce(new HttpErrorResponse({ status: 409, error: { code: 'VERSION_MISMATCH' } }));
+    service.void.mockRejectedValueOnce(new HttpErrorResponse({ status: 409, error: { code: 'STALE_VERSION' } }));
     const component = fixture.componentInstance;
     component['openVoid'](manual);
     component['voidReason'].setValue('Duplicada');

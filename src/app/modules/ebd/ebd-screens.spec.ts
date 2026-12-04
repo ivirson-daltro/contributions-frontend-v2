@@ -117,15 +117,19 @@ describe('EBD', () => {
   });
 
   it('mirrors the permission matrix and sends EBD-only users straight to the EBD', () => {
-    expect(isEbdOnly(['EBD_TEACHER'])).toBe(true);
-    expect(isEbdOnly(['EBD_TEACHER', 'SECRETARY'])).toBe(false);
-    expect(canReadEbd(['TREASURER'])).toBe(false);
-    expect(canReadEbd(['PRESIDENT'])).toBe(true);
-    expect(canManageEbd(['EBD_TEACHER'])).toBe(false);
-    expect(canEditEbdStudentMember(['EBD_SUPERINTENDENT'])).toBe(true);
-    expect(canEditEbdStudentMember(['EBD_TEACHER', 'PRESIDENT'])).toBe(false);
-    expect(canWriteEbdNotes(['SECRETARY'])).toBe(false);
-    expect(canReadEbdNotes(['PRESIDENT'])).toBe(true);
+    expect(isEbdOnly({ roles: ['EBD_TEACHER'] })).toBe(true);
+    expect(isEbdOnly({ roles: ['EBD_TEACHER', 'SECRETARY'] })).toBe(false);
+    expect(canReadEbd({ roles: ['TREASURER'] })).toBe(false);
+    expect(canReadEbd({ roles: ['PRESIDENT'] })).toBe(true);
+    expect(canManageEbd({ roles: ['EBD_TEACHER'] })).toBe(false);
+    expect(canEditEbdStudentMember({ roles: ['EBD_SUPERINTENDENT'] })).toBe(true);
+    expect(canEditEbdStudentMember({ roles: ['EBD_TEACHER', 'PRESIDENT'] })).toBe(false);
+    expect(canWriteEbdNotes({ roles: ['SECRETARY'] })).toBe(false);
+    expect(canReadEbdNotes({ roles: ['PRESIDENT'] })).toBe(true);
+    // a igreja pode ajustar o acesso: valem as permissões devolvidas pelo /me
+    expect(isEbdOnly({ roles: ['SECRETARY'], permissions: ['ebd:read', 'ebd:report'] })).toBe(true);
+    expect(canManageEbd({ roles: ['SECRETARY'], permissions: ['ebd:read', 'ebd:manage'] })).toBe(true);
+    expect(canReadEbd({ roles: ['PRESIDENT'], permissions: ['dashboard:read'] })).toBe(false);
     expect(formatPct(50)).toBe('50,0%');
     expect(formatPct(null)).toBe('—');
     expect(ageAt('2010-06-15', '2028-06-14')).toBe(17);
@@ -170,7 +174,7 @@ describe('EBD', () => {
 
   it('creates and closes periods with a reason when reopening', async () => {
     service.periodAction.mockResolvedValue({ ...PERIOD, status: 'CLOSED' });
-    const { host, harness, component, toast } = await render('/tenant/graca/ebd?tab=periods', service, ['SECRETARY']);
+    const { host, harness, component, toast } = await render('/tenant/graca/ebd?tab=periods', service, ['TENANT_ADMIN']);
     harness.detectChanges();
     const row = host.querySelector('tbody tr')!;
     expect(row.textContent).toContain('Em andamento');
@@ -243,7 +247,8 @@ describe('EBD', () => {
         present: 0, justified: 0, absent: 0, attendancePct: null, absenceStreak: 0, lastPresentOn: null },
     ] });
     service.listLessons.mockResolvedValue({ periodId: 'p1', data: [] });
-    const secretary = await render('/tenant/graca/ebd/classes/c1', service, ['SECRETARY']);
+    // quem gerencia a EBD sem ser superintendente (aqui, o administrador)
+    const secretary = await render('/tenant/graca/ebd/classes/c1', service, ['TENANT_ADMIN']);
     await vi.waitFor(() => { secretary.harness.detectChanges(); expect(secretary.host.querySelector('tbody tr')).not.toBeNull(); });
     expect(secretary.host.textContent).toContain('Classe especial: só o superintendente');
     expect(button(secretary.host.querySelector('.panel-head')!, 'Matricular aluno')).toBeUndefined();
@@ -301,7 +306,7 @@ describe('EBD', () => {
 
   it('requires the guardian and consent for a minor and saves a visitor student', async () => {
     service.createStudent.mockResolvedValue(student());
-    const { component, toast } = await render('/tenant/graca/ebd?tab=students', service, ['SECRETARY']);
+    const { component, toast } = await render('/tenant/graca/ebd?tab=students', service, ['TENANT_ADMIN']);
     service.listStudents.mockResolvedValue({ data: [], meta: { page: 1, pageSize: 20, total: 0 } });
     component['newStudent']();
     const form = (component as any).studentForm();
@@ -340,14 +345,14 @@ describe('EBD', () => {
     expect(service.listNotes).toHaveBeenCalledTimes(2);
   });
 
-  it('does not load notes for roles without access to them', async () => {
+  it('shows the EBD read-only and without notes to the secretary', async () => {
     service.getStudent.mockResolvedValue(student());
     service.studentProgress.mockResolvedValue({ periods: [], timeline: [] });
     const { host, harness } = await render('/tenant/graca/ebd/students/s1', service, ['SECRETARY']);
-    await vi.waitFor(() => { harness.detectChanges(); expect(host.textContent).toContain('Editar aluno'); });
+    await vi.waitFor(() => { harness.detectChanges(); expect(host.textContent).toContain('Pedrinho'); });
     expect(service.listNotes).not.toHaveBeenCalled();
     expect(host.textContent).not.toContain('Anotações');
-    expect(host.textContent).toContain('Editar aluno');
+    expect(host.textContent).not.toContain('Editar aluno');
   });
 
   it('lets the superintendent update the basic data of a member student', async () => {

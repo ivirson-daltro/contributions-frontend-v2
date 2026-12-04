@@ -82,7 +82,7 @@ describe('SelectChurchComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/tenant', 'igreja-central']);
   });
 
-  it('routes a treasurer directly to members instead of the admin dashboard', async () => {
+  it('routes to the first area the membership can open (dashboard, members or EBD)', async () => {
     authService.getCurrentUser.mockResolvedValue({
       user: { id: 'user-id', email: 'member@example.com', displayName: 'Member' },
       memberships: [
@@ -103,13 +103,27 @@ describe('SelectChurchComponent', () => {
     await vi.waitFor(() => expect(authService.getCurrentUser).toHaveBeenCalledWith('access-token'));
     fixture.detectChanges();
 
-    expect(navigate).toHaveBeenCalledWith(['/tenant', 'igreja-central', 'members']);
+    // tesoureiro tem o painel (dashboard:read)
+    expect(navigate).toHaveBeenCalledWith(['/tenant', 'igreja-central']);
   });
 
-  it('does not open management for a membership without an allowed role', async () => {
+  it('follows the access adjusted by the church instead of the role defaults', async () => {
     authService.getCurrentUser.mockResolvedValue({
       user: { id: 'user-id', email: 'member@example.com', displayName: 'Member' },
-      memberships: [{ tenantId: 'tenant-id', slug: 'igreja-central', name: 'Igreja Central', status: 'ACTIVE', roles: ['FISCAL'] }],
+      memberships: [{ tenantId: 'tenant-id', slug: 'igreja-central', name: 'Igreja Central', status: 'ACTIVE',
+        roles: ['TREASURER'], permissions: ['members:read-list', 'members:manage'] }],
+    });
+    const fixture = TestBed.createComponent(SelectChurchComponent);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/tenant', 'igreja-central', 'members']));
+  });
+
+  it('does not open management for a membership without any allowed area', async () => {
+    authService.getCurrentUser.mockResolvedValue({
+      user: { id: 'user-id', email: 'member@example.com', displayName: 'Member' },
+      memberships: [{ tenantId: 'tenant-id', slug: 'igreja-central', name: 'Igreja Central', status: 'ACTIVE', roles: ['FISCAL'], permissions: [] }],
     });
     const fixture = TestBed.createComponent(SelectChurchComponent);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);

@@ -46,10 +46,10 @@ export class ClassPageComponent implements OnInit {
 
   protected readonly tenant = this.context.current;
   protected readonly classId = this.route.snapshot.paramMap.get('classId') ?? '';
-  protected readonly roles = computed(() => this.tenant()?.membership.roles ?? []);
-  protected readonly canManage = computed(() => canManageEbd(this.roles()));
-  protected readonly canAttend = computed(() => canTakeEbdAttendance(this.roles()));
-  protected readonly canMoveSpecial = computed(() => canMoveSpecialClass(this.roles()));
+  protected readonly access = computed(() => this.tenant()?.membership);
+  protected readonly canManage = computed(() => canManageEbd(this.access()));
+  protected readonly canAttend = computed(() => canTakeEbdAttendance(this.access()));
+  protected readonly canMoveSpecial = computed(() => canMoveSpecialClass(this.access()));
   protected readonly special = computed(() => this.klass()?.kind === 'SPECIAL');
   /** Classe especial: só o superintendente matricula e transfere */
   protected readonly canMoveHere = computed(() => this.canManage() && (!this.special() || this.canMoveSpecial()));

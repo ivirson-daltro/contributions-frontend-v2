@@ -5,7 +5,7 @@ export function payableError(error: unknown): string {
     const code: unknown = error.error?.code;
     switch (code) {
       case 'MONTH_CLOSED': return 'O mês está fechado e não permite esta operação.';
-      case 'VERSION_MISMATCH': return 'A conta foi alterada por outra pessoa. Atualize os dados.';
+      case 'STALE_VERSION': return 'A conta foi alterada por outra pessoa. Atualize os dados.';
       case 'ALREADY_PAID': return 'Esta ocorrência já foi paga. Atualize a listagem.';
       case 'OCCURRENCE_NOT_OPEN': return 'Esta ocorrência não está mais em aberto. Atualize a listagem.';
       case 'PAYMENT_REVERSED': return 'Este pagamento já foi estornado. Atualize a listagem.';

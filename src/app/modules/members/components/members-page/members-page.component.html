@@ -5,16 +5,20 @@
         <h1>Membros</h1>
         <p>Cuide das pessoas que fazem parte da sua comunidade.</p>
       </div>
+      @if (canManage()) {
       <button type="button" class="member-button primary" (click)="openCreate()"
         [disabled]="catalogsLoading() || catalogError() || !types().length">
         <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/plus.svg#plus" /></svg>
         Novo membro
       </button>
+      }
     </header>
 
     <nav class="members-tabs" aria-label="Seções de membros">
       <button type="button" [class.active]="tab() === 'members'" (click)="changeTab('members')">Todos os membros</button>
+      @if (canReadContributors()) {
       <button type="button" [class.active]="tab() === 'contributors'" (click)="changeTab('contributors')">Contribuintes</button>
+      }
     </nav>
 
     @if (tab() === 'members') {
@@ -81,8 +85,10 @@
                     <td><span class="status" [class.active]="member.status === 'ACTIVE'">{{ statusLabels[member.status] }}</span></td>
                     <td class="table-actions">
                       <div class="grid-actions">
+                        @if (canReadDetail()) {
                         <app-grid-action icon="eye" label="Ver detalhes" [ariaLabel]="'Ver detalhes de ' + member.name"
                           [disabled]="opening()" (action)="openMember(member)" />
+                        }
                         @if (canEditSummary(member)) {
                           <app-grid-action icon="edit" label="Editar membro" [ariaLabel]="'Editar ' + member.name"
                             [disabled]="opening()" (action)="openEditFromList(member)" />

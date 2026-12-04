@@ -7,7 +7,7 @@ import { MonthlyClosingComponent } from '../monthly-closing/monthly-closing.comp
   imports: [MonthlyClosingComponent],
   template: `
     @for (tenant of tenants(); track tenant) {
-      <app-monthly-closing [token]="tenant.accessToken" [tenantId]="tenant.membership.tenantId" [roles]="tenant.membership.roles" />
+      <app-monthly-closing [token]="tenant.accessToken" [tenantId]="tenant.membership.tenantId" [roles]="tenant.membership.roles" [permissions]="tenant.membership.permissions" />
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

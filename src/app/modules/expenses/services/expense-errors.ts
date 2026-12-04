@@ -5,7 +5,7 @@ export function expenseError(error: unknown): string {
     const code: unknown = error.error?.code;
     switch (code) {
       case 'MONTH_CLOSED': return 'O mês está fechado e não permite alterações.';
-      case 'VERSION_MISMATCH': return 'A despesa foi alterada por outra pessoa. Atualize os dados e tente novamente.';
+      case 'STALE_VERSION': return 'A despesa foi alterada por outra pessoa. Atualize os dados e tente novamente.';
       case 'EXPENSE_FROM_PAYABLE': return 'Esta despesa é vinculada a um pagamento e deve ser corrigida pelo estorno da baixa.';
       case 'EXPENSE_VOIDED': return 'Esta despesa já foi cancelada. Atualize a listagem.';
       case 'INVALID_REFERENCE': return 'Selecione uma categoria ativa e válida.';
@@ -24,5 +24,5 @@ export function expenseError(error: unknown): string {
 
 export function isStaleExpense(error: unknown): boolean {
   return error instanceof HttpErrorResponse &&
-    ['VERSION_MISMATCH', 'EXPENSE_FROM_PAYABLE', 'EXPENSE_VOIDED'].includes(error.error?.code);
+    ['STALE_VERSION', 'EXPENSE_FROM_PAYABLE', 'EXPENSE_VOIDED'].includes(error.error?.code);
 }

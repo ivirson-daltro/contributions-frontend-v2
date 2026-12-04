@@ -272,7 +272,7 @@ export class ExpenseFormComponent {
         this.refreshRequested.emit();
       }
       if (!this.uncertain() && error instanceof HttpErrorResponse &&
-        ['MONTH_CLOSED', 'VERSION_MISMATCH', 'EXPENSE_FROM_PAYABLE', 'EXPENSE_VOIDED', 'INVALID_REFERENCE', 'ATTACHMENT_INVALID', 'ATTACHMENT_LIMIT_EXCEEDED', 'FUTURE_DATE_NOT_ALLOWED', 'INVALID_AMOUNT'].includes(error.error?.code)) {
+        ['MONTH_CLOSED', 'STALE_VERSION', 'EXPENSE_FROM_PAYABLE', 'EXPENSE_VOIDED', 'INVALID_REFERENCE', 'ATTACHMENT_INVALID', 'ATTACHMENT_LIMIT_EXCEEDED', 'FUTURE_DATE_NOT_ALLOWED', 'INVALID_AMOUNT'].includes(error.error?.code)) {
         this.submitted = false;
         this.submittedPayload = null;
       } else {

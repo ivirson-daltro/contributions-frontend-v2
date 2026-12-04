@@ -7,7 +7,7 @@ import { ExpensesComponent } from '../expenses/expenses.component';
   imports: [ExpensesComponent],
   template: `
     @for (tenant of tenants(); track tenant) {
-      <app-expenses [accessToken]="tenant.accessToken" [tenantId]="tenant.membership.tenantId" [roles]="tenant.membership.roles" />
+      <app-expenses [accessToken]="tenant.accessToken" [tenantId]="tenant.membership.tenantId" [roles]="tenant.membership.roles" [permissions]="tenant.membership.permissions" />
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

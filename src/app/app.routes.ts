@@ -384,7 +384,7 @@ export const routes: Routes = [
           import('./modules/dashboard/components/tenant-dashboard/tenant-dashboard.component').then(
             (module) => module.TenantDashboardComponent,
           ),
-        data: { breadcrumb: 'Visão geral' },
+        data: { breadcrumb: 'Visão geral', dashboardAccess: true },
         title: 'Visão geral | Eklesis Gestão de Igrejas',
       },
       {
@@ -393,7 +393,7 @@ export const routes: Routes = [
           import('./modules/contributions/components/contributions-page/contributions-page.component').then(
             (module) => module.ContributionsPageComponent,
           ),
-        data: { breadcrumb: 'Contribuições' },
+        data: { breadcrumb: 'Contribuições', contributionAccess: true },
         title: 'Contribuições | Eklesis Gestão de Igrejas',
       },
       {
@@ -413,6 +413,15 @@ export const routes: Routes = [
           ),
         data: { breadcrumb: 'Editar perfis' },
         title: 'Editar perfis | Eklesis Gestão de Igrejas',
+      },
+      {
+        path: 'access',
+        loadComponent: () =>
+          import('./modules/role-access/components/role-access-page/role-access-page.component').then(
+            (module) => module.RoleAccessPageComponent,
+          ),
+        data: { breadcrumb: 'Acesso dos perfis' },
+        title: 'Acesso dos perfis | Eklesis Gestão de Igrejas',
       },
       {
         path: 'settings',

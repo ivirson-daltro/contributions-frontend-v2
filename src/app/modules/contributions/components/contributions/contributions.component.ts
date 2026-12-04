@@ -10,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { CustomConfirmComponent } from '../../../../shared/components/custom-confirm/custom-confirm.component';
 import { MemberSelectComponent } from '../../../../shared/components/member-select/member-select.component';
 import { MemberLookup } from '../../../../shared/dtos/member-lookup.dto';
@@ -27,6 +27,11 @@ import { DataPaginationComponent } from '../../../../shared/components/data-pagi
 import { DateRangeComponent } from '../../../../shared/components/date-range/date-range.component';
 import { GridActionComponent } from '../../../../shared/components/grid-action/grid-action.component';
 
+function trimmedMinLength(min: number): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null =>
+    String(control.value ?? '').trim().length >= min ? null : { minlength: { requiredLength: min } };
+}
+
 @Component({
   selector: 'app-contributions',
   imports: [ReactiveFormsModule, CustomConfirmComponent, ContributionFormComponent, MemberSelectComponent, DataPaginationComponent, DateRangeComponent, GridActionComponent],
@@ -36,6 +41,10 @@ export class ContributionsComponent implements OnInit {
   readonly accessToken = input.required<string>();
   readonly tenantId = input.required<string>();
   readonly openOnLoad = input(false);
+  /** `contributions:write`: registrar, editar e cancelar */
+  readonly canWrite = input(true);
+  /** `contributions-report:generate` */
+  readonly canReport = input(true);
   private readonly contributionForm = viewChild.required(ContributionFormComponent);
   private readonly memberFilter = viewChild.required<MemberSelectComponent>('memberFilter');
   @ViewChild(CustomConfirmComponent) private confirmDialog?: CustomConfirmComponent;
@@ -76,7 +85,7 @@ export class ContributionsComponent implements OnInit {
   protected readonly stale = signal(false);
   protected readonly voidReason = new FormControl('', {
     nonNullable: true,
-    validators: Validators.maxLength(2000),
+    validators: [Validators.required, trimmedMinLength(5), Validators.maxLength(2000)],
   });
   protected readonly notice = signal('');
   protected readonly pages = computed(() => {
@@ -251,7 +260,7 @@ export class ContributionsComponent implements OnInit {
       ]);
       this.types.set(types);
       this.methods.set(methods);
-      if (this.openOnLoad() && types.length && methods.length) this.openDialog();
+      if (this.openOnLoad() && this.canWrite() && types.length && methods.length) this.openDialog();
     } catch {
       this.toast.error('Não foi possível carregar tipos e meios de pagamento.');
     } finally {
@@ -284,7 +293,7 @@ export class ContributionsComponent implements OnInit {
     if (!item || this.deletingBusy() || this.stale()) return;
     this.voidReason.markAsTouched();
     if (this.voidReason.invalid) {
-      this.toast.warning('O motivo deve ter no máximo 2000 caracteres.');
+      this.toast.warning('Informe o motivo do cancelamento, com 5 a 2000 caracteres.');
       return;
     }
     this.deleteError.set('');
@@ -293,7 +302,7 @@ export class ContributionsComponent implements OnInit {
       const reason = this.voidReason.value.trim();
       await this.service.void(this.accessToken(), this.tenantId(), item.id, {
         version: item.version,
-        ...(reason ? { voidReason: reason } : {}),
+        voidReason: reason,
       });
       if (this.destroyRef.destroyed) return;
       this.confirmDialog?.close();

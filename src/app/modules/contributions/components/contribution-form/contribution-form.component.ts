@@ -12,6 +12,13 @@ import { PaymentMethod } from '../../dtos/payment-method.dto';
 import { ContributionsService } from '../../services/contributions.service';
 import { isStaleContribution, mutationError } from '../../services/contribution-errors';
 
+interface DuplicateContribution {
+  id: string;
+  amount: string;
+  occurredOn: string;
+  observation: string | null;
+}
+
 @Component({
   selector: 'app-contribution-form',
   imports: [ReactiveFormsModule, CurrencyInputComponent, MemberSelectComponent],
@@ -40,6 +47,8 @@ export class ContributionFormComponent {
   protected readonly editing = signal<Contribution | null>(null);
   protected readonly saving = signal(false);
   protected readonly stale = signal(false);
+  /** Contribuições iguais (valor, tipo, membro e data) devolvidas pela API; aguardam a confirmação do usuário. */
+  protected readonly duplicates = signal<readonly DuplicateContribution[] | null>(null);
   protected readonly form = new FormGroup({
     contributionTypeId: new FormControl('', { nonNullable: true, validators: Validators.required }),
     paymentMethodId: new FormControl('', { nonNullable: true, validators: Validators.required }),
@@ -52,6 +61,7 @@ export class ContributionFormComponent {
     this.form.reset();
     this.editing.set(item);
     this.stale.set(false);
+    this.duplicates.set(null);
     this.selectedMember.set(item?.member ?? null);
     this.memberInitialName.set(item?.member?.name ?? '');
     this.idempotencyKey = crypto.randomUUID();
@@ -108,8 +118,17 @@ export class ContributionFormComponent {
     return this.methods().some((method) => method.id === id);
   }
 
-  protected async save(): Promise<void> {
+  protected reviewDuplicate(): void {
+    this.duplicates.set(null);
+  }
+
+  protected confirmDuplicate(): Promise<void> {
+    return this.save(true);
+  }
+
+  protected async save(force = false): Promise<void> {
     if (this.saving() || this.stale()) return;
+    if (!force) this.duplicates.set(null);
     this.form.markAllAsTouched();
     const values = this.form.getRawValue();
     const amount = values.amount.trim();
@@ -155,15 +174,22 @@ export class ContributionFormComponent {
           version: item.version,
         });
       } else {
-        await this.service.create(this.accessToken(), this.tenantId(), payload, this.idempotencyKey);
+        await this.service.create(this.accessToken(), this.tenantId(), payload, this.idempotencyKey, force);
       }
       if (this.destroyRef.destroyed) return;
       this.saving.set(false);
+      this.duplicates.set(null);
       this.closeDialog();
       this.toast.success(item ? 'Contribuição atualizada com sucesso.' : 'Contribuição registrada com sucesso.');
       this.saved.emit();
     } catch (error) {
       if (this.destroyRef.destroyed) return;
+      if (!item && error instanceof HttpErrorResponse && error.error?.code === 'POSSIBLE_DUPLICATE') {
+        // A API desfaz a reserva da chave; o usuário pode revisar os dados ou confirmar.
+        this.submittedPayload = null;
+        this.duplicates.set(Array.isArray(error.error?.errors) ? error.error.errors : []);
+        return;
+      }
       if (error instanceof HttpErrorResponse &&
           ['MONTH_CLOSED', 'MEMBER_REQUIRED', 'FUTURE_DATE_NOT_ALLOWED'].includes(error.error?.code)) {
         this.submittedPayload = null;

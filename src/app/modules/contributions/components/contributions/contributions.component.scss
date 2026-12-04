@@ -491,6 +491,43 @@ app-contributions {
   outline-offset: 2px;
 }
 
+.contribution-duplicate {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid #e1d6a5;
+  border-radius: 6px;
+  background: #fffbea;
+  color: #4d4320;
+  font-size: 0.8125rem;
+}
+
+.contribution-duplicate h3 {
+  margin: 0 0 6px;
+  font-size: 0.875rem;
+}
+
+.contribution-duplicate p {
+  margin: 0 0 6px;
+}
+
+.contribution-duplicate-note {
+  color: #6b6040;
+}
+
+.contribution-duplicate-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+
+.dark-theme .contribution-duplicate {
+  border-color: #6b5f2a;
+  background: #2d2a1c;
+  color: #f1e7bd;
+}
+
 .contribution-dialog footer {
   display: flex;
   justify-content: flex-end;

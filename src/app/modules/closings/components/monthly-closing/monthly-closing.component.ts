@@ -3,7 +3,7 @@ import {
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { canCloseMonth, canGenerateMonthlyReport, canReopenMonth, canSetCashOnHand } from '../../../../core/tenant/tenant-access';
+import { canCloseMonth, canGenerateMonthlyReport, canReopenMonth, canSetCashOnHand, canSetOpeningBalance } from '../../../../core/tenant/tenant-access';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { CurrencyInputComponent } from '../../../../shared/components/currency-input/currency-input.component';
 import {
@@ -49,6 +49,9 @@ export class MonthlyClosingComponent implements OnInit {
   readonly token = input.required<string>();
   readonly tenantId = input.required<string>();
   readonly roles = input.required<readonly string[]>();
+  /** Permissões efetivas nesta igreja (do /me); sem elas vale o padrão dos perfis */
+  readonly permissions = input<readonly string[] | undefined>(undefined);
+  protected readonly access = computed(() => ({ roles: this.roles(), permissions: this.permissions() }));
   private readonly service = inject(ClosingsService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
@@ -81,9 +84,9 @@ export class MonthlyClosingComponent implements OnInit {
   protected readonly transferAmount = new FormControl('', { nonNullable: true });
   protected readonly transferNotes = new FormControl('', { nonNullable: true });
 
-  protected readonly canClose = computed(() => canCloseMonth(this.roles()));
-  protected readonly canReopen = computed(() => canReopenMonth(this.roles()));
-  protected readonly canReport = computed(() => canGenerateMonthlyReport(this.roles()));
+  protected readonly canClose = computed(() => canCloseMonth(this.access()));
+  protected readonly canReopen = computed(() => canReopenMonth(this.access()));
+  protected readonly canReport = computed(() => canGenerateMonthlyReport(this.access()));
   protected readonly isAdmin = computed(() => this.roles().includes('TENANT_ADMIN'));
   protected readonly closed = computed(() => this.data()?.status === 'CLOSED');
   protected readonly firstUse = computed(() => {
@@ -92,11 +95,11 @@ export class MonthlyClosingComponent implements OnInit {
   });
   protected readonly canEditOpening = computed(() => {
     const data = this.data();
-    return !!data && this.canClose() && data.status === 'OPEN' && !data.isFutureMonth;
+    return !!data && canSetOpeningBalance(this.access()) && data.status === 'OPEN' && !data.isFutureMonth;
   });
   protected readonly canEditCash = computed(() => {
     const data = this.data();
-    return !!data && canSetCashOnHand(this.roles()) && data.status === 'OPEN' && !data.isFutureMonth;
+    return !!data && canSetCashOnHand(this.access()) && data.status === 'OPEN' && !data.isFutureMonth;
   });
   protected readonly hasOpening = computed(() => this.data()?.opening.amount != null);
   protected readonly composition = computed(() => {

@@ -1,6 +1,6 @@
 export interface VoidContribution {
   version: number;
-  voidReason?: string;
+  voidReason: string;
 }
 
 export interface VoidedContribution {
