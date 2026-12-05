@@ -1,3 +1,4 @@
+import { OtpCodeInputDirective } from '../../../../shared/directives/otp-code-input.directive';
 import { BrandLogoComponent } from '../../../../shared/components/brand-logo/brand-logo.component';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
@@ -28,7 +29,7 @@ const matchingPasswords: ValidatorFn = (control) => {
 @Component({
   selector: 'app-reset-password',
   host: { style: 'display: contents' },
-  imports: [ReactiveFormsModule, RouterLink, BrandLogoComponent],
+  imports: [ReactiveFormsModule, RouterLink, BrandLogoComponent, OtpCodeInputDirective],
   templateUrl: './reset-password.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

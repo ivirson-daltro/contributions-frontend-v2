@@ -1,3 +1,4 @@
+import { OtpCodeInputDirective } from '../../../../shared/directives/otp-code-input.directive';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, inject, input, signal, viewChild } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -16,7 +17,7 @@ type MfaState = { active: boolean } | null;
 
 @Component({
   selector: 'app-security',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, OtpCodeInputDirective],
   templateUrl: './security.component.html',
   styleUrl: '../account.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

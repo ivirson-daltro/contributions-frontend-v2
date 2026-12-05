@@ -33,7 +33,7 @@
         </label>
         @if (mfaCodeRequired()) {
           <label [class.has-error]="invalid('mfaCode')">Código do autenticador *
-            <input formControlName="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
+            <input formControlName="mfaCode" appOtpCode />
             @if (invalid('mfaCode')) {
               <small class="error">Informe os 6 dígitos do código.</small>
             } @else {
