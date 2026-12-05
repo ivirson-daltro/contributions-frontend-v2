@@ -74,8 +74,11 @@ export class LoginComponent {
       const destination = await this.resolveDestination(accessToken);
       if (!destination) return;
 
+      // A plataforma sempre exige MFA; na igreja, quem já ativou o autenticador confirma o código aqui
+      // e quem ainda não ativou só é levado ao cadastro se o perfil alterar dados (tenantAdminGuard)
       const factorStatus = await this.authService.getTotpFactorStatus();
-      if (factorStatus.currentLevel !== 'aal2') {
+      const needsCode = destination === '/platform' || factorStatus.nextLevel === 'aal2';
+      if (factorStatus.currentLevel !== 'aal2' && needsCode) {
         await this.router.navigate(['/two-factor'], { queryParams: { returnUrl: destination } });
         return;
       }

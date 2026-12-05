@@ -13,3 +13,5 @@
 .threshold { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 0 0 16px; }
 .threshold label { width: 150px; }
 .threshold .muted { padding-bottom: 10px; }
+.kind-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.kind-filter button.active { border-color: var(--color-brand-solid); color: var(--color-brand-foreground); font-weight: 700; }

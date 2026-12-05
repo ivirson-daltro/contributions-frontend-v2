@@ -277,6 +277,26 @@ describe('Login', () => {
     });
   });
 
+  it('should send a user without an authenticator straight to the church choice (the church decides on MFA)', async () => {
+    authService.getTotpFactorStatus.mockResolvedValue({ factors: [], currentLevel: 'aal1', nextLevel: 'aal1' });
+    const fixture = TestBed.createComponent(LoginComponent);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await fixture.whenStable();
+
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLInputElement>('#email')!.value = 'user@example.com';
+    element.querySelector<HTMLInputElement>('#email')!.dispatchEvent(new Event('input'));
+    element.querySelector<HTMLInputElement>('#password')!.value = 'password123';
+    element.querySelector<HTMLInputElement>('#password')!.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    element
+      .querySelector<HTMLFormElement>('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+
+    expect(navigate).toHaveBeenCalledWith(['/select-church']);
+  });
+
   it('should not route a user without membership to the platform console', async () => {
     authService.getCurrentUser.mockResolvedValue({
       user: { id: 'user-id', email: 'user@example.com', displayName: 'User' },

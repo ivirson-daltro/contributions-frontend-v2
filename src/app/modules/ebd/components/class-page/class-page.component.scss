@@ -8,6 +8,7 @@
 .lessons { display: grid; margin: 0; padding: 0; list-style: none; }
 .lessons li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 0; border-bottom: 1px solid var(--color-border-default); font-size: .75rem; }
 .lessons a { color: var(--color-text-primary); text-decoration: none; }
+.teacher-filter { width: 100%; margin-bottom: 10px; }
 .teacher-options { display: grid; gap: 8px; max-height: 300px; margin: 0; padding: 0; overflow-y: auto; list-style: none; text-align: left; }
 .teacher-options li { display: grid; grid-template-columns: minmax(0, 1fr) 130px; gap: 8px; align-items: center; }
 .teacher-options small { display: block; }

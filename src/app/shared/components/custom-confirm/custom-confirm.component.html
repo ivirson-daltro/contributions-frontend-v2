@@ -1,12 +1,12 @@
 <dialog
   #dialog
-  aria-labelledby="confirm-title"
-  aria-describedby="confirm-message"
+  [attr.aria-labelledby]="titleId"
+  [attr.aria-describedby]="messageId"
   (cancel)="onCancel($event)"
   (close)="closed.emit()"
 >
-  <h2 id="confirm-title">{{ title() }}</h2>
-  <p id="confirm-message">{{ message() }}</p>
+  <h2 [id]="titleId">{{ title() }}</h2>
+  <p [id]="messageId">{{ message() }}</p>
   <ng-content />
   <footer>
     <button type="button" class="cancel" (click)="cancel()" [disabled]="busy()" autofocus>

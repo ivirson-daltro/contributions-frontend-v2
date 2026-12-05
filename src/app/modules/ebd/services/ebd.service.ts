@@ -5,7 +5,7 @@ import { environment } from '../../../../environments/environment';
 import {
   AbsenceAlert, AttendanceStatus, ClassPayload, EbdSettings, ClassSummary, ClassesOverview, EbdClass, EbdPeriod, LessonDetail, LessonPayload,
   Lesson, MemberOption, NoteKind, Paged, PeriodPayload, StudentDetail, StudentListItem, StudentMember, StudentMemberPayload, StudentNote, StudentPayload,
-  StudentProgress, TeacherOption, TeacherRole,
+  StudentKind, StudentProgress, TeacherOption, TeacherRole,
 } from '../models/ebd';
 
 /** Contexto de chamada: token e igreja */
@@ -54,7 +54,7 @@ export class EbdService {
     return this.send<EbdClass>(auth, 'PUT', `/classes/${encodeURIComponent(id)}`, payload);
   }
 
-  setTeachers(auth: EbdAuth, id: string, teachers: { membershipId: string; role: TeacherRole }[]): Promise<EbdClass> {
+  setTeachers(auth: EbdAuth, id: string, teachers: { memberId: string; role: TeacherRole }[]): Promise<EbdClass> {
     return this.send<EbdClass>(auth, 'PUT', `/classes/${encodeURIComponent(id)}/teachers`, { teachers });
   }
 
@@ -67,7 +67,7 @@ export class EbdService {
   }
 
   // ---------------------------------------------------------------- alunos e matrículas
-  listStudents(auth: EbdAuth, query: { q?: string; classId?: string; periodId?: string; status?: string; page?: number }): Promise<Paged<StudentListItem>> {
+  listStudents(auth: EbdAuth, query: { q?: string; classId?: string; periodId?: string; status?: string; kind?: StudentKind; page?: number }): Promise<Paged<StudentListItem>> {
     return this.get<Paged<StudentListItem>>(auth, '/students', { ...query, pageSize: 20 });
   }
 
@@ -79,7 +79,7 @@ export class EbdService {
     return this.send<StudentDetail>(auth, 'POST', '/students', payload);
   }
 
-  updateStudent(auth: EbdAuth, id: string, payload: StudentPayload): Promise<StudentDetail> {
+  updateStudent(auth: EbdAuth, id: string, payload: Partial<StudentPayload>): Promise<StudentDetail> {
     return this.send<StudentDetail>(auth, 'PUT', `/students/${encodeURIComponent(id)}`, payload);
   }
 
@@ -108,8 +108,9 @@ export class EbdService {
     return this.send<{ id: string }>(auth, 'POST', `/enrollments/${encodeURIComponent(enrollmentId)}/transfer`, { classId, on });
   }
 
-  withdraw(auth: EbdAuth, enrollmentId: string, on: string): Promise<{ id: string }> {
-    return this.send<{ id: string }>(auth, 'POST', `/enrollments/${encodeURIComponent(enrollmentId)}/withdraw`, { on });
+  withdraw(auth: EbdAuth, enrollmentId: string, on: string, note?: string): Promise<{ id: string }> {
+    const comment = note?.trim();
+    return this.send<{ id: string }>(auth, 'POST', `/enrollments/${encodeURIComponent(enrollmentId)}/withdraw`, comment ? { on, note: comment } : { on });
   }
 
   // ---------------------------------------------------------------- aulas e chamada

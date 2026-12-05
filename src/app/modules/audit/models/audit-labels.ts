@@ -120,7 +120,7 @@ const ENTITIES: Record<string, string> = {
 const SOURCES: Record<string, string> = { APP: 'APP', V1: 'Sistema v1', SYSTEM: 'Sistema' };
 
 const FIELDS: Record<string, string> = {
-  amount: 'Valor', occurredOn: 'Data', observation: 'Observação', notes: 'Observação', description: 'Descrição',
+  amount: 'Valor', occurredOn: 'Data', observation: 'Observação', notes: 'Observação', note: 'Comentário', on: 'Data', description: 'Descrição',
   name: 'Nome', email: 'E-mail', status: 'Situação', roles: 'Perfis', reason: 'Motivo', voidReason: 'Motivo do cancelamento',
   'member.name': 'Membro', 'type.description': 'Tipo', 'method.description': 'Meio de pagamento',
   'category.description': 'Categoria', 'paymentMethod.description': 'Meio de pagamento', dueDate: 'Vencimento',

@@ -37,6 +37,34 @@
       </div>
 
       @if (view() === 'setup') {
+        <details class="two-factor-tutorial" open>
+          <summary>Como configurar: passo a passo com o Google Authenticator</summary>
+          <ol class="two-factor-tutorial-steps">
+            <li>
+              Instale o <strong>Google Authenticator</strong> no celular. Aponte a câmera do celular
+              para o QR da loja do seu aparelho ou, se estiver no celular, toque no nome da loja.
+            </li>
+            <li>Abra o aplicativo e toque em <strong>+</strong> e depois em <strong>Ler código QR</strong>.</li>
+            <li>
+              Aponte para o QR do passo 1, logo abaixo. Se não conseguir ler, escolha
+              <strong>Inserir chave de configuração</strong> e digite a chave do passo 2.
+            </li>
+            <li>Digite no campo abaixo o código de 6 dígitos que aparece no aplicativo. Ele muda a cada 30 segundos.</li>
+          </ol>
+          <div class="two-factor-stores" aria-label="Baixar o Google Authenticator" role="group">
+            @for (store of stores; track store.qr) {
+              <a class="two-factor-store" [href]="store.url" target="_blank" rel="noopener noreferrer">
+                <img [src]="store.qr" width="96" height="96" [alt]="'QR code para baixar o Google Authenticator na ' + store.name" />
+                <span><strong>{{ store.device }}</strong>{{ store.name }}</span>
+              </a>
+            }
+          </div>
+          <p class="two-factor-tutorial-note">
+            Os QR acima só servem para baixar o aplicativo. Já usa outro autenticador, como o Microsoft
+            Authenticator? Ele também funciona.
+          </p>
+        </details>
+
         <section
           class="two-factor-enroll-grid"
           aria-label="Configuração do aplicativo autenticador"

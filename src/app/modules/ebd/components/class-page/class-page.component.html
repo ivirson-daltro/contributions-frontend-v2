@@ -10,7 +10,7 @@
         <h1>{{ current.name }}</h1>
         <p>{{ current.kind === 'SPECIAL' ? 'Classe especial' : ageRange(current.minAge, current.maxAge) }}{{ current.room ? ' · Sala ' + current.room : '' }}{{ current.active ? '' : ' · Inativa' }}</p>
         <p class="chips">
-          @for (teacher of current.teachers; track teacher.membershipId) {
+          @for (teacher of current.teachers; track teacher.memberId) {
             <span class="chip brand">{{ teacher.name }} · {{ teacherRoleLabels[teacher.role] }}</span>
           } @empty {
             <span class="chip warn">Sem professor atribuído</span>
@@ -82,7 +82,7 @@
         @if (formerStudents().length) {
           <p class="muted former">Saíram da classe neste período:
             @for (row of formerStudents(); track row.studentId; let last = $last) {
-              <a [routerLink]="['../../students', row.studentId]">{{ row.name }}</a> ({{ enrollmentLabels[row.enrollmentStatus].toLowerCase() }} em {{ formatDate(row.leftOn) }}){{ last ? '' : ', ' }}
+              <a [routerLink]="['../../students', row.studentId]">{{ row.name }}</a> ({{ enrollmentLabels[row.enrollmentStatus].toLowerCase() }} em {{ formatDate(row.leftOn) }}{{ row.leftNote ? ': ' + row.leftNote : '' }}){{ last ? '' : ', ' }}
             }
           </p>
         }
@@ -126,22 +126,27 @@
 
 <app-class-form [auth]="auth()" (saved)="classSaved($event)" />
 
-<app-custom-confirm #teachersDialog title="Professores da classe" message="Só pessoas com acesso ativo à igreja. Convide novos professores em Usuários e convites com o perfil “Professor da EBD”."
+<app-custom-confirm #teachersDialog title="Professores da classe"
+  message="O professor é um membro da igreja e não precisa entrar no sistema. Para ele ver a classe e fazer a chamada, vincule o acesso dele ao cadastro de membro em Usuários e convites."
   confirmLabel="Salvar" [busy]="busy()" (confirmed)="saveTeachers()">
+  <input type="search" class="teacher-filter" placeholder="Buscar membro pelo nome" aria-label="Buscar membro para professor" autocomplete="off"
+    [value]="teacherFilter()" (input)="teacherFilter.set($any($event.target).value)" />
   <ul class="teacher-options">
-    @for (option of teacherOptions(); track option.membershipId) {
+    @for (option of visibleTeacherOptions(); track option.memberId) {
       <li>
         <label class="check">
-          <input type="checkbox" [checked]="teacherSelection().has(option.membershipId)" (change)="toggleTeacher(option.membershipId, $any($event.target).checked)" />
-          <span>{{ option.name }} <small class="muted">{{ roleNames(option) }}</small></span>
+          <input type="checkbox" [checked]="teacherSelection().has(option.memberId)" (change)="toggleTeacher(option.memberId, $any($event.target).checked)" />
+          <span>{{ option.name }} <small class="muted">{{ option.hasAccess ? roleNames(option) || 'Com acesso ao sistema' : 'Sem acesso ao sistema' }}</small></span>
         </label>
-        @if (teacherSelection().get(option.membershipId); as role) {
-          <select [value]="role" (change)="setTeacherRole(option.membershipId, $any($event.target).value)" [attr.aria-label]="'Função de ' + option.name">
+        @if (teacherSelection().get(option.memberId); as role) {
+          <select [value]="role" (change)="setTeacherRole(option.memberId, $any($event.target).value)" [attr.aria-label]="'Função de ' + option.name">
             <option value="TEACHER" [selected]="role === 'TEACHER'">Professor(a)</option>
             <option value="ASSISTANT" [selected]="role === 'ASSISTANT'">Auxiliar</option>
           </select>
         }
       </li>
+    } @empty {
+      <li class="muted">Nenhum membro ativo encontrado com esse nome.</li>
     }
   </ul>
 </app-custom-confirm>
@@ -157,7 +162,7 @@
       @if (candidates.loading()) {
         <p class="muted lookup-status">Buscando...</p>
       } @else if (candidates.noMatch()) {
-        <p class="muted lookup-status">Nenhum aluno encontrado. Cadastre o aluno na tela da EBD.</p>
+        <p class="muted lookup-status">Nenhum aluno encontrado. Membros já são alunos; visitantes e crianças são cadastrados na tela da EBD.</p>
       } @else if (!candidates.results().length) {
         <p class="muted lookup-status">A busca começa a partir de {{ minChars }} letras.</p>
       }
@@ -191,6 +196,11 @@
       </label>
     }
     <label>Data <input type="date" [formControl]="actionDate" /></label>
+    @if (enrollmentAction()?.action === 'withdraw') {
+      <label>Comentário (opcional)
+        <textarea [formControl]="actionNote" rows="3" maxlength="500" placeholder="Ex.: mudou de cidade, passou a frequentar outro horário"></textarea>
+      </label>
+    }
     @if (enrollmentAction()?.action === 'transfer') {
       <p class="muted">Nas classes por faixa etária, a mudança só é aceita se a idade do aluno na data couber na faixa da nova classe.</p>
     }

@@ -41,6 +41,12 @@ export const tenantAdminGuard: CanActivateFn = (route, state) => {
         return;
       }
 
+      // MFA para quem pode alterar algo nesta igreja (a API calcula pelo acesso dos perfis)
+      if (membership.mfa?.required && !membership.mfa.satisfied) {
+        await router.navigate(['/two-factor'], { queryParams: { returnUrl: state.url } });
+        return;
+      }
+
       context.current.set({
         accessToken,
         userId: profile.user.id,

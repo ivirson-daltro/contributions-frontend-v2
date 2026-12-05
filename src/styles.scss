@@ -1241,6 +1241,70 @@ a {
   letter-spacing: 0.08em;
 }
 
+.two-factor-tutorial {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid #e5e3ef;
+  border-radius: 10px;
+  background: #fff;
+  color: #4b5066;
+  font-size: 0.6875rem;
+  line-height: 1.5;
+}
+
+.two-factor-tutorial summary {
+  color: #292d42;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.two-factor-tutorial-steps {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 14px;
+  padding-left: 20px;
+}
+
+.two-factor-stores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.two-factor-store {
+  display: grid;
+  grid-template-columns: 96px auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid #e5e3ef;
+  border-radius: 8px;
+  color: #292d42;
+  text-decoration: none;
+}
+
+.two-factor-store:hover {
+  border-color: #6251df;
+}
+
+.two-factor-store img {
+  width: 96px;
+  height: 96px;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.two-factor-store span {
+  display: grid;
+  gap: 2px;
+}
+
+.two-factor-tutorial-note {
+  margin: 12px 0 0;
+  color: #737b96;
+  font-size: 0.625rem;
+}
+
 .two-factor-copy-button,
 .two-factor-back-button {
   padding: 0;
@@ -1459,6 +1523,10 @@ $spacing-sizes: (
     width: 145px;
   }
 
+  .two-factor-store {
+    flex: 1 1 200px;
+  }
+
   .invite-header {
     margin-bottom: 18px;
   }
@@ -1659,6 +1727,22 @@ $spacing-sizes: (
   .two-factor-enroll-grid h3,
   .two-factor-security-note strong {
     color: #f3f2fa;
+  }
+
+  .two-factor-tutorial,
+  .two-factor-store {
+    border-color: #3c425a;
+    background: #26293a;
+    color: #d6d9e5;
+  }
+
+  .two-factor-tutorial summary,
+  .two-factor-store {
+    color: #f3f2fa;
+  }
+
+  .two-factor-tutorial-note {
+    color: #aeb3c5;
   }
 
   .two-factor-manual-block code {

@@ -13,7 +13,6 @@ export interface Preferences {
   payableAlertDays: number;
   attachmentMaxMb: number;
   attachmentMaxFiles: number;
-  requireMfaRoles: string[];
   cascadeReopen: boolean;
 }
 export type CatalogKind = 'member-types' | 'contribution-types' | 'payment-methods' | 'expense-categories';

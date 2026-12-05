@@ -179,14 +179,11 @@
               <use href="icons/shield-check.svg#shield-check" />
             </svg>
             <h2>Proteção dos acessos</h2>
-            <p>Verificação em duas etapas obrigatória para os seguintes perfis:</p>
-            <div class="access-badges">
-              <span [class.active]="hasMfaRole('TENANT_ADMIN')">Administrador</span>
-              <span [class.active]="hasMfaRole('TREASURER')">Tesouraria</span>
-            </div>
-            <button type="button" class="text-button" (click)="tab.set('preferences')">
-              Gerenciar configurações de segurança
-            </button>
+            <p>
+              A verificação em duas etapas é obrigatória para quem pode alterar dados da igreja: os perfis
+              com "ver e alterar" em algum módulo. Quem só consulta entra sem ela.
+            </p>
+            <a class="text-button" routerLink="../access">Ver o acesso dos perfis</a>
           </section>
           <section class="panel">
             <h2>Regras da operação</h2>
@@ -340,23 +337,6 @@
           <label
             ><input type="checkbox" name="cascade" [(ngModel)]="preferences.cascadeReopen" />
             Reabrir meses posteriores em cascata</label
-          >
-          <strong>Exigir autenticação em duas etapas para:</strong>
-          <label
-            ><input
-              type="checkbox"
-              [checked]="hasMfaRole('TENANT_ADMIN')"
-              (change)="setMfaRole('TENANT_ADMIN', $any($event.target).checked)"
-            />
-            Administrador</label
-          >
-          <label
-            ><input
-              type="checkbox"
-              [checked]="hasMfaRole('TREASURER')"
-              (change)="setMfaRole('TREASURER', $any($event.target).checked)"
-            />
-            Tesouraria</label
           >
         </div>
         <button class="primary" type="submit" [disabled]="saving() || preferencesForm.invalid">

@@ -14,6 +14,7 @@ import {
 import { EbdAuth, EbdService, ageRange, ebdError, formatDate, formatPct, todayIso } from '../../services/ebd.service';
 import { ClassFormComponent } from '../class-form/class-form.component';
 
+const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 type EnrollmentAction = { student: StudentSummary; action: 'transfer' | 'withdraw' };
 
 @Component({
@@ -76,6 +77,15 @@ export class ClassPageComponent implements OnInit {
 
   // professores
   protected readonly teacherOptions = signal<TeacherOption[]>([]);
+  protected readonly teacherFilter = signal('');
+  /** Selecionados primeiro; o filtro ignora acentos e maiúsculas */
+  protected readonly visibleTeacherOptions = computed(() => {
+    const term = normalize(this.teacherFilter());
+    const selected = this.teacherSelection();
+    return this.teacherOptions()
+      .filter((option) => !term || selected.has(option.memberId) || normalize(option.name).includes(term))
+      .sort((a, b) => Number(selected.has(b.memberId)) - Number(selected.has(a.memberId)));
+  });
   protected readonly teacherSelection = signal<Map<string, TeacherRole>>(new Map());
 
   // matrícula
@@ -92,6 +102,7 @@ export class ClassPageComponent implements OnInit {
   protected readonly otherClasses = signal<ClassCard[]>([]);
   protected readonly targetClass = new FormControl('', { nonNullable: true });
   protected readonly actionDate = new FormControl(todayIso(), { nonNullable: true });
+  protected readonly actionNote = new FormControl('', { nonNullable: true, validators: [Validators.maxLength(500)] });
 
   ngOnInit(): void {
     void this.load();
@@ -174,30 +185,31 @@ export class ClassPageComponent implements OnInit {
   protected async openTeachers(): Promise<void> {
     try {
       this.teacherOptions.set(await this.service.teacherOptions(this.auth()));
-      this.teacherSelection.set(new Map((this.klass()?.teachers ?? []).map((teacher) => [teacher.membershipId, teacher.role])));
+      this.teacherSelection.set(new Map((this.klass()?.teachers ?? []).map((teacher) => [teacher.memberId, teacher.role])));
+      this.teacherFilter.set('');
       this.teachersDialog().open();
     } catch (error) {
-      this.toast.error(ebdError(error, 'Não foi possível carregar as pessoas.'));
+      this.toast.error(ebdError(error, 'Não foi possível carregar os membros.'));
     }
   }
 
-  protected toggleTeacher(membershipId: string, checked: boolean): void {
+  protected toggleTeacher(memberId: string, checked: boolean): void {
     const next = new Map(this.teacherSelection());
-    if (checked) next.set(membershipId, next.get(membershipId) ?? 'TEACHER');
-    else next.delete(membershipId);
+    if (checked) next.set(memberId, next.get(memberId) ?? 'TEACHER');
+    else next.delete(memberId);
     this.teacherSelection.set(next);
   }
 
-  protected setTeacherRole(membershipId: string, role: TeacherRole): void {
+  protected setTeacherRole(memberId: string, role: TeacherRole): void {
     const next = new Map(this.teacherSelection());
-    next.set(membershipId, role);
+    next.set(memberId, role);
     this.teacherSelection.set(next);
   }
 
   protected async saveTeachers(): Promise<void> {
     this.busy.set(true);
     try {
-      const teachers = [...this.teacherSelection()].map(([membershipId, role]) => ({ membershipId, role }));
+      const teachers = [...this.teacherSelection()].map(([memberId, role]) => ({ memberId, role }));
       this.klass.set(await this.service.setTeachers(this.auth(), this.classId, teachers));
       this.busy.set(false);
       this.teachersDialog().close();
@@ -260,6 +272,7 @@ export class ClassPageComponent implements OnInit {
   protected async askEnrollmentAction(student: StudentSummary, action: 'transfer' | 'withdraw'): Promise<void> {
     this.enrollmentAction.set({ student, action });
     this.actionDate.setValue(todayIso());
+    this.actionNote.setValue('');
     this.targetClass.setValue('');
     if (action === 'transfer') {
       try {
@@ -285,7 +298,7 @@ export class ClassPageComponent implements OnInit {
     this.busy.set(true);
     try {
       if (pending.action === 'transfer') await this.service.transfer(this.auth(), pending.student.enrollmentId, this.targetClass.value, this.actionDate.value);
-      else await this.service.withdraw(this.auth(), pending.student.enrollmentId, this.actionDate.value);
+      else await this.service.withdraw(this.auth(), pending.student.enrollmentId, this.actionDate.value, this.actionNote.value);
       this.busy.set(false);
       this.enrollmentDialog().close();
       this.toast.success(pending.action === 'transfer' ? 'Aluno transferido.' : 'Saída registrada.');

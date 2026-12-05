@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { TenantContextService } from '../../../../core/tenant/services/tenant-context.service';
 import { ToastService } from '../../../../core/ui/toast.service';
@@ -10,7 +11,7 @@ import { TenantDashboardService } from '../../../dashboard/services/tenant-dashb
 describe('SettingsPageComponent', () => {
   const church = { name: 'Igreja Central', document: null, timezone: 'America/Sao_Paulo' };
   const preferences = { weekStartsOn: 0, allowFutureDates: false, payableWindowDays: 7, payableAlertDays: 3,
-    attachmentMaxMb: 5, attachmentMaxFiles: 3, requireMfaRoles: [], cascadeReopen: false };
+    attachmentMaxMb: 5, attachmentMaxFiles: 3, cascadeReopen: false };
   const service = {
     getChurch: vi.fn(), getPreferences: vi.fn(), getFees: vi.fn(), getLogo: vi.fn(), listCatalog: vi.fn(),
     saveChurch: vi.fn(), savePreferences: vi.fn(), uploadLogo: vi.fn(), updateCatalog: vi.fn(),
@@ -43,6 +44,7 @@ describe('SettingsPageComponent', () => {
     TestBed.configureTestingModule({
       imports: [SettingsPageComponent],
       providers: [
+        provideRouter([]),
         { provide: SettingsService, useValue: service },
         { provide: TenantDashboardService, useValue: dashboard },
         { provide: ToastService, useValue: toast },

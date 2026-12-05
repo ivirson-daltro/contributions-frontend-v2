@@ -6,7 +6,8 @@
     </div>
     @if (canManage()) {
       <div class="heading-actions">
-        <button type="button" (click)="newStudent()">Novo aluno</button>
+        <button type="button" (click)="newStudent('VISITOR')">Novo visitante</button>
+        <button type="button" (click)="newStudent('CHILD')">Nova criança</button>
         <button type="button" class="primary" (click)="newClass()">Nova classe</button>
       </div>
     }
@@ -71,6 +72,13 @@
     }
 
     @case ('students') {
+      <p class="intro">Todo membro ativo da igreja já é aluno. Visitantes e crianças que não são membros são cadastrados à parte.</p>
+      <div class="kind-filter" role="group" aria-label="Tipo de aluno">
+        @for (option of studentKindOptions; track option.value) {
+          <button type="button" [class.active]="studentKind() === option.value" [attr.aria-pressed]="studentKind() === option.value"
+            (click)="filterStudents(option.value)">{{ option.label }}</button>
+        }
+      </div>
       <form class="search" (submit)="$event.preventDefault(); searchStudents(term.value)">
         <input #term type="search" placeholder="Buscar aluno pelo nome" aria-label="Buscar aluno" [value]="studentQuery()" />
         <button type="submit">Buscar</button>
@@ -87,7 +95,7 @@
               <tbody>
                 @for (student of page.data; track student.id) {
                   <tr>
-                    <td><a [routerLink]="['students', student.id]">{{ student.name }}</a> @if (!student.memberId) { <span class="chip">Visitante</span> }</td>
+                    <td><a [routerLink]="['students', student.id]">{{ student.name }}</a> @if (student.kind !== 'MEMBER') { <span class="chip">{{ studentKindLabels[student.kind] }}</span> }</td>
                     <td>{{ student.current?.className ?? '—' }}</td>
                     <td class="nowrap">{{ student.age ?? '—' }}</td>
                     <td class="nowrap">{{ studentContact(student) }}</td>

@@ -43,8 +43,22 @@ describe('TwoFactorComponent', () => {
 
     const element = fixture.nativeElement as HTMLElement;
     expect(authService.enrollTotp).toHaveBeenCalled();
-    expect(element.querySelector<HTMLImageElement>('img[alt^="QR code"]')?.src).toContain('qr-code');
+    expect(element.querySelector<HTMLImageElement>('img[alt^="QR code para configurar"]')?.src).toContain('qr-code');
     expect(element.textContent).toContain('JBSWY3DPEHPK3PXP');
+
+    // tutorial e lojas do Google Authenticator, com QR próprio e link
+    expect(element.querySelector('details.two-factor-tutorial')?.hasAttribute('open')).toBe(true);
+    expect(element.textContent).toContain('Ler código QR');
+    const stores = [...element.querySelectorAll<HTMLAnchorElement>('.two-factor-store')];
+    expect(stores.map((store) => store.getAttribute('href'))).toEqual([
+      'https://apps.apple.com/app/google-authenticator/id388497605',
+      'https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2',
+    ]);
+    expect(stores.every((store) => store.target === '_blank' && store.rel.includes('noopener'))).toBe(true);
+    expect(stores.map((store) => store.querySelector('img')?.getAttribute('src'))).toEqual([
+      'mfa/google-authenticator-ios.svg',
+      'mfa/google-authenticator-android.svg',
+    ]);
   });
 
   it('should verify a code for an existing factor and continue', async () => {

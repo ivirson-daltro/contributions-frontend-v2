@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authenticatedGuard, mfaGuard } from './core/auth/guards/auth.guard';
+import { authenticatedGuard, enrolledMfaGuard, mfaGuard } from './core/auth/guards/auth.guard';
 import { tenantAdminGuard } from './core/tenant/guards/tenant-admin.guard';
 
 export const routes: Routes = [
@@ -129,7 +129,7 @@ export const routes: Routes = [
   },
   {
     path: 'select-church',
-    canActivate: [authenticatedGuard, mfaGuard],
+    canActivate: [authenticatedGuard, enrolledMfaGuard],
     loadComponent: () =>
       import('./modules/memberships/components/select-church/select-church.component').then(
         (module) => module.SelectChurchComponent,
@@ -138,7 +138,7 @@ export const routes: Routes = [
   },
   {
     path: 'tenant/:slug/members',
-    canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
+    canActivate: [authenticatedGuard, enrolledMfaGuard, tenantAdminGuard],
     data: { memberAccess: true },
     loadComponent: () =>
       import('./layout/tenant-layout/tenant-layout.component').then(
@@ -159,7 +159,7 @@ export const routes: Routes = [
   },
   {
     path: 'tenant/:slug/payables',
-    canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
+    canActivate: [authenticatedGuard, enrolledMfaGuard, tenantAdminGuard],
     data: { payableAccess: true },
     loadComponent: () =>
       import('./layout/tenant-layout/tenant-layout.component').then(
@@ -180,7 +180,7 @@ export const routes: Routes = [
   },
   {
     path: 'tenant/:slug/closing',
-    canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
+    canActivate: [authenticatedGuard, enrolledMfaGuard, tenantAdminGuard],
     data: { closingAccess: true },
     loadComponent: () =>
       import('./layout/tenant-layout/tenant-layout.component').then(
@@ -202,7 +202,7 @@ export const routes: Routes = [
   {
     // Perfil e segurança: qualquer pessoa com acesso ativo à igreja
     path: 'tenant/:slug/account',
-    canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
+    canActivate: [authenticatedGuard, enrolledMfaGuard, tenantAdminGuard],
     data: { accountAccess: true },
     loadComponent: () =>
       import('./layout/tenant-layout/tenant-layout.component').then(
@@ -232,7 +232,7 @@ export const routes: Routes = [
   },
   {
     path: 'tenant/:slug/audit',
-    canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
+    canActivate: [authenticatedGuard, enrolledMfaGuard, tenantAdminGuard],
     data: { auditAccess: true },
     loadComponent: () =>
       import('./layout/tenant-layout/tenant-layout.component').then(
@@ -253,7 +253,7 @@ export const routes: Routes = [
   },
   {
     path: 'tenant/:slug/documents',
-    canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
+    canActivate: [authenticatedGuard, enrolledMfaGuard, tenantAdminGuard],
     data: { documentAccess: true },
     loadComponent: () =>
       import('./layout/tenant-layout/tenant-layout.component').then(
@@ -310,7 +310,7 @@ export const routes: Routes = [
   },
   {
     path: 'tenant/:slug/ebd',
-    canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
+    canActivate: [authenticatedGuard, enrolledMfaGuard, tenantAdminGuard],
     data: { ebdAccess: true },
     loadComponent: () =>
       import('./layout/tenant-layout/tenant-layout.component').then(
@@ -350,7 +350,7 @@ export const routes: Routes = [
   },
   {
     path: 'tenant/:slug/expenses',
-    canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
+    canActivate: [authenticatedGuard, enrolledMfaGuard, tenantAdminGuard],
     data: { expenseAccess: true },
     loadComponent: () =>
       import('./layout/tenant-layout/tenant-layout.component').then(
@@ -371,7 +371,7 @@ export const routes: Routes = [
   },
   {
     path: 'tenant/:slug',
-    canActivate: [authenticatedGuard, mfaGuard, tenantAdminGuard],
+    canActivate: [authenticatedGuard, enrolledMfaGuard, tenantAdminGuard],
     loadComponent: () =>
       import('./layout/tenant-layout/tenant-layout.component').then(
         (module) => module.TenantLayoutComponent,

@@ -1,80 +1,56 @@
-<app-custom-confirm [title]="editing() ? 'Editar aluno' : 'Novo aluno'"
-  message="Alunos podem ser membros da igreja ou pessoas só da EBD (visitantes, crianças)."
-  [confirmLabel]="editing() ? 'Salvar' : 'Cadastrar aluno'" [busy]="busy()" (confirmed)="save()">
+<app-custom-confirm [title]="title()" [message]="message()"
+  [confirmLabel]="editing() ? 'Salvar' : kind() === 'CHILD' ? 'Cadastrar criança' : 'Cadastrar visitante'" [busy]="busy()" (confirmed)="save()">
   <form class="form" [formGroup]="form" (submit)="$event.preventDefault(); save()">
-    <div class="kind" role="radiogroup" aria-label="Tipo de aluno">
-      <label class="check"><input type="radio" name="kind" [checked]="kind() === 'member'" (change)="kind.set('member')" /> Membro da igreja</label>
-      <label class="check"><input type="radio" name="kind" [checked]="kind() === 'person'" (change)="kind.set('person')" /> Visitante ou criança</label>
-    </div>
-
-    @if (kind() === 'member') {
-      @if (member(); as chosen) {
-        <p class="picked">{{ chosen.name }} <button type="button" class="link" (click)="member.set(null)">Trocar</button></p>
-        @if (canEditMember()) {
-          @if (memberEditing()) {
-            <fieldset class="member-edit" [formGroup]="memberForm" [disabled]="memberBusy()" (keydown.enter)="$event.preventDefault(); saveMember()">
-              <legend>Cadastro do membro</legend>
-              <label>Nome <input formControlName="name" maxlength="120" autocomplete="off" /></label>
-              <div class="row">
-                <label>Nascimento <input type="date" formControlName="birthDate" /></label>
-                <label>Sexo
-                  <select formControlName="gender">
-                    <option value="">Não informado</option>
-                    <option value="Feminino">Feminino</option>
-                    <option value="Masculino">Masculino</option>
-                    @let gender = memberForm.controls.gender.value;
-                    @if (gender && gender !== 'Feminino' && gender !== 'Masculino') { <option [value]="gender">{{ gender }}</option> }
-                  </select>
-                </label>
-              </div>
-              <div class="row">
-                <label>Telefone <input formControlName="phone" maxlength="16" inputmode="tel" placeholder="(00) 0 0000-0000" (input)="onMemberPhoneInput($event)" /></label>
-                <label>E-mail <input type="email" formControlName="email" maxlength="254" /></label>
-              </div>
-              <p class="muted">Muda o cadastro do membro em toda a igreja. Tipo, situação e endereço continuam com a secretaria.</p>
-              <div class="member-edit-actions">
-                <button type="button" (click)="memberEditing.set(false)">Cancelar</button>
-                <button type="button" class="primary" (click)="saveMember()">{{ memberBusy() ? 'Salvando...' : 'Salvar cadastro do membro' }}</button>
-              </div>
-            </fieldset>
-          } @else {
-            <button type="button" class="member-edit-open" [disabled]="memberLoading()" (click)="editMember()">
-              {{ memberLoading() ? 'Carregando...' : 'Alterar cadastro do membro' }}
-            </button>
-          }
-        }
-      } @else {
-        <input #memberTerm type="search" placeholder="Digite o nome do membro" aria-label="Buscar membro" autocomplete="off"
-          (input)="memberLookup.input(memberTerm.value)" (keydown.enter)="$event.preventDefault(); memberLookup.now(memberTerm.value)" />
-        @if (memberLookup.loading()) {
-          <p class="muted lookup-status">Buscando...</p>
-        } @else if (memberLookup.noMatch()) {
-          <p class="muted lookup-status">Nenhum membro encontrado com esse nome.</p>
-        } @else if (!memberLookup.results().length) {
-          <p class="muted lookup-status">A busca começa a partir de {{ minChars }} letras.</p>
-        }
-        @if (memberLookup.results().length) {
-          <ul class="options">
-            @for (option of memberLookup.results(); track option.id) {
-              <li>
-                <button type="button" class="link" (click)="pick(option, 'member')" [disabled]="option.studentId && option.studentId !== editing()?.id">
-                  {{ option.name }}
-                </button>
-                @if (option.studentId && option.studentId !== editing()?.id) { <span class="muted">já é aluno</span> }
-              </li>
-            }
-          </ul>
+    @if (kind() === 'MEMBER') {
+      <p class="picked">{{ editing()?.memberName ?? editing()?.name }}</p>
+      @if (canEditMember()) {
+        @if (memberEditing()) {
+          <fieldset class="member-edit" [formGroup]="memberForm" [disabled]="memberBusy()" (keydown.enter)="$event.preventDefault(); saveMember()">
+            <legend>Cadastro do membro</legend>
+            <label>Nome <input formControlName="name" maxlength="120" autocomplete="off" /></label>
+            <div class="row">
+              <label>Nascimento <input type="date" formControlName="birthDate" /></label>
+              <label>Sexo
+                <select formControlName="gender">
+                  <option value="">Não informado</option>
+                  <option value="Feminino">Feminino</option>
+                  <option value="Masculino">Masculino</option>
+                  @let gender = memberForm.controls.gender.value;
+                  @if (gender && gender !== 'Feminino' && gender !== 'Masculino') { <option [value]="gender">{{ gender }}</option> }
+                </select>
+              </label>
+            </div>
+            <div class="row">
+              <label>Telefone <input formControlName="phone" maxlength="16" inputmode="tel" placeholder="(00) 0 0000-0000" (input)="onMemberPhoneInput($event)" /></label>
+              <label>E-mail <input type="email" formControlName="email" maxlength="254" /></label>
+            </div>
+            <p class="muted">Muda o cadastro do membro em toda a igreja. Tipo, situação e endereço continuam com a secretaria.</p>
+            <div class="member-edit-actions">
+              <button type="button" (click)="memberEditing.set(false)">Cancelar</button>
+              <button type="button" class="primary" (click)="saveMember()">{{ memberBusy() ? 'Salvando...' : 'Salvar cadastro do membro' }}</button>
+            </div>
+          </fieldset>
+        } @else {
+          <button type="button" class="member-edit-open" [disabled]="memberLoading()" (click)="editMember()">
+            {{ memberLoading() ? 'Carregando...' : 'Alterar cadastro do membro' }}
+          </button>
         }
       }
     } @else {
+      @if (editing()) {
+        <div class="kind" role="radiogroup" aria-label="Tipo de aluno">
+          <label class="check"><input type="radio" name="kind" [checked]="kind() === 'VISITOR'" (change)="kind.set('VISITOR')" /> Visitante</label>
+          <label class="check"><input type="radio" name="kind" [checked]="kind() === 'CHILD'" (change)="kind.set('CHILD')" /> Criança (menor de 12 anos)</label>
+        </div>
+      }
       <label>Nome <input formControlName="name" maxlength="120" /></label>
       <div class="row">
-        <label>Nascimento <input type="date" formControlName="birthDate" (change)="onBirthDate()" /></label>
-        <label>Telefone <input formControlName="phone" maxlength="16" inputmode="tel" autocomplete="tel" placeholder="(00) 0 0000-0000" (input)="onPhoneInput($event, 'phone')" /></label>
+        <label>Nascimento{{ kind() === 'CHILD' ? '' : ' (opcional)' }} <input type="date" formControlName="birthDate" /></label>
+        <label>Telefone (opcional) <input formControlName="phone" maxlength="16" inputmode="tel" autocomplete="tel" placeholder="(00) 0 0000-0000" (input)="onPhoneInput($event, 'phone')" /></label>
       </div>
-      @if (minor()) {
+      @if (kind() === 'CHILD') {
         <fieldset class="guardian">
-          <legend>Responsável (menor de 18 anos)</legend>
+          <legend>Responsável</legend>
           @if (guardianMember(); as chosen) {
             <p class="picked">{{ chosen.name }} <button type="button" class="link" (click)="guardianMember.set(null)">Trocar</button></p>
           } @else {
@@ -88,11 +64,13 @@
               <p class="muted lookup-status">Buscando...</p>
             } @else if (guardianLookup.noMatch()) {
               <p class="muted lookup-status">Nenhum membro encontrado com esse nome.</p>
+            } @else if (!guardianLookup.results().length) {
+              <p class="muted lookup-status">A busca começa a partir de {{ minChars }} letras.</p>
             }
             @if (guardianLookup.results().length) {
               <ul class="options">
                 @for (option of guardianLookup.results(); track option.id) {
-                  <li><button type="button" class="link" (click)="pick(option, 'guardian')">{{ option.name }}</button></li>
+                  <li><button type="button" class="link" (click)="pickGuardian(option)">{{ option.name }}</button></li>
                 }
               </ul>
             }

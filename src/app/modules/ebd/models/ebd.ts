@@ -2,8 +2,12 @@ export type PeriodStatus = 'PLANNED' | 'ACTIVE' | 'CLOSED';
 export type LessonStatus = 'PLANNED' | 'HELD' | 'CANCELLED';
 export type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'JUSTIFIED';
 export type EnrollmentStatus = 'ACTIVE' | 'TRANSFERRED' | 'WITHDRAWN' | 'COMPLETED';
-export type NoteKind = 'GENERAL' | 'PASTORAL' | 'FOLLOW_UP' | 'MILESTONE';
+export type NoteKind = 'GENERAL' | 'PASTORAL' | 'PEDAGOGICAL' | 'FOLLOW_UP' | 'MILESTONE';
 export type TeacherRole = 'TEACHER' | 'ASSISTANT';
+/** Todo membro é aluno (MEMBER, automático); a EBD cadastra visitantes e crianças (menores de 12 anos) */
+export type StudentKind = 'MEMBER' | 'VISITOR' | 'CHILD';
+/** Criança: menor de 12 anos no cadastro */
+export const CHILD_MAX_AGE = 11;
 /** AGE = por faixa etária; SPECIAL = classe especial (ex.: novos convertidos), movimentada só pelo superintendente */
 export type ClassKind = 'AGE' | 'SPECIAL';
 
@@ -31,10 +35,12 @@ export interface PeriodPayload {
   notes: string | null;
 }
 
+/** Professor é membro da igreja; `hasAccess` diz se ele entra no sistema (acesso vinculado ao cadastro) */
 export interface ClassTeacher {
-  membershipId: string;
+  memberId: string;
   name: string;
   role: TeacherRole;
+  hasAccess?: boolean;
 }
 
 export interface EbdClass {
@@ -75,9 +81,10 @@ export interface ClassPayload {
 }
 
 export interface TeacherOption {
-  membershipId: string;
+  memberId: string;
   name: string;
   roles: string[];
+  hasAccess: boolean;
 }
 
 export interface StudentSummary {
@@ -87,6 +94,7 @@ export interface StudentSummary {
   enrollmentStatus: EnrollmentStatus;
   enrolledOn: string | null;
   leftOn: string | null;
+  leftNote?: string | null;
   lessonsHeld: number;
   present: number;
   justified: number;
@@ -103,6 +111,7 @@ export interface ClassSummary {
 
 export interface StudentListItem {
   id: string;
+  kind: StudentKind;
   name: string;
   memberId: string | null;
   birthDate: string | null;
@@ -130,10 +139,12 @@ export interface StudentEnrollment {
   status: EnrollmentStatus;
   enrolledOn: string;
   leftOn: string | null;
+  leftNote?: string | null;
 }
 
 export interface StudentDetail {
   id: string;
+  kind: StudentKind;
   memberId: string | null;
   memberName: string | null;
   name: string;
@@ -159,8 +170,9 @@ export interface StudentMember {
 }
 export type StudentMemberPayload = Omit<StudentMember, 'id'>;
 
+/** Cadastro de visitante ou criança; aluno membro só altera situação e observações */
 export interface StudentPayload {
-  memberId: string | null;
+  kind?: 'VISITOR' | 'CHILD';
   name: string | null;
   birthDate: string | null;
   phone: string | null;
@@ -203,7 +215,7 @@ export interface Lesson {
   content: string | null;
   status: LessonStatus;
   cancelReason: string | null;
-  taughtBy: { membershipId: string; name: string | null } | null;
+  taughtBy: { memberId: string; name: string | null } | null;
   visitorsCount: number;
   attendanceClosed: boolean;
   attendance: { present: number; absent: number; justified: number };
@@ -264,8 +276,9 @@ export const ENROLLMENT_LABELS: Record<EnrollmentStatus, string> = {
   ACTIVE: 'Matriculado', TRANSFERRED: 'Transferido', WITHDRAWN: 'Saiu', COMPLETED: 'Concluiu',
 };
 export const NOTE_KIND_LABELS: Record<NoteKind, string> = {
-  GENERAL: 'Geral', PASTORAL: 'Pastoral', FOLLOW_UP: 'Acompanhamento', MILESTONE: 'Marco',
+  GENERAL: 'Geral', PASTORAL: 'Pastoral', PEDAGOGICAL: 'Pedagógico', FOLLOW_UP: 'Acompanhamento', MILESTONE: 'Marco',
 };
+export const STUDENT_KIND_LABELS: Record<StudentKind, string> = { MEMBER: 'Membro', VISITOR: 'Visitante', CHILD: 'Criança' };
 export const TEACHER_ROLE_LABELS: Record<TeacherRole, string> = { TEACHER: 'Professor(a)', ASSISTANT: 'Auxiliar' };
 
 /** Ordem do toque na chamada: sem marcação → Presente → Falta → Justificada → Presente */

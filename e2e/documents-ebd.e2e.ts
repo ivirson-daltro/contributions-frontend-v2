@@ -75,7 +75,8 @@ test('Secretário vê a EBD sem cadastrar nem fazer chamada', async ({ page }) =
   await page.goto(tenantPath('ebd'));
   await expect(page.getByRole('link', { name: 'Adultos A' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Nova classe' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Novo aluno' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Novo visitante' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Nova criança' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Adultos A' }).click();
   await expect(page.getByRole('button', { name: 'Nova aula' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Professores' })).toHaveCount(0);
@@ -97,4 +98,25 @@ test('superintendente altera o cadastro de membro de um aluno, sem acesso ao cad
   // O cadastro geral de membros (onde estão os que não são alunos, como Jose A) segue fechado para a EBD (RN-24.5)
   await page.goto(tenantPath('members'));
   await expect(page.getByRole('heading', { name: 'Acesso não disponível' })).toBeVisible();
+});
+
+test('membros já são alunos; superintendente cadastra uma criança com responsável, separada dos visitantes', async ({ page }) => {
+  await loginAs(page, 'EBD_SUPERINTENDENT');
+  await page.goto(tenantPath('ebd'));
+  await page.getByRole('button', { name: 'Alunos' }).click();
+  await page.getByRole('group', { name: 'Tipo de aluno' }).getByRole('button', { name: 'Membros' }).click();
+  await expect(page.getByRole('link', { name: 'Jose A' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Nova criança' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nova criança' });
+  await dialog.getByLabel('Nome', { exact: true }).first().fill('Lucas E2E');
+  const birth = new Date();
+  birth.setFullYear(birth.getFullYear() - 7);
+  await dialog.getByLabel(/^Nascimento/).fill(birth.toISOString().slice(0, 10));
+  await dialog.getByRole('group', { name: 'Responsável' }).getByLabel('Nome', { exact: true }).fill('Rita E2E');
+  await dialog.getByRole('group', { name: 'Responsável' }).getByLabel('Telefone', { exact: true }).fill('71999990000');
+  await dialog.getByLabel(/O responsável autorizou/).check();
+  await dialog.getByRole('button', { name: 'Cadastrar criança' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Lucas E2E' })).toBeVisible();
+  await expect(page.getByText('Criança', { exact: true })).toBeVisible();
 });

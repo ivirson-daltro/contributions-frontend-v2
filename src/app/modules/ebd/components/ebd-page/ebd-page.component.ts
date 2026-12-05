@@ -9,7 +9,7 @@ import { GridActionComponent } from '../../../../shared/components/grid-action/g
 import { formatPhoneMask } from '../../../../shared/utils/phone-mask';
 import { DataPaginationComponent } from '../../../../shared/components/data-pagination/data-pagination.component';
 import {
-  ABSENCE_ALERT_MIN, AbsenceAlert, ClassesOverview, EbdClass, EbdPeriod, PERIOD_STATUS_LABELS, Paged, StudentDetail, StudentListItem,
+  ABSENCE_ALERT_MIN, AbsenceAlert, ClassesOverview, EbdClass, EbdPeriod, PERIOD_STATUS_LABELS, Paged, STUDENT_KIND_LABELS, StudentDetail, StudentKind, StudentListItem,
   TEACHER_ROLE_LABELS,
 } from '../../models/ebd';
 import { EbdAuth, EbdService, ageRange, ebdError, formatDate, formatPct } from '../../services/ebd.service';
@@ -62,6 +62,11 @@ export class EbdPageComponent implements OnInit {
 
   protected readonly students = signal<Paged<StudentListItem> | null>(null);
   protected readonly studentQuery = signal('');
+  protected readonly studentKind = signal<StudentKind | null>(null);
+  protected readonly studentKindLabels = STUDENT_KIND_LABELS;
+  protected readonly studentKindOptions: { value: StudentKind | null; label: string }[] = [
+    { value: null, label: 'Todos' }, { value: 'MEMBER', label: 'Membros' }, { value: 'VISITOR', label: 'Visitantes' }, { value: 'CHILD', label: 'Crianças' },
+  ];
   protected readonly alerts = signal<AbsenceAlert[] | null>(null);
 
   protected readonly periodBusy = signal(false);
@@ -133,8 +138,13 @@ export class EbdPageComponent implements OnInit {
 
   protected loadStudents(page: number): Promise<void> {
     return this.run(async () => {
-      this.students.set(await this.service.listStudents(this.auth(), { q: this.studentQuery(), page }));
+      this.students.set(await this.service.listStudents(this.auth(), { q: this.studentQuery(), kind: this.studentKind() ?? undefined, page }));
     }, 'Não foi possível carregar os alunos.');
+  }
+
+  protected filterStudents(kind: StudentKind | null): void {
+    this.studentKind.set(kind);
+    void this.loadStudents(1);
   }
 
   protected searchStudents(term: string): void {
@@ -198,8 +208,8 @@ export class EbdPageComponent implements OnInit {
     void this.router.navigate(['classes', klass.id], { relativeTo: this.route });
   }
 
-  protected newStudent(): void {
-    this.studentForm().open();
+  protected newStudent(kind: 'VISITOR' | 'CHILD'): void {
+    this.studentForm().create(kind);
   }
 
   protected studentSaved(student: StudentDetail): void {

@@ -7,6 +7,25 @@ import { ToastService } from '../../../../core/ui/toast.service';
 
 type TwoFactorView = 'loading' | 'setup' | 'verify' | 'error';
 
+/**
+ * Lojas do Google Authenticator. Os QR são imagens fixas em public/mfa, geradas a partir destes
+ * endereços (a tela de acesso não chama serviço externo para desenhar QR).
+ */
+export const AUTHENTICATOR_STORES = [
+  {
+    device: 'iPhone',
+    name: 'App Store',
+    url: 'https://apps.apple.com/app/google-authenticator/id388497605',
+    qr: 'mfa/google-authenticator-ios.svg',
+  },
+  {
+    device: 'Android',
+    name: 'Google Play',
+    url: 'https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2',
+    qr: 'mfa/google-authenticator-android.svg',
+  },
+] as const;
+
 @Component({
   host: { style: 'display: contents' },
   imports: [ReactiveFormsModule, RouterLink, BrandLogoComponent],
@@ -19,6 +38,7 @@ export class TwoFactorComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
+  protected readonly stores = AUTHENTICATOR_STORES;
   protected readonly view = signal<TwoFactorView>('loading');
   protected readonly qrCode = signal('');
   protected readonly secret = signal('');
@@ -38,8 +58,12 @@ export class TwoFactorComponent implements OnInit {
 
   ngOnInit(): void {
     const requestedUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-    // Só destinos internos conhecidos (evita redirecionamento aberto)
-    if (requestedUrl === '/select-church' || (requestedUrl && /^\/platform(\/[a-z0-9/-]*)?$/.test(requestedUrl))) {
+    // Só destinos internos conhecidos (evita redirecionamento aberto): seleção de igreja, plataforma e telas da igreja
+    if (
+      requestedUrl === '/select-church' ||
+      (requestedUrl && /^\/platform(\/[a-z0-9/-]*)?$/.test(requestedUrl)) ||
+      (requestedUrl && /^\/tenant\/[a-z0-9-]+(\/[A-Za-z0-9/_-]*)?(\?[A-Za-z0-9=&%._-]*)?$/.test(requestedUrl))
+    ) {
       this.returnUrl = requestedUrl;
     }
     void this.loadStatus();

@@ -32,7 +32,7 @@ const PERIOD: EbdPeriod = {
 function card(overrides: Partial<ClassCard> = {}): ClassCard {
   return {
     id: 'c1', name: 'Adultos', kind: 'AGE', description: null, minAge: 18, maxAge: null, room: '2', active: true,
-    teachers: [{ membershipId: 'm1', name: 'Ana', role: 'TEACHER' }], students: 12, lessonsHeld: 4, attendancePct: 82.5, alerts: 1,
+    teachers: [{ memberId: 'm1', name: 'Ana', role: 'TEACHER', hasAccess: true }], students: 12, lessonsHeld: 4, attendancePct: 82.5, alerts: 1,
     nextLesson: { id: 'l9', date: '2026-02-08', title: 'Fé' }, mine: true, ...overrides,
   };
 }
@@ -41,7 +41,7 @@ function lesson(overrides: Partial<LessonDetail> = {}): LessonDetail {
   return {
     id: 'l1', classId: 'c1', className: 'Adultos', periodId: 'p1', periodName: '1º trimestre', periodClosed: false, lessonDate: '2026-01-11',
     number: 2, title: 'A graça', theme: null, bibleText: 'Ef 2.8', content: null, status: 'HELD', cancelReason: null,
-    taughtBy: { membershipId: 'm1', name: 'Ana' }, visitorsCount: 0, attendanceClosed: false, attendance: { present: 0, absent: 0, justified: 0 },
+    taughtBy: { memberId: 'm1', name: 'Ana' }, visitorsCount: 0, attendanceClosed: false, attendance: { present: 0, absent: 0, justified: 0 },
     version: 1,
     roster: [
       { studentId: 's1', name: 'Maria', status: null, note: null, recent: ['ABSENT', 'ABSENT'] },
@@ -53,7 +53,7 @@ function lesson(overrides: Partial<LessonDetail> = {}): LessonDetail {
 
 function student(overrides: Partial<StudentDetail> = {}): StudentDetail {
   return {
-    id: 's1', memberId: null, memberName: null, name: 'Pedrinho', ownName: 'Pedrinho', birthDate: '2018-05-01', age: 8, minor: true,
+    id: 's1', kind: 'CHILD', memberId: null, memberName: null, name: 'Pedrinho', ownName: 'Pedrinho', birthDate: '2018-05-01', age: 8, minor: true,
     phone: null, guardian: { name: 'Maria', phone: '71 9999', memberId: null, memberName: null, consentAt: '2026-01-02T10:00:00Z' },
     status: 'ACTIVE', notes: null,
     enrollments: [{ id: 'e1', classId: 'c2', className: 'Juniores', periodId: 'p1', periodName: '1º trimestre', periodClosed: false,
@@ -267,6 +267,33 @@ describe('EBD', () => {
       .toEqual(['Jovens · 12 a 17 anos', 'Outra especial · especial']);
   });
 
+  it('records a student leaving the class with an optional comment and shows it among former students', async () => {
+    service.getClass.mockResolvedValue(card());
+    service.classSummary.mockResolvedValue({ periodId: 'p1', students: [
+      { studentId: 's1', name: 'Maria', enrollmentId: 'e1', enrollmentStatus: 'ACTIVE', enrolledOn: '2026-01-04', leftOn: null, lessonsHeld: 0,
+        present: 0, justified: 0, absent: 0, attendancePct: null, absenceStreak: 0, lastPresentOn: null },
+      { studentId: 's2', name: 'João', enrollmentId: 'e2', enrollmentStatus: 'WITHDRAWN', enrolledOn: '2026-01-04', leftOn: '2026-02-01',
+        leftNote: 'Mudou de cidade', lessonsHeld: 0, present: 0, justified: 0, absent: 0, attendancePct: null, absenceStreak: 0, lastPresentOn: null },
+    ] });
+    service.listLessons.mockResolvedValue({ periodId: 'p1', data: [] });
+    service.withdraw.mockResolvedValue({ id: 'e1' });
+    const { host, component, harness } = await render('/tenant/graca/ebd/classes/c1', service, ['EBD_SUPERINTENDENT']);
+    await vi.waitFor(() => { harness.detectChanges(); expect(host.querySelector('.former')).not.toBeNull(); });
+    expect(host.querySelector('.former')!.textContent).toContain('Mudou de cidade');
+
+    await component['askEnrollmentAction']({ studentId: 's1', name: 'Maria', enrollmentId: 'e1', enrollmentStatus: 'ACTIVE' }, 'withdraw');
+    harness.detectChanges();
+    expect(document.body.textContent).toContain('Comentário (opcional)');
+    component['actionDate'].setValue('2026-02-08');
+    component['actionNote'].setValue('Passou a frequentar outra congregação');
+    await component['confirmEnrollmentAction']();
+    expect(service.withdraw).toHaveBeenCalledWith(auth, 'e1', '2026-02-08', 'Passou a frequentar outra congregação');
+
+    // o comentário é limpo a cada abertura
+    await component['askEnrollmentAction']({ studentId: 's1', name: 'Maria', enrollmentId: 'e1', enrollmentStatus: 'ACTIVE' }, 'withdraw');
+    expect(component['actionNote'].value).toBe('');
+  });
+
   it('asks to mark a planned lesson as held and keeps attendance read-only in a closed period', async () => {
     service.getLesson.mockResolvedValueOnce(lesson({ status: 'PLANNED', lessonDate: '2020-01-05' }));
     service.holdLesson.mockResolvedValue(lesson());
@@ -304,23 +331,80 @@ describe('EBD', () => {
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/tenant/graca/ebd/lessons/l2'));
   });
 
-  it('requires the guardian and consent for a minor and saves a visitor student', async () => {
+  it('registers a child (under 12) with guardian and consent, separate from visitors', async () => {
     service.createStudent.mockResolvedValue(student());
-    const { component, toast } = await render('/tenant/graca/ebd?tab=students', service, ['TENANT_ADMIN']);
     service.listStudents.mockResolvedValue({ data: [], meta: { page: 1, pageSize: 20, total: 0 } });
-    component['newStudent']();
+    const { host, component, harness, toast } = await render('/tenant/graca/ebd?tab=students', service, ['TENANT_ADMIN']);
+    harness.detectChanges();
+    expect(button(host, 'Novo visitante')).toBeDefined();
+    expect(button(host, 'Nova criança')).toBeDefined();
+    expect(button(host, 'Novo aluno')).toBeUndefined();
+    component['newStudent']('CHILD');
     const form = (component as any).studentForm();
-    form.kind.set('person');
-    form.form.patchValue({ name: 'Pedrinho', birthDate: '2018-05-01' });
-    form.onBirthDate();
+    expect(form.title()).toBe('Nova criança');
+    form.form.patchValue({ name: 'Pedrinho' });
     await form.save();
-    expect(toast.warning).toHaveBeenCalledWith('Para menor de 18 anos, informe o responsável e registre o consentimento dele.');
+    expect(toast.warning).toHaveBeenCalledWith('Informe a data de nascimento da criança.');
+    form.form.patchValue({ birthDate: '2010-05-01' });
+    await form.save();
+    expect(toast.warning).toHaveBeenCalledWith('Criança é quem tem menos de 12 anos. A partir dos 12, cadastre como visitante.');
+    form.form.patchValue({ birthDate: '2018-05-01' });
+    await form.save();
+    expect(toast.warning).toHaveBeenCalledWith('Informe o responsável pela criança e registre o consentimento dele.');
     form.form.patchValue({ guardianName: 'Maria', guardianPhone: '71 9999', guardianConsent: true });
     await form.save();
     expect(service.createStudent).toHaveBeenCalledWith(auth, expect.objectContaining({
-      memberId: null, name: 'Pedrinho', birthDate: '2018-05-01', guardianName: 'Maria', guardianPhone: '71 9999', guardianConsent: true,
+      kind: 'CHILD', name: 'Pedrinho', birthDate: '2018-05-01', guardianName: 'Maria', guardianPhone: '71 9999', guardianConsent: true,
     }));
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/tenant/graca/ebd/students/s1'));
+  });
+
+  it('registers a visitor without guardian and sends a child under 12 to the child form', async () => {
+    service.createStudent.mockResolvedValue(student({ kind: 'VISITOR', name: 'Carlos', ownName: 'Carlos', minor: false, age: 30 }));
+    service.listStudents.mockResolvedValue({ data: [], meta: { page: 1, pageSize: 20, total: 0 } });
+    const { component, toast } = await render('/tenant/graca/ebd?tab=students', service, ['TENANT_ADMIN']);
+    component['newStudent']('VISITOR');
+    const form = (component as any).studentForm();
+    expect(form.title()).toBe('Novo visitante');
+    form.form.patchValue({ name: 'Joãozinho', birthDate: '2019-01-01' });
+    await form.save();
+    expect(toast.warning).toHaveBeenCalledWith('Menor de 12 anos é cadastrado como criança, com o responsável.');
+    form.form.patchValue({ name: 'Carlos', birthDate: '' });
+    await form.save();
+    expect(service.createStudent).toHaveBeenCalledWith(auth, expect.objectContaining({
+      kind: 'VISITOR', name: 'Carlos', birthDate: null, guardianName: null, guardianMemberId: null, guardianConsent: false,
+    }));
+  });
+
+  it('picks class teachers among members, with or without system access', async () => {
+    service.getClass.mockResolvedValue(card());
+    service.classSummary.mockResolvedValue({ periodId: 'p1', students: [] });
+    service.listLessons.mockResolvedValue({ periodId: 'p1', data: [] });
+    service.teacherOptions.mockResolvedValue([
+      { memberId: 'm1', name: 'Ana', roles: ['EBD_TEACHER'], hasAccess: true },
+      { memberId: 'm2', name: 'José Lima', roles: [], hasAccess: false },
+      { memberId: 'm3', name: 'Márcia', roles: [], hasAccess: false },
+    ]);
+    service.setTeachers.mockResolvedValue(card());
+    const { host, component, harness } = await render('/tenant/graca/ebd/classes/c1', service, ['EBD_SUPERINTENDENT']);
+    await vi.waitFor(() => { harness.detectChanges(); expect(button(host, 'Professores')).toBeDefined(); });
+    await component['openTeachers']();
+    harness.detectChanges();
+    expect(document.body.textContent).toContain('não precisa entrar no sistema');
+    expect(document.body.textContent).toContain('Sem acesso ao sistema');
+    component['teacherFilter'].set('jose');
+    expect(component['visibleTeacherOptions']().map((item: { name: string }) => item.name)).toEqual(['Ana', 'José Lima']);
+    component['toggleTeacher']('m2', true);
+    component['setTeacherRole']('m2', 'ASSISTANT');
+    await component['saveTeachers']();
+    expect(service.setTeachers).toHaveBeenCalledWith(auth, 'c1', [{ memberId: 'm1', role: 'TEACHER' }, { memberId: 'm2', role: 'ASSISTANT' }]);
+  });
+
+  it('filters the student list by type', async () => {
+    service.listStudents.mockResolvedValue({ data: [], meta: { page: 1, pageSize: 20, total: 0 } });
+    const { component } = await render('/tenant/graca/ebd?tab=students', service, ['TENANT_ADMIN']);
+    await component['filterStudents']('CHILD');
+    expect(service.listStudents).toHaveBeenLastCalledWith(auth, expect.objectContaining({ kind: 'CHILD', page: 1 }));
   });
 
   it('shows the student progress and notes; a teacher writes a note', async () => {
@@ -356,7 +440,7 @@ describe('EBD', () => {
   });
 
   it('lets the superintendent update the basic data of a member student', async () => {
-    const memberStudent = student({ memberId: 'mb1', memberName: 'Washington Silva', name: 'Washington Silva', ownName: null, minor: false, age: 40 });
+    const memberStudent = student({ kind: 'MEMBER', memberId: 'mb1', memberName: 'Washington Silva', name: 'Washington Silva', ownName: null, minor: false, age: 40 });
     service.getStudent.mockResolvedValue(memberStudent);
     service.studentProgress.mockResolvedValue({ periods: [], timeline: [] });
     service.listNotes.mockResolvedValue([]);
@@ -385,11 +469,11 @@ describe('EBD', () => {
     });
     harness.detectChanges();
     expect(host.querySelector('h1')!.textContent).toContain('Washington L. S. Silva');
-    expect(form.member().name).toBe('Washington L. S. Silva');
+    expect(form.editing().memberName).toBe('Washington L. S. Silva');
   });
 
   it('hides the member data editor from a teacher', async () => {
-    const memberStudent = student({ memberId: 'mb1', memberName: 'Washington Silva', name: 'Washington Silva', ownName: null });
+    const memberStudent = student({ kind: 'MEMBER', memberId: 'mb1', memberName: 'Washington Silva', name: 'Washington Silva', ownName: null });
     service.getStudent.mockResolvedValue(memberStudent);
     service.studentProgress.mockResolvedValue({ periods: [], timeline: [] });
     service.listNotes.mockResolvedValue([]);

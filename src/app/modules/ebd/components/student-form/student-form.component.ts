@@ -6,7 +6,7 @@ import { ToastService } from '../../../../core/ui/toast.service';
 import { CustomConfirmComponent } from '../../../../shared/components/custom-confirm/custom-confirm.component';
 import { formatPhoneInput } from '../../../../shared/utils/phone-mask';
 import { TYPEAHEAD_MIN_CHARS, Typeahead } from '../../../../shared/utils/typeahead';
-import { MemberOption, StudentDetail, StudentPayload } from '../../models/ebd';
+import { CHILD_MAX_AGE, MemberOption, StudentDetail, StudentKind, StudentPayload } from '../../models/ebd';
 import { EbdAuth, EbdService, ebdError, todayIso } from '../../services/ebd.service';
 
 /** Idade em anos completos numa data (AAAA-MM-DD) */
@@ -18,8 +18,9 @@ export function ageAt(birthDate: string | null, today = todayIso()): number | nu
 }
 
 /**
- * Cadastro e edição de aluno: membro da igreja (busca por nome) ou pessoa só da EBD com dados mínimos.
- * Menor de 18 anos sem vínculo com membro exige responsável e consentimento (LGPD art. 14).
+ * Todo membro já é aluno. Aqui se cadastram, separados, visitantes e crianças (menores de 12 anos).
+ * Criança exige nascimento, responsável e consentimento dele (LGPD art. 14). No aluno membro só mudam
+ * situação e observações; os dados pessoais são do cadastro de membros (`ebd:edit-member`).
  */
 @Component({
   selector: 'app-student-form',
@@ -38,12 +39,22 @@ export class StudentFormComponent {
 
   protected readonly editing = signal<StudentDetail | null>(null);
   protected readonly busy = signal(false);
-  protected readonly kind = signal<'member' | 'person'>('member');
-  protected readonly member = signal<MemberOption | null>(null);
+  protected readonly kind = signal<StudentKind>('VISITOR');
   protected readonly guardianMember = signal<MemberOption | null>(null);
   protected readonly minChars = TYPEAHEAD_MIN_CHARS;
-  protected readonly memberLookup = this.lookup();
-  protected readonly guardianLookup = this.lookup();
+  protected readonly guardianLookup = new Typeahead<MemberOption>(
+    (term) => this.service.lookupMembers(this.auth(), term),
+    (error) => this.toast.error(ebdError(error, 'Não foi possível buscar os membros.')),
+  );
+  protected readonly title = computed(() => {
+    if (this.editing()) return 'Editar aluno';
+    return this.kind() === 'CHILD' ? 'Nova criança' : 'Novo visitante';
+  });
+  protected readonly message = computed(() => {
+    if (this.kind() === 'MEMBER') return 'Aluno membro: nome, nascimento e telefone vêm do cadastro de membros.';
+    if (this.kind() === 'CHILD') return 'Criança que não é membro, menor de 12 anos, com o responsável e o consentimento dele.';
+    return 'Visitante: pessoa de 12 anos ou mais que frequenta a EBD sem ser membro.';
+  });
 
   protected readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(120)] }),
@@ -55,20 +66,12 @@ export class StudentFormComponent {
     status: new FormControl<'ACTIVE' | 'INACTIVE'>('ACTIVE', { nonNullable: true }),
     notes: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1000)] }),
   });
-  private readonly birthDate = signal('');
-  protected readonly minor = computed(() => {
-    const age = ageAt(this.birthDate() || null);
-    return age !== null && age < 18;
-  });
 
   // ---------------------------------------------------------------- cadastro do membro
   private readonly context = inject(TenantContextService);
-  /** Editando um aluno que é membro, com o mesmo membro escolhido, e com permissão `ebd:edit-member` */
-  protected readonly canEditMember = computed(() => {
-    const student = this.editing();
-    return !!student?.memberId && this.member()?.id === student.memberId
-      && canEditEbdStudentMember(this.context.current()?.membership);
-  });
+  /** Editando um aluno membro, com permissão `ebd:edit-member` */
+  protected readonly canEditMember = computed(() => this.editing()?.kind === 'MEMBER'
+    && canEditEbdStudentMember(this.context.current()?.membership));
   protected readonly memberEditing = signal(false);
   protected readonly memberLoading = signal(false);
   protected readonly memberBusy = signal(false);
@@ -122,7 +125,6 @@ export class StudentFormComponent {
         phone: value.phone.trim() || null, email: value.email.trim() || null,
       });
       this.editing.set(saved);
-      this.member.update((current) => current && { ...current, name: saved.memberName ?? saved.name });
       this.memberEditing.set(false);
       this.toast.success('Cadastro do membro atualizado.');
       this.saved.emit(saved);
@@ -133,22 +135,29 @@ export class StudentFormComponent {
     }
   }
 
-  open(student: StudentDetail | null = null): void {
+  /** Novo visitante ou nova criança */
+  create(kind: 'VISITOR' | 'CHILD'): void {
+    this.reset(null, kind);
+  }
+
+  /** Editar o aluno (o tipo vem dele) */
+  open(student: StudentDetail): void {
+    this.reset(student, student.kind);
+  }
+
+  private reset(student: StudentDetail | null, kind: StudentKind): void {
     this.memberEditing.set(false);
     this.editing.set(student);
-    this.memberLookup.reset();
     this.guardianLookup.reset();
-    this.kind.set(student && !student.memberId ? 'person' : 'member');
-    this.member.set(student?.memberId ? { id: student.memberId, name: student.memberName ?? student.name, phone: null, birthDate: null, studentId: student.id } : null);
+    this.kind.set(kind);
     this.guardianMember.set(student?.guardian.memberId
       ? { id: student.guardian.memberId, name: student.guardian.memberName ?? '', phone: null, birthDate: null, studentId: null } : null);
     this.form.reset({
-      name: student?.ownName ?? '', birthDate: student?.memberId ? '' : student?.birthDate ?? '', phone: student?.memberId ? '' : formatPhoneInput(student?.phone),
+      name: student?.ownName ?? '', birthDate: kind === 'MEMBER' ? '' : student?.birthDate ?? '', phone: kind === 'MEMBER' ? '' : formatPhoneInput(student?.phone),
       guardianName: student?.guardian.memberId ? '' : student?.guardian.name ?? '',
       guardianPhone: student?.guardian.memberId ? '' : formatPhoneInput(student?.guardian.phone),
       guardianConsent: !!student?.guardian.consentAt, status: student?.status ?? 'ACTIVE', notes: student?.notes ?? '',
     });
-    this.birthDate.set(this.form.controls.birthDate.value);
     this.dialog().open();
   }
 
@@ -160,67 +169,62 @@ export class StudentFormComponent {
     input.value = formatted;
   }
 
-  protected onBirthDate(): void {
-    this.birthDate.set(this.form.controls.birthDate.value);
+  protected pickGuardian(option: MemberOption): void {
+    this.guardianMember.set(option);
+    this.guardianLookup.reset();
   }
 
-  protected pick(option: MemberOption, target: 'member' | 'guardian'): void {
-    if (target === 'member') {
-      this.member.set(option);
-      this.memberLookup.reset();
-    } else {
-      this.guardianMember.set(option);
-      this.guardianLookup.reset();
+  /** Confere o tipo antes de enviar; devolve o aviso, ou null */
+  private problem(kind: 'VISITOR' | 'CHILD', checkAge: boolean): string | null {
+    const value = this.form.getRawValue();
+    if (!value.name.trim()) return kind === 'CHILD' ? 'Informe o nome da criança.' : 'Informe o nome do visitante.';
+    const age = ageAt(value.birthDate || null);
+    if (kind === 'VISITOR') {
+      return checkAge && age !== null && age <= CHILD_MAX_AGE ? 'Menor de 12 anos é cadastrado como criança, com o responsável.' : null;
     }
-  }
-
-  private lookup(): Typeahead<MemberOption> {
-    return new Typeahead<MemberOption>(
-      (term) => this.service.lookupMembers(this.auth(), term),
-      (error) => this.toast.error(ebdError(error, 'Não foi possível buscar os membros.')),
-    );
+    if (age === null) return 'Informe a data de nascimento da criança.';
+    if (checkAge && age > CHILD_MAX_AGE) return 'Criança é quem tem menos de 12 anos. A partir dos 12, cadastre como visitante.';
+    const guardian = (value.guardianName.trim() && value.guardianPhone.trim()) || this.guardianMember();
+    if (!guardian || !value.guardianConsent) return 'Informe o responsável pela criança e registre o consentimento dele.';
+    return null;
   }
 
   protected async save(): Promise<void> {
     if (this.busy()) return;
     const value = this.form.getRawValue();
-    const asMember = this.kind() === 'member';
-    if (asMember && !this.member()) {
-      this.toast.warning('Busque e escolha o membro.');
-      return;
-    }
-    if (!asMember && !value.name.trim()) {
-      this.toast.warning('Informe o nome do aluno.');
-      return;
-    }
-    if (!asMember && this.minor()) {
-      const guardian = (value.guardianName.trim() && value.guardianPhone.trim()) || this.guardianMember();
-      if (!guardian || !value.guardianConsent) {
-        this.toast.warning('Para menor de 18 anos, informe o responsável e registre o consentimento dele.');
+    const kind = this.kind();
+    const current = this.editing();
+    let payload: Partial<StudentPayload>;
+    if (kind === 'MEMBER') {
+      payload = { status: value.status, notes: value.notes.trim() || null };
+    } else {
+      const warning = this.problem(kind, !current || current.kind !== kind);
+      if (warning) {
+        this.toast.warning(warning);
         return;
       }
+      const child = kind === 'CHILD';
+      payload = {
+        kind,
+        name: value.name.trim(),
+        birthDate: value.birthDate || null,
+        phone: value.phone.trim() || null,
+        guardianName: child && !this.guardianMember() ? value.guardianName.trim() || null : null,
+        guardianPhone: child && !this.guardianMember() ? value.guardianPhone.trim() || null : null,
+        guardianMemberId: child ? this.guardianMember()?.id ?? null : null,
+        guardianConsent: child && value.guardianConsent,
+        status: value.status,
+        notes: value.notes.trim() || null,
+      };
     }
-    const payload: StudentPayload = {
-      memberId: asMember ? this.member()!.id : null,
-      name: asMember ? null : value.name.trim(),
-      birthDate: asMember ? null : value.birthDate || null,
-      phone: asMember ? null : value.phone.trim() || null,
-      guardianName: this.guardianMember() ? null : value.guardianName.trim() || null,
-      guardianPhone: this.guardianMember() ? null : value.guardianPhone.trim() || null,
-      guardianMemberId: this.guardianMember()?.id ?? null,
-      guardianConsent: value.guardianConsent,
-      status: value.status,
-      notes: value.notes.trim() || null,
-    };
     this.busy.set(true);
     try {
-      const current = this.editing();
       const saved = current
         ? await this.service.updateStudent(this.auth(), current.id, payload)
-        : await this.service.createStudent(this.auth(), payload);
+        : await this.service.createStudent(this.auth(), payload as StudentPayload);
       this.busy.set(false);
       this.dialog().close();
-      this.toast.success(current ? 'Aluno atualizado.' : 'Aluno cadastrado.');
+      this.toast.success(current ? 'Aluno atualizado.' : kind === 'CHILD' ? 'Criança cadastrada.' : 'Visitante cadastrado.');
       this.saved.emit(saved);
     } catch (error) {
       this.toast.error(ebdError(error, 'Não foi possível salvar o aluno.'));

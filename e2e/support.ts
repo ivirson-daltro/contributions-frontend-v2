@@ -11,6 +11,9 @@ interface Fixture {
   tenants: Record<'A' | 'B', { id: string; slug: string; name: string; users: Record<Role, string> }>;
   multiChurchUser: string;
   platformAdmin: string;
+  mfaSetupUser: string;
+  readOnlyUser: string;
+  totpCode: string;
   seed: Record<'A' | 'B', Record<string, string | number>>;
 }
 

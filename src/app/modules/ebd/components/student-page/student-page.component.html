@@ -10,7 +10,7 @@
         <h1>{{ current.name }}</h1>
         <p class="chips">
           <span class="chip" [class.ok]="current.status === 'ACTIVE'">{{ current.status === 'ACTIVE' ? 'Ativo' : 'Inativo' }}</span>
-          <span class="chip brand">{{ current.memberId ? 'Membro da igreja' : 'Visitante / só da EBD' }}</span>
+          <span class="chip brand">{{ current.kind === 'MEMBER' ? 'Membro da igreja' : current.kind === 'CHILD' ? 'Criança' : 'Visitante' }}</span>
           @if (current.minor) { <span class="chip warn">Menor de idade</span> }
         </p>
       </div>
@@ -79,6 +79,7 @@
               <a [routerLink]="['../../classes', item.classId]">{{ item.className }}</a> · {{ item.periodName }}
               <span class="chip" [class.ok]="item.status === 'ACTIVE'">{{ enrollmentLabels[item.status] }}</span>
               <span class="muted">desde {{ formatDate(item.enrolledOn) }}{{ item.leftOn ? ' até ' + formatDate(item.leftOn) : '' }}</span>
+              @if (item.leftNote) { <p class="muted left-note">Comentário da saída: {{ item.leftNote }}</p> }
             </li>
           }
         </ul>

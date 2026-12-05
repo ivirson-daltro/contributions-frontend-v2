@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { TenantContextService } from '../../../../core/tenant/services/tenant-context.service';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { CancelRequest, CatalogItem, CatalogKind, CatalogPayload, ChurchSettings, FeeRule, LogoTheme, Preferences, SettingsService } from '../../services/settings.service';
@@ -12,7 +13,7 @@ type Tab = 'church' | 'preferences' | 'catalogs' | 'fees';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [FormsModule, GridActionComponent],
+  imports: [FormsModule, GridActionComponent, RouterLink],
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,7 +65,7 @@ export class SettingsPageComponent {
   protected church: ChurchSettings = { name: '', document: null, timezone: '' };
   protected preferences: Preferences = {
     weekStartsOn: 0, allowFutureDates: false, payableWindowDays: 0, payableAlertDays: 0,
-    attachmentMaxMb: 1, attachmentMaxFiles: 1, requireMfaRoles: [], cascadeReopen: false,
+    attachmentMaxMb: 1, attachmentMaxFiles: 1, cascadeReopen: false,
   };
   protected fees: FeeRule[] = [];
   protected readonly kinds: { value: CatalogKind; label: string }[] = [
@@ -234,16 +235,6 @@ export class SettingsPageComponent {
     } finally {
       if (current()) this.exporting.set(false);
     }
-  }
-
-  protected hasMfaRole(role: string): boolean {
-    return this.preferences.requireMfaRoles.includes(role);
-  }
-
-  protected setMfaRole(role: string, checked: boolean): void {
-    this.preferences.requireMfaRoles = checked
-      ? [...this.preferences.requireMfaRoles.filter((value) => value !== role), role]
-      : this.preferences.requireMfaRoles.filter((value) => value !== role);
   }
 
   protected async uploadLogo(event: Event, theme: LogoTheme): Promise<void> {
