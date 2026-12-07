@@ -120,3 +120,29 @@ test('membros já são alunos; superintendente cadastra uma criança com respons
   await expect(page.getByRole('heading', { level: 1, name: 'Lucas E2E' })).toBeVisible();
   await expect(page.getByText('Criança', { exact: true })).toBeVisible();
 });
+
+test('cards das classes ficam do mesmo tamanho e alinhados, com conteúdos diferentes', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  // a partir da classe real, monta três cards com nome, professores e próxima aula de tamanhos diferentes
+  await page.route(/\/ebd\/classes(\?|$)/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    const base = body.classes[0];
+    body.classes = [
+      { ...base, id: `${base.id}-1`, name: 'Crianças 3 a 5 anos - CII', nextLesson: null },
+      { ...base, id: `${base.id}-2`, name: 'Adolescentes', nextLesson: null },
+      { ...base, id: `${base.id}-3`, name: 'Jovens', nextLesson: { id: 'l', date: '2026-12-13', title: 'Uma aula com um título bem comprido para quebrar a linha' } },
+    ];
+    await route.fulfill({ response, json: body });
+  });
+  await loginAs(page, 'SECRETARY');
+  await page.goto(tenantPath('ebd'));
+  const cards = page.locator('.cards > .card');
+  await expect(cards).toHaveCount(3);
+  const boxes = await Promise.all([0, 1, 2].map(async (index) => (await cards.nth(index).boundingBox())!));
+  for (const box of boxes.slice(1)) {
+    expect(Math.round(box.y)).toBe(Math.round(boxes[0].y));
+    expect(Math.round(box.height)).toBe(Math.round(boxes[0].height));
+    expect(Math.abs(box.width - boxes[0].width)).toBeLessThanOrEqual(1);
+  }
+});

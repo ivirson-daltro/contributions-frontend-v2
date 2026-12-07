@@ -2,6 +2,8 @@
 .notice, .intro { margin: 0 0 14px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
 .card { display: grid; gap: 4px; align-content: start; }
+/* na grade os cards ficam lado a lado: sem o espaço de .panel + .panel (painéis empilhados) */
+.cards > .card { margin: 0; }
 .card.inactive { opacity: .7; }
 .card p { margin: 0; }
 .card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
