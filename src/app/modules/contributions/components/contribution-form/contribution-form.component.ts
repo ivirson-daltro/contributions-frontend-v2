@@ -138,7 +138,7 @@ export class ContributionFormComponent {
     }
     if (!this.types().some((type) => type.id === values.contributionTypeId) ||
         !this.methods().some((method) => method.id === values.paymentMethodId)) {
-      this.toast.warning('Selecione um tipo de contribuição e um meio de pagamento ativos.');
+      this.toast.warning('Selecione um tipo de contribuição e um meio de recebimento ativos.');
       return;
     }
     if (this.requiresMember() && !this.selectedMember()) {

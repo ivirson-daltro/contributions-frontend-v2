@@ -17,7 +17,7 @@ export function mutationError(error: unknown, action: 'editar' | 'anular'): stri
     if (error.error?.code === 'MEMBER_REQUIRED') return 'Selecione um membro para este tipo de contribuição.';
     if (error.error?.code === 'FUTURE_DATE_NOT_ALLOWED') return 'A data do lançamento não pode ser futura.';
     if (error.error?.code === 'INVALID_REFERENCE') {
-      return 'Tipo, meio de pagamento ou membro inválido ou inativo. Confira os dados.';
+      return 'Tipo, meio de recebimento ou membro inválido ou inativo. Confira os dados.';
     }
   }
   return `Não foi possível ${action} a contribuição. Confira os dados e tente novamente.`;

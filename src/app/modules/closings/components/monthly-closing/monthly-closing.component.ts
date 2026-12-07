@@ -184,6 +184,11 @@ export class MonthlyClosingComponent implements OnInit {
     return !this.hasOpening() || this.openingReason.value.trim().length >= 5;
   }
 
+  /** Saldo negativo aparece em vermelho */
+  protected isNegative(value: string | null | undefined): boolean {
+    return !!value && Number(value) < 0;
+  }
+
   protected cashNegative(): boolean {
     return this.data()?.totals.cashOnHand.startsWith('-') ?? false;
   }

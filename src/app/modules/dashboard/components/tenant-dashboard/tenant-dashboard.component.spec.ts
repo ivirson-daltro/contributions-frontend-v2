@@ -140,6 +140,24 @@ describe('TenantDashboardComponent', () => {
     expect(text).toContain('O que você precisa fazer?');
   });
 
+  it('shows negative balances in red and positive ones in the normal color', async () => {
+    dashboardService.getSummary.mockResolvedValue({
+      ...summary,
+      balance: { ...summary.balance, month: '-13401.63', accumulated: '500.00' },
+    });
+    const fixture = TestBed.createComponent(TenantDashboardComponent);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(dashboardService.getSummary).toHaveBeenCalled());
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const values = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.overview-card strong')];
+    const month = values.find((value) => value.textContent?.includes('13.401,63'))!;
+    const accumulated = values.find((value) => value.textContent?.includes('500,00'))!;
+    expect(month.classList).toContain('negative');
+    expect(accumulated.classList).not.toContain('negative');
+  });
+
   it('shows the configured card without a selector for administrators', async () => {
     dashboardService.getSummary.mockResolvedValue({
       ...summary,

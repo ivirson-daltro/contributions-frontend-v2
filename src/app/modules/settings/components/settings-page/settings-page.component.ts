@@ -56,7 +56,7 @@ export class SettingsPageComponent {
   private readonly logoRequests: Record<LogoTheme, number> = { LIGHT: 0, DARK: 0 };
   protected readonly catalogKind = signal<CatalogKind>('member-types');
   protected readonly catalogs = signal<Record<CatalogKind, CatalogItem[]>>({
-    'member-types': [], 'contribution-types': [], 'payment-methods': [], 'expense-categories': [],
+    'member-types': [], 'contribution-types': [], 'receipt-methods': [], 'payment-methods': [], 'expense-categories': [],
   });
   protected readonly showInactive = signal(false);
   protected readonly editing = signal<CatalogItem | null>(null);
@@ -71,7 +71,8 @@ export class SettingsPageComponent {
   protected readonly kinds: { value: CatalogKind; label: string }[] = [
     { value: 'member-types', label: 'Tipos de membro' },
     { value: 'contribution-types', label: 'Tipos de contribuição' },
-    { value: 'payment-methods', label: 'Meios de pagamento' },
+    { value: 'receipt-methods', label: 'Meios de recebimento (contribuições)' },
+    { value: 'payment-methods', label: 'Meios de pagamento (despesas)' },
     { value: 'expense-categories', label: 'Categorias de despesa' },
   ];
   protected readonly categories = [
@@ -102,7 +103,7 @@ export class SettingsPageComponent {
       this.cancelRequest.set(null);
       this.church = { name: '', document: null, timezone: '' };
       this.fees = [];
-      this.catalogs.set({ 'member-types': [], 'contribution-types': [], 'payment-methods': [], 'expense-categories': [] });
+      this.catalogs.set({ 'member-types': [], 'contribution-types': [], 'receipt-methods': [], 'payment-methods': [], 'expense-categories': [] });
       this.clearLogoPreview();
       if (tenant) {
         void this.load();
@@ -133,10 +134,7 @@ export class SettingsPageComponent {
       this.cancelRequest.set(church.cancelRequest ?? null);
       this.preferences = preferences;
       this.fees = fees;
-      this.catalogs.set({
-        'member-types': catalogs[0], 'contribution-types': catalogs[1],
-        'payment-methods': catalogs[2], 'expense-categories': catalogs[3],
-      });
+      this.catalogs.set(Object.fromEntries(this.kinds.map(({ value }, index) => [value, catalogs[index]])) as Record<CatalogKind, CatalogItem[]>);
     } catch {
       if (this.isCurrent(tenant, request)) this.failed.set(true);
     } finally {
@@ -271,7 +269,7 @@ export class SettingsPageComponent {
       ? { description: item?.description ?? '', active: item?.active ?? true, category: item?.category ?? 'TITHE',
           requiresMember: item?.requiresMember ?? true, countsForFees: item?.countsForFees ?? false,
           countsAsContributor: item?.countsAsContributor ?? false }
-      : kind === 'payment-methods'
+      : kind === 'payment-methods' || kind === 'receipt-methods'
         ? { description: item?.description ?? '', active: item?.active ?? true, kind: item?.kind ?? 'CASH' }
         : { description: item?.description ?? '', active: item?.active ?? true };
     this.catalogFormOpen.set(true);

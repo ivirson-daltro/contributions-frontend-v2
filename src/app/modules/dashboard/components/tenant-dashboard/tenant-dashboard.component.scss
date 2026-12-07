@@ -1735,3 +1735,9 @@ app-tenant-layout {
   background: #2f2a5c;
   color: #d4ccff;
 }
+
+/* Saldos negativos em vermelho, nos dois temas */
+.overview-card strong.negative,
+.dark-theme .overview-card strong.negative {
+  color: var(--color-danger-foreground);
+}

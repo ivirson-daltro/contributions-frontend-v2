@@ -113,7 +113,7 @@ const ENTITIES: Record<string, string> = {
   catalog: 'Cadastros auxiliares',
   member_types: 'Tipos de membro',
   contribution_types: 'Tipos de contribuição',
-  payment_methods: 'Meios de pagamento',
+  payment_methods: 'Meios de pagamento e recebimento',
   expense_categories: 'Categorias de despesa',
 };
 

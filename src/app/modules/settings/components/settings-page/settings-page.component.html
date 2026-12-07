@@ -469,7 +469,7 @@
                     }
                   </select></label
                 >
-              } @else if (catalogKind() === 'payment-methods') {
+              } @else if (catalogKind() === 'payment-methods' || catalogKind() === 'receipt-methods') {
                 <label
                   >Classificação
                   <select name="kind" [(ngModel)]="catalogDraft.kind" required>

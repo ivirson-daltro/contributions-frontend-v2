@@ -12,7 +12,7 @@ const pdf = vi.hoisted(() => {
   return { render, cleanup, getPage, destroy, getDocument, GlobalWorkerOptions: { workerSrc: '' } };
 });
 
-vi.mock('pdfjs-dist', () => ({
+vi.mock('pdfjs-dist/legacy/build/pdf.mjs', () => ({
   getDocument: pdf.getDocument,
   GlobalWorkerOptions: pdf.GlobalWorkerOptions,
 }));

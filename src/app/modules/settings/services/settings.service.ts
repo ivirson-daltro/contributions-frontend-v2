@@ -15,7 +15,7 @@ export interface Preferences {
   attachmentMaxFiles: number;
   cascadeReopen: boolean;
 }
-export type CatalogKind = 'member-types' | 'contribution-types' | 'payment-methods' | 'expense-categories';
+export type CatalogKind = 'member-types' | 'contribution-types' | 'receipt-methods' | 'payment-methods' | 'expense-categories';
 export interface CatalogItem {
   id: string;
   description: string;

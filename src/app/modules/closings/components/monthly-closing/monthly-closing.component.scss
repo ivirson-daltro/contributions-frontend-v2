@@ -29,6 +29,7 @@ button.link {padding:4px 0;border:0;background:transparent;color:var(--color-bra
 .kpi span {color:var(--color-text-secondary);font-size:.6875rem}
 .kpi strong {font-size:1.2rem}
 .kpi strong.undefined {color:var(--color-warning-foreground)}
+.kpi strong.negative, dd.negative {color:var(--color-danger-foreground)}
 .kpi small {color:var(--color-text-secondary);font-size:.625rem}
 .kpi.highlight {border-color:var(--color-brand-solid);background:var(--color-brand-solid);color:var(--color-text-on-brand)}
 .kpi.highlight span,.kpi.highlight small {color:var(--color-text-on-brand-muted)}

@@ -69,6 +69,13 @@ describe('ContributionsService', () => {
     expect(await result).toHaveLength(101);
   });
 
+  it('loads the receipt methods (not the expense payment methods) for contributions', async () => {
+    const result = service.listMethods('token', 'tenant');
+    http.expectOne((req) => req.url.endsWith('/catalogs/receipt-methods'))
+      .flush({ data: [{ id: 'm', description: 'Pix', kind: 'PIX' }], meta: { page: 1, pageSize: 100, total: 1 } });
+    expect(await result).toEqual([{ id: 'm', description: 'Pix', kind: 'PIX' }]);
+  });
+
   it('loads all active members in one unfiltered authenticated request', async () => {
     const result = service.listAllMembers('token', 'tenant');
     const members = Array.from({ length: 40 }, (_, index) => ({

@@ -35,7 +35,7 @@ test('contribuição: aviso de duplicidade, registro e cancelamento com motivo',
   await form.getByRole('combobox', { name: /Membro/ }).fill('Maria');
   await form.getByRole('option', { name: 'Maria A' }).click();
   await typeMoney(form.getByLabel('Valor (R$)'), '10000');
-  await form.getByLabel('Meio de pagamento').selectOption(String(seed['paymentMethodId']));
+  await form.getByLabel('Meio de recebimento').selectOption(String(seed['receiptMethodId']));
   await form.getByLabel('Observação').fill('Oferta conferida E2E');
   await form.getByRole('button', { name: 'Salvar contribuição' }).click();
 
@@ -78,6 +78,54 @@ test('despesa: cadastro e cancelamento com motivo', async ({ page }) => {
   const confirm = dialog(page, 'Cancelar despesa');
   await expect(confirm.getByRole('button', { name: 'Confirmar cancelamento' })).toBeDisabled();
   await confirm.getByLabel(/Motivo do cancelamento/).fill('Compra desfeita no teste');
+  await confirm.getByRole('button', { name: 'Confirmar cancelamento' }).click();
+  await expect(confirm).toBeHidden();
+});
+
+// PDF mínimo de uma página
+const PDF = Buffer.from(
+  '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n' +
+    '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
+);
+
+/** Recursos de JavaScript recentes que muitos navegadores ainda não têm; o pdfjs padrão depende deles */
+const NEW_JS_FEATURES = [
+  'Map.prototype.getOrInsertComputed', 'Map.prototype.getOrInsert', 'WeakMap.prototype.getOrInsertComputed',
+  'WeakMap.prototype.getOrInsert', 'Math.sumPrecise', 'Uint8Array.fromBase64', 'Uint8Array.prototype.toBase64',
+  'Uint8Array.prototype.toHex',
+].map((path) => `delete ${path};`).join(' ');
+
+test('despesa: comprovante em PDF aparece na prévia mesmo em navegador sem os recursos novos de JavaScript', async ({ page }) => {
+  // simula navegador anterior na página e no worker do pdfjs
+  await page.addInitScript(NEW_JS_FEATURES);
+  await page.route('**/assets/pdfjs/pdf.worker.min.mjs', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: `${NEW_JS_FEATURES}\n${await response.text()}` });
+  });
+
+  await loginAs(page, 'TREASURER');
+  await page.goto(tenantPath('expenses'));
+  await page.getByRole('button', { name: /Nova\s+despesa/ }).click();
+  const form = dialog(page, 'Nova despesa');
+  await form.getByLabel('Descrição').fill('Microfones E2E');
+  await typeMoney(form.getByLabel('Valor (R$)'), '12000');
+  await form.getByLabel('Data').fill(today());
+  await form.getByLabel('Categoria').selectOption({ index: 1 });
+  await form.getByLabel('Meio de pagamento').selectOption({ index: 1 });
+  await form.locator('input[type=file]').setInputFiles({ name: 'microfones.pdf', mimeType: 'application/pdf', buffer: PDF });
+  await form.getByRole('button', { name: 'Salvar despesa' }).click();
+  await expect(form).toBeHidden();
+
+  await page.getByRole('button', { name: 'Ver comprovantes de Microfones E2E' }).click();
+  const viewer = dialog(page, 'Comprovantes');
+  await expect(viewer.getByRole('img', { name: 'Página 1 de 1' })).toBeVisible();
+  await expect(viewer.getByText('Não foi possível exibir o PDF')).toHaveCount(0);
+
+  await page.keyboard.press('Escape');
+  const row = page.getByRole('row').filter({ hasText: 'Microfones E2E' });
+  await row.getByRole('button', { name: 'Cancelar Microfones E2E' }).click();
+  const confirm = dialog(page, 'Cancelar despesa');
+  await confirm.getByLabel(/Motivo do cancelamento/).fill('Limpeza do teste');
   await confirm.getByRole('button', { name: 'Confirmar cancelamento' }).click();
   await expect(confirm).toBeHidden();
 });

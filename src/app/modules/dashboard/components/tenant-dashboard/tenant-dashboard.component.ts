@@ -155,6 +155,11 @@ export class TenantDashboardComponent {
     }).format(Number(amount));
   }
 
+  /** Valor negativo aparece em vermelho */
+  protected isNegative(amount: string | null): boolean {
+    return amount !== null && Number(amount) < 0;
+  }
+
   protected formatNullableCurrency(amount: string | null): string {
     return amount === null ? 'Não informado' : this.formatCurrency(amount);
   }

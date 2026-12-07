@@ -38,7 +38,8 @@ export class ExpensePdfPreviewComponent {
       this.status.set('loading');
 
       const render = async (): Promise<void> => {
-        const pdfjs = await import('pdfjs-dist');
+        // build legacy: o padrão usa recursos de JavaScript que muitos navegadores ainda não têm (ex.: Uint8Array.toHex)
+        const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
         const data = await file.arrayBuffer();
         if (!active) return;
         const assets = new URL('assets/pdfjs/', document.baseURI);

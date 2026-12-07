@@ -98,7 +98,7 @@
         </svg>
       </span>
       @if (summary(); as data) {
-        <strong>{{ formatCurrency(data.balance.month) }}</strong>
+        <strong [class.negative]="isNegative(data.balance.month)">{{ formatCurrency(data.balance.month) }}</strong>
         <span class="card-caption">Entradas − saídas</span>
       } @else {
         <strong>—</strong>
@@ -118,10 +118,10 @@
       </span>
       @if (summary(); as data) {
         @if (data.customCard.contributionTypeId) {
-          <strong>{{ formatNullableCurrency(data.customCard.total) }}</strong>
+          <strong [class.negative]="isNegative(data.customCard.total)">{{ formatNullableCurrency(data.customCard.total) }}</strong>
           <span class="card-caption">Total recebido acumulado</span>
         } @else {
-          <strong>{{ formatNullableCurrency(data.balance.accumulated) }}</strong>
+          <strong [class.negative]="isNegative(data.balance.accumulated)">{{ formatNullableCurrency(data.balance.accumulated) }}</strong>
           <span class="card-caption">Acumulado · saldo parcial</span>
         }
       } @else {

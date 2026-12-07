@@ -106,3 +106,40 @@ test('auditoria lista as ações registradas', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Auditoria' })).toBeVisible();
   await expect(page.getByRole('row').nth(1)).toBeVisible();
 });
+
+test('meio de recebimento cadastrado aparece na contribuição e não na despesa', async ({ page }) => {
+  const name = `Rendimentos E2E ${Date.now()}`;
+  await loginAs(page, 'TENANT_ADMIN');
+  await page.goto(tenantPath('settings'));
+  await page.getByRole('button', { name: 'Catálogos' }).click();
+  const catalog = page.getByLabel('Catálogo');
+  await expect(catalog.locator('option')).toContainText(['Meios de recebimento (contribuições)', 'Meios de pagamento (despesas)']);
+  await catalog.selectOption({ label: 'Meios de recebimento (contribuições)' });
+  await page.getByRole('button', { name: 'Adicionar' }).click();
+  await page.getByLabel('Descrição').fill(name);
+  await page.getByLabel('Classificação').selectOption({ index: 3 });
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(page.getByRole('row').filter({ hasText: name })).toBeVisible();
+
+  // o cadastro de pagamento não mostra o item
+  await catalog.selectOption({ label: 'Meios de pagamento (despesas)' });
+  await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(0);
+
+  await page.goto(tenantPath('contributions'));
+  await page.getByRole('button', { name: 'Nova contribuição' }).click();
+  await expect(page.locator('dialog[open]').getByLabel('Meio de recebimento').locator('option', { hasText: name })).toHaveCount(1);
+  await page.keyboard.press('Escape');
+
+  await page.goto(tenantPath('expenses'));
+  await page.getByRole('button', { name: /Nova\s+despesa/ }).click();
+  await expect(page.locator('dialog[open]').getByLabel('Meio de pagamento').locator('option', { hasText: name })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // devolve a igreja ao estado inicial
+  await page.goto(tenantPath('settings'));
+  await page.getByRole('button', { name: 'Catálogos' }).click();
+  await page.getByLabel('Catálogo').selectOption({ label: 'Meios de recebimento (contribuições)' });
+  page.once('dialog', (confirm) => void confirm.accept());
+  await page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: 'Excluir' }).click();
+  await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(0);
+});

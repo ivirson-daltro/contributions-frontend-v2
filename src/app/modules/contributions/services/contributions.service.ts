@@ -47,7 +47,8 @@ export class ContributionsService {
   }
 
   async listMethods(accessToken: string, tenantId: string): Promise<PaymentMethod[]> {
-    return this.listOptions<PaymentMethod>('payment-methods', accessToken, tenantId);
+    // contribuições usam os meios de recebimento (despesas usam os meios de pagamento)
+    return this.listOptions<PaymentMethod>('receipt-methods', accessToken, tenantId);
   }
 
   listAllMembers(accessToken: string, tenantId: string): Promise<MemberLookup[]> {

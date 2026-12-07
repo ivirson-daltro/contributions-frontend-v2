@@ -65,7 +65,10 @@ describe('SettingsPageComponent', () => {
   });
 
   it('loads settings and submits church data with tenant context', async () => {
-    expect(service.listCatalog).toHaveBeenCalledTimes(4);
+    expect(service.listCatalog).toHaveBeenCalledTimes(5);
+    expect(service.listCatalog.mock.calls.map((call) => call[2])).toEqual(
+      ['member-types', 'contribution-types', 'receipt-methods', 'payment-methods', 'expense-categories'],
+    );
     expect(element.querySelector<HTMLInputElement>('[name="name"]')?.value).toBe(church.name);
     expect(element.querySelector('[name="timezone"]')).toBeNull();
     element.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));

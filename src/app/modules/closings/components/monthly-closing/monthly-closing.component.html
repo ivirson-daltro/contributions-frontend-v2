@@ -129,7 +129,7 @@
       </article>
       <article class="kpi">
         <span>Saldo do mês</span>
-        <strong>{{ formatMoney(d.totals.balance) }}</strong>
+        <strong [class.negative]="isNegative(d.totals.balance)">{{ formatMoney(d.totals.balance) }}</strong>
         @if (!firstUse()) {
           <small>Entradas − saídas</small>
         }
@@ -767,11 +767,11 @@
         </div>
         <div>
           <dt>Saldo do mês</dt>
-          <dd>{{ formatMoney(d.totals.balance) }}</dd>
+          <dd [class.negative]="isNegative(d.totals.balance)">{{ formatMoney(d.totals.balance) }}</dd>
         </div>
         <div>
           <dt>Saldo acumulado</dt>
-          <dd>{{ formatMoney(d.totals.accumulated) }}</dd>
+          <dd [class.negative]="isNegative(d.totals.accumulated)">{{ formatMoney(d.totals.accumulated) }}</dd>
         </div>
         <div>
           <dt>Em mãos</dt>
