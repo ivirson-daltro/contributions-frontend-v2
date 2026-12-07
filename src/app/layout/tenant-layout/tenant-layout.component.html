@@ -1,5 +1,19 @@
-<div class="tenant-dashboard" [class.dark-theme]="isDarkTheme()">
-  <aside class="tenant-sidebar">
+<div class="tenant-dashboard" [class.dark-theme]="isDarkTheme()" [class.menu-open]="menuOpen()">
+  <!-- No celular a barra lateral vira um menu que abre por cima (botão de menu no topo ou "Menu" na barra inferior) -->
+  @if (menuOpen()) {
+    <div class="drawer-backdrop" aria-hidden="true" (click)="closeMenu()"></div>
+  }
+  <aside
+    class="tenant-sidebar"
+    id="tenant-sidebar"
+    [class.open]="menuOpen()"
+    [attr.role]="menuOpen() ? 'dialog' : null"
+    [attr.aria-modal]="menuOpen() ? 'true' : null"
+    [attr.aria-label]="menuOpen() ? 'Menu' : null"
+  >
+    <button class="drawer-close" type="button" aria-label="Fechar menu" (click)="closeMenu(true)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/close.svg#close" /></svg>
+    </button>
     <a class="tenant-brand" routerLink="/select-church" aria-label="Selecionar igreja">
       @if (logoUrl(); as logo) {
         <img [src]="logo" alt="Logo da igreja">
@@ -129,6 +143,39 @@
       }
     </nav>
 
+    <!-- Só no celular: a conta, o tema e sair ficam no menu (a barra superior mostra só menu, igreja e notificações) -->
+    <div class="drawer-account">
+      <span class="navigation-label">MINHA CONTA</span>
+      <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLink]="['/tenant', tenantSlug, 'account', 'profile']">
+        <span class="user-avatar drawer-avatar" aria-hidden="true">
+          @if (avatarUrl(); as avatar) {
+            <img [src]="avatar" alt="" />
+          } @else {
+            {{ displayName().charAt(0) }}
+          }
+        </span>
+        Meu perfil
+      </a>
+      <a class="navigation-item" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLink]="['/tenant', tenantSlug, 'account', 'security']">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/security.svg#security" /></svg>
+        Segurança da conta
+      </a>
+      <button class="navigation-item" type="button" [attr.aria-pressed]="isDarkTheme()" (click)="toggleTheme()">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          @if (isDarkTheme()) {
+            <use href="icons/sun.svg#sun" />
+          } @else {
+            <use href="icons/moon.svg#moon" />
+          }
+        </svg>
+        {{ isDarkTheme() ? 'Tema claro' : 'Tema escuro' }}
+      </button>
+      <button class="navigation-item" type="button" (click)="signOut()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/log-out.svg#log-out" /></svg>
+        Sair
+      </button>
+    </div>
+
     <div class="sidebar-bottom">
       <a
         class="help-card"
@@ -153,6 +200,22 @@
 
   <main class="tenant-main">
     <header class="tenant-topbar">
+      <button
+        class="menu-toggle"
+        type="button"
+        aria-label="Abrir menu"
+        aria-controls="tenant-sidebar"
+        [attr.aria-expanded]="menuOpen()"
+        (click)="openMenu()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/menu.svg#menu" /></svg>
+      </button>
+      @if (tenant()?.membership; as church) {
+        <div class="topbar-church">
+          <strong>{{ church.name }}</strong>
+          <span>Minha igreja</span>
+        </div>
+      }
       <div class="tenant-breadcrumb">Minha igreja <span>/</span> {{ route.firstChild?.snapshot?.data?.['breadcrumb'] }}</div>
       <div class="tenant-user">
         <button class="notification-button" type="button" disabled aria-label="Notificações">

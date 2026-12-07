@@ -3,6 +3,7 @@ import { Component, DestroyRef, ElementRef, OnInit, effect, inject, signal, untr
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ActivatedRoute,
+  NavigationEnd,
   Router,
   RouterLink,
   RouterLinkActive,
@@ -27,12 +28,14 @@ type TenantView = 'loading' | 'ready' | 'error' | 'denied';
   templateUrl: './tenant-layout.component.html',
   host: {
     '(document:click)': 'closeUserMenuOutside($event)',
-    '(document:keydown.escape)': 'userMenuOpen.set(false)',
+    '(document:keydown.escape)': 'onEscape()',
   },
 })
 export class TenantLayoutComponent implements OnInit {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly userMenuOpen = signal(false);
+  /** Menu lateral do celular (no computador a barra lateral fica sempre visível) */
+  protected readonly menuOpen = signal(false);
   private readonly authService = inject(AuthService);
   private readonly context = inject(TenantContextService);
   private readonly destroyRef = inject(DestroyRef);
@@ -72,6 +75,13 @@ export class TenantLayoutComponent implements OnInit {
     if (tenant) void this.loadLogo(tenant, request, dark ? 'DARK' : 'LIGHT');
   });
   protected readonly avatarUrl = this.context.avatarUrl;
+  /** Com o menu aberto, a página de fundo não rola */
+  private readonly lockScrollEffect = effect((onCleanup) => {
+    if (!this.menuOpen()) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    onCleanup(() => { document.body.style.overflow = previous; });
+  });
   private readonly syncAvatarEffect = effect(() => {
     const tenant = this.context.current();
     if (tenant && untracked(() => this.context.beginAvatarLoad(tenant.userId))) void this.loadAvatar(tenant);
@@ -86,6 +96,10 @@ export class TenantLayoutComponent implements OnInit {
     this.destroyRef.onDestroy(() => {
       this.logoRequest++;
       this.clearLogo();
+    });
+    // trocar de tela fecha o menu do celular
+    this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
+      if (event instanceof NavigationEnd) this.menuOpen.set(false);
     });
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       this.tenantSlug = params.get('slug') ?? '';
@@ -134,6 +148,24 @@ export class TenantLayoutComponent implements OnInit {
       this.context.status.set('error');
       this.syncContext();
     }
+  }
+
+  protected openMenu(): void {
+    this.userMenuOpen.set(false);
+    this.menuOpen.set(true);
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('.drawer-close')?.focus());
+  }
+
+  /** Fecha o menu do celular; ao fechar pelo botão ou Esc, o foco volta ao botão de menu */
+  protected closeMenu(returnFocus = false): void {
+    if (!this.menuOpen()) return;
+    this.menuOpen.set(false);
+    if (returnFocus) this.host.nativeElement.querySelector<HTMLElement>('.menu-toggle')?.focus();
+  }
+
+  protected onEscape(): void {
+    this.userMenuOpen.set(false);
+    this.closeMenu(true);
   }
 
   protected toggleUserMenu(): void {
