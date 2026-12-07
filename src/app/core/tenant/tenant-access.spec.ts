@@ -1,4 +1,6 @@
-import { canOpenRoute, canReadContributions, canReadDashboard, canWriteContributions, homeRoute, isEbdOnly, permissionsOf } from './tenant-access';
+import {
+  canOpenRoute, canReadContributions, canReadDashboard, canReadSchedule, canWriteContributions, canWriteSchedule, homeRoute, isEbdOnly, permissionsOf,
+} from './tenant-access';
 
 const route = (...data: Record<string, unknown>[]) => {
   let node: { data: Record<string, unknown>; firstChild: unknown } | null = null;
@@ -31,7 +33,22 @@ describe('tenant access', () => {
     expect(homeRoute({ roles: ['SECRETARY'] })).toBe('');
     expect(homeRoute({ roles: ['EBD_TEACHER'] })).toBe('ebd');
     expect(homeRoute({ roles: ['FISCAL'], permissions: ['documents:read'] })).toBe('documents');
+    expect(homeRoute({ roles: ['FISCAL'], permissions: ['schedule:read'] })).toBe('schedule');
     expect(homeRoute({ roles: ['FISCAL'], permissions: [] })).toBeNull();
+    expect(isEbdOnly({ roles: ['EBD_TEACHER'], permissions: ['ebd:read', 'schedule:read'] })).toBe(false);
     expect(isEbdOnly({ roles: ['TENANT_ADMIN'], permissions: ['ebd:read'] })).toBe(false);
+  });
+});
+
+describe('monthly schedule access', () => {
+  it('lets secretary, president and admin write; treasurer and fiscal read; EBD roles have no access by default', () => {
+    for (const role of ['TENANT_ADMIN', 'SECRETARY', 'PRESIDENT']) expect(canWriteSchedule({ roles: [role] })).toBe(true);
+    for (const role of ['TREASURER', 'FISCAL']) {
+      expect(canReadSchedule({ roles: [role] })).toBe(true);
+      expect(canWriteSchedule({ roles: [role] })).toBe(false);
+    }
+    for (const role of ['EBD_SUPERINTENDENT', 'EBD_TEACHER']) expect(canReadSchedule({ roles: [role] })).toBe(false);
+    expect(canOpenRoute(route({}, { scheduleAccess: true }), { roles: ['FISCAL'] })).toBe(true);
+    expect(canOpenRoute(route({}, { scheduleAccess: true }), { roles: ['EBD_TEACHER'] })).toBe(false);
   });
 });

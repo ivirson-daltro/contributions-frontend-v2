@@ -57,7 +57,8 @@ export type CatalogKind =
   | 'contribution-types'
   | 'receipt-methods'
   | 'payment-methods'
-  | 'expense-categories';
+  | 'expense-categories'
+  | 'ministries';
 export interface CatalogItem {
   id: string;
   description: string;

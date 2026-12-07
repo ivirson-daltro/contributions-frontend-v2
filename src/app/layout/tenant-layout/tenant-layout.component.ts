@@ -15,7 +15,7 @@ import { ThemeService } from '../../core/theme/theme.service';
 import { ToastService } from '../../core/ui/toast.service';
 import {
   canOpenRoute, isAdminOnlyRoute, canReadAudit, canReadClosings, canReadContributions, canReadDashboard, canReadDocuments,
-  canReadEbd, canReadExpenses, canReadMembers, canReadPayables, isEbdOnly, isTenantAdmin,
+  canReadEbd, canReadExpenses, canReadMembers, canReadPayables, canReadSchedule, isEbdOnly, isTenantAdmin,
 } from '../../core/tenant/tenant-access';
 import { SettingsService } from '../../modules/settings/services/settings.service';
 import { ProfileService } from '../../modules/account/services/profile.service';
@@ -60,6 +60,7 @@ export class TenantLayoutComponent implements OnInit {
   protected readonly canReadDocuments = canReadDocuments;
   protected readonly canReadAudit = canReadAudit;
   protected readonly canReadEbd = canReadEbd;
+  protected readonly canReadSchedule = canReadSchedule;
   protected readonly isEbdOnly = isEbdOnly;
   protected readonly displayName = this.context.displayName;
   protected readonly isDarkTheme = this.theme.isDarkTheme;

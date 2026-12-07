@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TenantContextService } from '../../../../core/tenant/services/tenant-context.service';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { CancelRequest, CatalogItem, CatalogKind, CatalogPayload, ChurchSettings, FeeRule, LogoTheme, Preferences, SettingsService } from '../../services/settings.service';
@@ -10,9 +10,12 @@ import { BRAZIL_STATES } from '../../../../shared/utils/brazil-states';
 import { formatPhoneInput } from '../../../../shared/utils/phone-mask';
 import { formatZipCode } from '../../../../shared/utils/zip-mask';
 import { TenantDashboardService } from '../../../dashboard/services/tenant-dashboard.service';
+import { RegularService, RegularServicePayload, WEEKDAY_LABELS } from '../../../schedule/models/schedule';
+import { ScheduleService } from '../../../schedule/services/schedule.service';
 import { GridActionComponent } from '../../../../shared/components/grid-action/grid-action.component';
 
-type Tab = 'church' | 'preferences' | 'catalogs' | 'fees';
+type Tab = 'church' | 'preferences' | 'catalogs' | 'fees' | 'services';
+const TABS: Tab[] = ['church', 'preferences', 'catalogs', 'fees', 'services'];
 
 @Component({
   selector: 'app-settings-page',
@@ -25,6 +28,8 @@ export class SettingsPageComponent {
   private readonly context = inject(TenantContextService);
   private readonly service = inject(SettingsService);
   private readonly dashboardService = inject(TenantDashboardService);
+  private readonly scheduleService = inject(ScheduleService);
+  private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   constructor() {
@@ -33,7 +38,10 @@ export class SettingsPageComponent {
   private request = 0;
   private dashboardCardRequest = 0;
   protected readonly tenant = this.context.current;
-  protected readonly tab = signal<Tab>('church');
+  protected readonly tab = signal<Tab>(initialTab(this.route.snapshot.queryParamMap.get('tab')));
+  protected readonly weekdays = WEEKDAY_LABELS.map((label, value) => ({ value, label }));
+  /** Cultos regulares: dia da semana e horário; a escala do mês gera as datas a partir deles */
+  protected regularServices: RegularServicePayload[] = [];
   protected readonly formatCnpj = formatCnpj;
   protected readonly formatPhone = formatPhoneInput;
   protected readonly formatZipCode = formatZipCode;
@@ -41,7 +49,8 @@ export class SettingsPageComponent {
   protected readonly zipLoading = signal(false);
   protected readonly zipError = signal('');
   private zipLookupRequest = 0;
-  protected readonly loading = signal(false);
+  /** Começa carregando: o formulário não aparece vazio antes dos dados (o que fosse digitado seria sobrescrito) */
+  protected readonly loading = signal(true);
   protected readonly failed = signal(false);
   protected readonly saving = signal(false);
   protected readonly dashboardCardState = signal<'loading' | 'ready' | 'error'>('loading');
@@ -65,7 +74,7 @@ export class SettingsPageComponent {
   private readonly logoRequests: Record<LogoTheme, number> = { LIGHT: 0, DARK: 0 };
   protected readonly catalogKind = signal<CatalogKind>('member-types');
   protected readonly catalogs = signal<Record<CatalogKind, CatalogItem[]>>({
-    'member-types': [], 'contribution-types': [], 'receipt-methods': [], 'payment-methods': [], 'expense-categories': [],
+    'member-types': [], 'contribution-types': [], 'receipt-methods': [], 'payment-methods': [], 'expense-categories': [], ministries: [],
   });
   protected readonly showInactive = signal(false);
   protected readonly editing = signal<CatalogItem | null>(null);
@@ -83,6 +92,7 @@ export class SettingsPageComponent {
     { value: 'receipt-methods', label: 'Meios de recebimento (contribuições)' },
     { value: 'payment-methods', label: 'Meios de pagamento (despesas)' },
     { value: 'expense-categories', label: 'Categorias de despesa' },
+    { value: 'ministries', label: 'Ministérios (escala do mês)' },
   ];
   protected readonly categories = [
     { value: 'TITHE', label: 'Dízimo' }, { value: 'OFFERING', label: 'Oferta' },
@@ -112,7 +122,8 @@ export class SettingsPageComponent {
       this.cancelRequest.set(null);
       this.church = { name: '', document: null, timezone: '' };
       this.fees = [];
-      this.catalogs.set({ 'member-types': [], 'contribution-types': [], 'receipt-methods': [], 'payment-methods': [], 'expense-categories': [] });
+      this.catalogs.set({ 'member-types': [], 'contribution-types': [], 'receipt-methods': [], 'payment-methods': [], 'expense-categories': [], ministries: [] });
+      this.regularServices = [];
       this.clearLogoPreview();
       if (tenant) {
         void this.load();
@@ -132,10 +143,11 @@ export class SettingsPageComponent {
     this.loading.set(true);
     this.failed.set(false);
     try {
-      const [church, preferences, fees, ...catalogs] = await Promise.all([
+      const [church, preferences, fees, regularServices, ...catalogs] = await Promise.all([
         this.service.getChurch(tenant.accessToken, tenant.membership.tenantId),
         this.service.getPreferences(tenant.accessToken, tenant.membership.tenantId),
         this.service.getFees(tenant.accessToken, tenant.membership.tenantId),
+        this.scheduleService.listRegularServices(tenant.accessToken, tenant.membership.tenantId),
         ...this.kinds.map(({ value }) => this.service.listCatalog(tenant.accessToken, tenant.membership.tenantId, value)),
       ]);
       if (!this.isCurrent(tenant, request)) return;
@@ -143,6 +155,7 @@ export class SettingsPageComponent {
       this.cancelRequest.set(church.cancelRequest ?? null);
       this.preferences = preferences;
       this.fees = fees;
+      this.regularServices = regularServices.map(toPayload);
       this.catalogs.set(Object.fromEntries(this.kinds.map(({ value }, index) => [value, catalogs[index]])) as Record<CatalogKind, CatalogItem[]>);
     } catch {
       if (this.isCurrent(tenant, request)) this.failed.set(true);
@@ -387,6 +400,42 @@ export class SettingsPageComponent {
     });
   }
 
+  protected addRegularService(): void {
+    const last = this.regularServices.at(-1);
+    this.regularServices = [...this.regularServices, { name: '', weekday: last?.weekday ?? 0, startsAt: '19:00', active: true, hasMessage: true }];
+  }
+
+  protected removeRegularService(index: number): void {
+    if (window.confirm('Remover este culto? As escalas já gravadas mantêm os nomes; a alteração será aplicada ao salvar.')) {
+      this.regularServices = this.regularServices.filter((_, position) => position !== index);
+    }
+  }
+
+  protected moveRegularService(index: number, delta: number): void {
+    const target = index + delta;
+    if (target < 0 || target >= this.regularServices.length) return;
+    const list = [...this.regularServices];
+    [list[index], list[target]] = [list[target], list[index]];
+    this.regularServices = list;
+  }
+
+  protected async saveRegularServices(): Promise<void> {
+    const services = this.regularServices.map((service) => ({ ...service, name: service.name.trim(), weekday: Number(service.weekday) }));
+    if (services.some((service) => !service.name || !/^\d{2}:\d{2}$/.test(service.startsAt))) {
+      this.toast.error('Informe o nome e o horário de todos os cultos.');
+      return;
+    }
+    const slots = services.map((service) => `${service.weekday}-${service.startsAt}`);
+    if (new Set(slots).size !== slots.length) {
+      this.toast.error('Há dois cultos no mesmo dia e horário.');
+      return;
+    }
+    await this.perform('Cultos regulares atualizados.', async (token, tenantId, current) => {
+      const result = await this.scheduleService.replaceRegularServices(token, tenantId, services);
+      if (current()) this.regularServices = result.map(toPayload);
+    });
+  }
+
   private isCurrent(tenant: NonNullable<ReturnType<typeof this.tenant>>, request: number): boolean {
     return !this.destroyRef.destroyed && this.tenant() === tenant && this.request === request;
   }
@@ -462,4 +511,15 @@ export class SettingsPageComponent {
       if (!this.destroyRef.destroyed && this.tenant() === tenant) this.saving.set(false);
     }
   }
+}
+
+function initialTab(value: string | null): Tab {
+  return TABS.includes(value as Tab) ? (value as Tab) : 'church';
+}
+
+function toPayload(service: RegularService): RegularServicePayload {
+  return {
+    id: service.id, name: service.name, weekday: service.weekday, startsAt: service.startsAt.slice(0, 5), active: service.active,
+    hasMessage: service.hasMessage,
+  };
 }

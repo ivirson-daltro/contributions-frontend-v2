@@ -34,6 +34,9 @@
       <button type="button" [class.active]="tab() === 'fees'" (click)="tab.set('fees')">
         Taxas associativas
       </button>
+      <button type="button" [class.active]="tab() === 'services'" (click)="tab.set('services')">
+        Cultos
+      </button>
     </nav>
 
     @if (tab() === 'church') {
@@ -646,6 +649,57 @@
           </form>
         }
       </section>
+    } @else if (tab() === 'services') {
+      <form class="panel" #servicesForm="ngForm" (ngSubmit)="saveRegularServices()">
+        <h2>Cultos regulares</h2>
+        <p>
+          Dias e horários dos cultos de toda semana. A escala do mês cria uma linha para cada data,
+          na ordem desta lista, para preencher dirigente e mensagem (desmarque “Tem mensagem” nos
+          cultos que só têm dirigente). Programações dos ministérios
+          são lançadas direto na escala.
+        </p>
+        @for (service of regularServices; track $index; let i = $index; let first = $first; let last = $last) {
+          <div class="fee regular-service">
+            <div class="grid">
+              <label
+                >Nome <input [name]="'serviceName' + i" [attr.name]="'serviceName' + i" [(ngModel)]="service.name" required maxlength="80" placeholder="Ex.: Culto de doutrina"
+              /></label>
+              <label
+                >Dia da semana
+                <select [name]="'serviceWeekday' + i" [attr.name]="'serviceWeekday' + i" [(ngModel)]="service.weekday">
+                  @for (day of weekdays; track day.value) {
+                    <option [ngValue]="day.value">{{ day.label }}</option>
+                  }
+                </select></label
+              >
+              <label
+                >Horário <input [name]="'serviceTime' + i" [attr.name]="'serviceTime' + i" type="time" [(ngModel)]="service.startsAt" required
+              /></label>
+            </div>
+            <div class="actions">
+              <label class="inline"
+                ><input type="checkbox" [name]="'serviceMessage' + i" [attr.name]="'serviceMessage' + i" [(ngModel)]="service.hasMessage" /> Tem
+                mensagem</label
+              >
+              <label class="inline"
+                ><input type="checkbox" [name]="'serviceActive' + i" [attr.name]="'serviceActive' + i" [(ngModel)]="service.active" /> Culto
+                ativo</label
+              >
+              <button type="button" (click)="moveRegularService(i, -1)" [disabled]="saving() || first" [attr.aria-label]="'Subir ' + (service.name || 'culto')">Subir</button>
+              <button type="button" (click)="moveRegularService(i, 1)" [disabled]="saving() || last" [attr.aria-label]="'Descer ' + (service.name || 'culto')">Descer</button>
+              <button type="button" (click)="removeRegularService(i)" [disabled]="saving()">Remover</button>
+            </div>
+          </div>
+        } @empty {
+          <p>Nenhum culto cadastrado. Ex.: quarta-feira às 19:30 e domingo às 09:00 e às 18:00.</p>
+        }
+        <div class="actions">
+          <button type="button" (click)="addRegularService()" [disabled]="saving()">Adicionar culto</button>
+          <button class="primary" type="submit" [disabled]="saving() || servicesForm.invalid">
+            Salvar cultos
+          </button>
+        </div>
+      </form>
     } @else {
       <form class="panel" #feesForm="ngForm" (ngSubmit)="saveFees()">
         <h2>Taxas associativas</h2>

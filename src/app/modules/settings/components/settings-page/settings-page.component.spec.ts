@@ -7,6 +7,7 @@ import { ToastService } from '../../../../core/ui/toast.service';
 import { SettingsService } from '../../services/settings.service';
 import { SettingsPageComponent } from './settings-page.component';
 import { TenantDashboardService } from '../../../dashboard/services/tenant-dashboard.service';
+import { ScheduleService } from '../../../schedule/services/schedule.service';
 
 describe('SettingsPageComponent', () => {
   const church = { name: 'Igreja Central', document: null, timezone: 'America/Sao_Paulo' };
@@ -38,6 +39,7 @@ describe('SettingsPageComponent', () => {
   };
   const toast = { success: vi.fn(), error: vi.fn() };
   const dashboard = { getSummary: vi.fn(), updateCard: vi.fn() };
+  const schedule = { listRegularServices: vi.fn(), replaceRegularServices: vi.fn() };
   let fixture: ComponentFixture<SettingsPageComponent>;
   let element: HTMLElement;
 
@@ -62,6 +64,12 @@ describe('SettingsPageComponent', () => {
     service.saveChurch.mockReset().mockResolvedValue(church);
     service.uploadLogo.mockReset().mockResolvedValue(undefined);
     service.requestCancellation.mockReset();
+    schedule.listRegularServices.mockReset().mockResolvedValue([
+      { id: 's1', name: 'Culto de doutrina', weekday: 3, startsAt: '19:30', active: true, hasMessage: true, sortOrder: 0 },
+    ]);
+    schedule.replaceRegularServices.mockReset().mockImplementation((_token, _tenant, services) =>
+      Promise.resolve(services.map((item: object, index: number) => ({ id: `n${index}`, sortOrder: index, ...item }))),
+    );
     dashboard.getSummary
       .mockReset()
       .mockResolvedValue({ customCard: { contributionTypeId: null } });
@@ -72,6 +80,7 @@ describe('SettingsPageComponent', () => {
         provideRouter([]),
         { provide: SettingsService, useValue: service },
         { provide: TenantDashboardService, useValue: dashboard },
+        { provide: ScheduleService, useValue: schedule },
         { provide: ToastService, useValue: toast },
       ],
     });
@@ -97,13 +106,14 @@ describe('SettingsPageComponent', () => {
   });
 
   it('loads settings and submits church data with tenant context', async () => {
-    expect(service.listCatalog).toHaveBeenCalledTimes(5);
+    expect(service.listCatalog).toHaveBeenCalledTimes(6);
     expect(service.listCatalog.mock.calls.map((call) => call[2])).toEqual([
       'member-types',
       'contribution-types',
       'receipt-methods',
       'payment-methods',
       'expense-categories',
+      'ministries',
     ]);
     expect(element.querySelector<HTMLInputElement>('[name="name"]')?.value).toBe(church.name);
     expect(element.querySelector('[name="timezone"]')).toBeNull();
@@ -614,5 +624,46 @@ describe('SettingsPageComponent', () => {
       fixture.detectChanges();
       expect(element.querySelector<HTMLInputElement>('[name="name"]')?.value).toBe('Outra igreja');
     });
+  });
+  it('edits the regular services (weekday and time) used by the monthly schedule', async () => {
+    expect(schedule.listRegularServices).toHaveBeenCalledWith('token', 'tenant');
+    click('Cultos');
+    await vi.waitFor(() => expect(element.querySelector('[name="serviceName0"]')).not.toBeNull());
+    expect(field('serviceName0').value).toBe('Culto de doutrina');
+    expect(element.querySelector<HTMLSelectElement>('[name="serviceWeekday0"]')!.selectedOptions[0].text).toBe('Quarta-feira');
+    click('Adicionar culto');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await type('serviceName1', ' Culto da família ');
+    await type('serviceWeekday1', 'Domingo');
+    await type('serviceTime1', '18:00');
+    element.querySelector<HTMLInputElement>('[name="serviceMessage1"]')!.click();
+    fixture.detectChanges();
+    [...element.querySelectorAll<HTMLButtonElement>('.regular-service')[1].querySelectorAll('button')].find((item) => item.textContent?.trim() === 'Subir')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(field('serviceName0').value).toBe(' Culto da família ');
+    const form = [...element.querySelectorAll('form')].find((item) => item.textContent?.includes('Salvar cultos'))!;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(schedule.replaceRegularServices).toHaveBeenCalled());
+    expect(schedule.replaceRegularServices).toHaveBeenCalledWith('token', 'tenant', [
+      { name: 'Culto da família', weekday: 0, startsAt: '18:00', active: true, hasMessage: false },
+      { id: 's1', name: 'Culto de doutrina', weekday: 3, startsAt: '19:30', active: true, hasMessage: true },
+    ]);
+  });
+
+  it('blocks two regular services on the same weekday and time', async () => {
+    click('Cultos');
+    await vi.waitFor(() => expect(element.querySelector('[name="serviceName0"]')).not.toBeNull());
+    click('Adicionar culto');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await type('serviceName1', 'Outro culto');
+    await type('serviceTime1', '19:30');
+    const form = [...element.querySelectorAll('form')].find((item) => item.textContent?.includes('Salvar cultos'))!;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+    expect(toast.error).toHaveBeenCalledWith('Há dois cultos no mesmo dia e horário.');
+    expect(schedule.replaceRegularServices).not.toHaveBeenCalled();
   });
 });

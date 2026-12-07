@@ -18,7 +18,7 @@ const DEFAULT_ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'contributors-report:read', 'users:manage', 'catalogs:read', 'catalogs:write', 'contributions:read',
     'contributions:write', 'contributions-report:generate', 'expenses:read', 'expenses:write',
     'expenses-report:generate', 'month:read', 'month:set-opening-balance', 'month:set-cash-on-hand', 'month:close',
-    'month:reopen', 'payables:read', 'payables:write', 'documents:read', 'documents:write', 'audit:read',
+    'month:reopen', 'payables:read', 'payables:write', 'documents:read', 'documents:write', 'schedule:read', 'schedule:write', 'audit:read',
     'tenant-settings:write', 'data:export', 'ebd:read', 'ebd:manage', 'ebd:attendance', 'ebd:notes',
     'ebd:notes-read-all', 'ebd:report', 'ebd:lookup-members', 'ebd:settings', 'ebd:edit-member',
   ],
@@ -26,19 +26,19 @@ const DEFAULT_ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'dashboard:read', 'fees:calculate', 'members:read-list', 'members:read-detail', 'members:manage', 'catalogs:read',
     'catalogs:write', 'contributions:read', 'contributions:write', 'contributions-report:generate', 'expenses:read',
     'expenses:write', 'expenses-report:generate', 'month:read', 'month:set-opening-balance', 'month:set-cash-on-hand',
-    'month:close', 'month:reopen', 'payables:read', 'payables:write', 'documents:read',
+    'month:close', 'month:reopen', 'payables:read', 'payables:write', 'documents:read', 'schedule:read',
   ],
   SECRETARY: [
     'dashboard:read', 'members:read-list', 'members:read-detail', 'members:write', 'members:manage', 'catalogs:read',
-    'documents:read', 'documents:write', 'ebd:read', 'ebd:report',
+    'documents:read', 'documents:write', 'schedule:read', 'schedule:write', 'ebd:read', 'ebd:report',
   ],
   FISCAL: [
     'dashboard:read', 'members:read-list', 'catalogs:read', 'contributions:read', 'expenses:read', 'month:read',
-    'payables:read', 'documents:read', 'audit:read',
+    'payables:read', 'documents:read', 'schedule:read', 'audit:read',
   ],
   PRESIDENT: [
     'dashboard:read', 'members:read-list', 'members:read-detail', 'contributors-report:read', 'catalogs:read',
-    'contributions:read', 'expenses:read', 'month:read', 'month:reopen', 'payables:read', 'documents:read',
+    'contributions:read', 'expenses:read', 'month:read', 'month:reopen', 'payables:read', 'documents:read', 'schedule:read', 'schedule:write',
     'audit:read', 'ebd:read', 'ebd:notes-read-all', 'ebd:report',
   ],
   EBD_SUPERINTENDENT: [
@@ -158,6 +158,16 @@ export function canWriteDocuments(access: Access): boolean {
   return hasPermission(access, 'documents:write');
 }
 
+// ---------------------------------------------------------------- escala do mês
+export function canReadSchedule(access: Access): boolean {
+  return hasPermission(access, 'schedule:read');
+}
+
+/** Montar e gravar a escala do mês (cultos regulares e programações) */
+export function canWriteSchedule(access: Access): boolean {
+  return hasPermission(access, 'schedule:write');
+}
+
 // ---------------------------------------------------------------- EBD
 /** `ebd:read`: professor vê só as próprias classes (o recorte é da API) */
 export function canReadEbd(access: Access): boolean {
@@ -212,7 +222,7 @@ export function canMoveSpecialClass(access: Access): boolean {
 // ---------------------------------------------------------------- navegação
 const NON_EBD_AREAS = [
   'dashboard:read', 'members:read-list', 'contributions:read', 'expenses:read', 'payables:read', 'month:read',
-  'documents:read', 'audit:read',
+  'documents:read', 'schedule:read', 'audit:read',
 ];
 
 /** Só a EBD liberada (ex.: superintendente e professor): entra direto na EBD e o menu esconde o resto */
@@ -233,6 +243,7 @@ export function homeRoute(access: Access): string | null {
   if (canReadPayables(access)) return 'payables';
   if (canReadClosings(access)) return 'closing';
   if (canReadDocuments(access)) return 'documents';
+  if (canReadSchedule(access)) return 'schedule';
   if (canReadEbd(access)) return 'ebd';
   if (canReadAudit(access)) return 'audit';
   return null;
@@ -249,6 +260,7 @@ const ROUTE_ACCESS: Record<string, (access: Access) => boolean> = {
   auditAccess: canReadAudit,
   closingAccess: canReadClosings,
   documentAccess: canReadDocuments,
+  scheduleAccess: canReadSchedule,
   ebdAccess: canReadEbd,
 };
 

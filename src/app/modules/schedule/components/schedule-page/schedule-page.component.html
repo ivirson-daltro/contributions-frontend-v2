@@ -1,0 +1,161 @@
+<div class="schedule-content">
+  <header class="heading">
+    <div>
+      <h1>Escala do mês</h1>
+      <p>Dirigentes e mensagens dos cultos regulares e as programações de cada ministério. O PDF segue o modelo do calendário de atividades da igreja.</p>
+    </div>
+    <div class="heading-actions">
+      <button type="button" (click)="report()" [disabled]="!data() || reportLoading()">
+        {{ reportLoading() ? 'Gerando PDF...' : 'Baixar PDF' }}
+      </button>
+      @if (canWrite()) {
+        <button type="button" class="primary" (click)="save()" [disabled]="!data() || saving() || !dirty()">
+          {{ saving() ? 'Salvando...' : 'Salvar escala' }}
+        </button>
+      }
+    </div>
+  </header>
+
+  <nav class="month-nav" aria-label="Mês da escala">
+    <button type="button" class="icon" (click)="changeMonth(-1)" aria-label="Mês anterior">‹</button>
+    <strong aria-live="polite">{{ periodLabel() }}</strong>
+    <button type="button" class="icon" (click)="changeMonth(1)" aria-label="Próximo mês">›</button>
+    @if (dirty()) { <span class="chip warn">Alterações não salvas</span> }
+    @if (data()?.updatedAt; as updatedAt) { <span class="muted">Salva em {{ updatedAt | date: 'dd/MM/yyyy HH:mm' }}</span> }
+  </nav>
+
+  @if (loadError()) {
+    <p class="state" role="alert">{{ loadError() }}</p>
+  } @else if (loading() && !data()) {
+    <p class="state" role="status">Carregando...</p>
+  } @else if (data()) {
+    <form class="schedule-form" ngNoForm (submit)="$event.preventDefault(); save()" (input)="touch()" (change)="touch()">
+      <fieldset [disabled]="!canWrite()">
+        <section class="panel">
+          <h2>Avisos do mês</h2>
+          <label>Aparecem logo abaixo do título no PDF (ex.: “Encontro das organizações: sexta-feira”)
+            <textarea name="notes" [(ngModel)]="notes" rows="2" maxlength="1000"></textarea>
+          </label>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Cultos regulares</h2>
+            @if (canConfigure()) { <a [routerLink]="['../settings']" [queryParams]="{ tab: 'services' }">Configurar dias e horários</a> }
+          </div>
+          @if (!groups().length) {
+            <p class="notice">
+              Nenhum culto regular cadastrado.
+              {{ canConfigure() ? 'Defina os dias e horários dos cultos em Configurações › Cultos.' : 'Peça ao administrador da igreja para cadastrar os dias e horários dos cultos.' }}
+            </p>
+          } @else {
+            <p class="hint">Preencha só o que já estiver definido. O destaque aparece antes do dirigente no PDF (ex.: “EBD”, “Ceia”).</p>
+            <div class="services">
+              @for (group of groups(); track group.date) {
+                <div class="date-group">
+                  <strong class="date">{{ group.label }}</strong>
+                  @for (row of group.rows; track row.regularServiceId ?? $index; let i = $index) {
+                    <div class="service-row" [class.orphan]="!row.regularServiceId">
+                      <span class="service-name">{{ row.name }}@if (row.startsAt) { <small>{{ row.startsAt }}</small> }</span>
+                      @if (row.regularServiceId) {
+                        <label>Destaque <input [attr.name]="'tag-' + group.date + '-' + i" [(ngModel)]="row.tag" maxlength="40" placeholder="EBD, Ceia..." /></label>
+                        <label>Dirigente <input [attr.name]="'leader-' + group.date + '-' + i" [(ngModel)]="row.leader" maxlength="120" list="schedule-names" /></label>
+                        @if (row.hasMessage) {
+                          <label>Mensagem <input [attr.name]="'speaker-' + group.date + '-' + i" [(ngModel)]="row.speaker" maxlength="120" list="schedule-names" /></label>
+                        } @else {
+                          <span class="no-message">Sem mensagem</span>
+                        }
+                      } @else {
+                        <p class="orphan-note">Culto removido dos parâmetros: {{ row.leader || '—' }} / {{ row.speaker || '—' }} (só leitura; some ao salvar)</p>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Atividades e lembretes</h2>
+          </div>
+          <p class="hint">No PDF saem num quadro só: primeiro as atividades (por data), depois os lembretes.</p>
+
+          <div class="list-head">
+            <h3>Atividades</h3>
+            @if (canWrite()) { <button type="button" (click)="addEvent()">Adicionar atividade</button> }
+          </div>
+          @if (!events().length) {
+            <p class="hint">Nenhuma atividade no mês.</p>
+          } @else {
+            <ul class="events">
+              @for (row of events(); track row.key) {
+                <li class="event-row">
+                  <label class="date-field">Data <input type="date" [attr.name]="'date-' + row.key" [(ngModel)]="row.date" [min]="monthBounds().min" [max]="monthBounds().max" required /></label>
+                  <label class="time-field">Horário <input type="time" [attr.name]="'time-' + row.key" [(ngModel)]="row.startsAt" /></label>
+                  <label class="title-field">Descrição <input [attr.name]="'title-' + row.key" [(ngModel)]="row.title" maxlength="120" required placeholder="Ex.: Culto de Natal (Cantata M. Infantil)" /></label>
+                  <label class="ministry-field">Responsável
+                    <select [attr.name]="'ministry-' + row.key" [(ngModel)]="row.ministryId">
+                      <option value="">Sem responsável</option>
+                      @for (ministry of ministries(); track ministry.id) {
+                        @if (ministry.active || ministry.id === row.ministryId) {
+                          <option [value]="ministry.id">{{ ministry.description }}{{ ministry.active ? '' : ' (inativo)' }}</option>
+                        }
+                      }
+                    </select>
+                  </label>
+                  @if (canWrite()) {
+                    <button type="button" class="link danger-link" (click)="removeEvent(row)" [attr.aria-label]="'Remover ' + (row.title || 'atividade')">Remover</button>
+                  }
+                </li>
+              }
+            </ul>
+          }
+
+          <div class="list-head">
+            <h3>Lembretes</h3>
+            @if (canWrite()) { <button type="button" (click)="addReminder()">Adicionar lembrete</button> }
+          </div>
+          @if (!reminders().length) {
+            <p class="hint">Nenhum lembrete no mês.</p>
+          } @else {
+            <ul class="events">
+              @for (row of reminders(); track row.key) {
+                <li class="event-row reminder-row">
+                  <label class="title-field">Descrição <input [attr.name]="'reminder-title-' + row.key" [(ngModel)]="row.title" maxlength="120" required placeholder="Ex.: Trazer alimentos para a cesta básica" /></label>
+                  <label class="ministry-field">Responsável
+                    <select [attr.name]="'reminder-ministry-' + row.key" [(ngModel)]="row.ministryId">
+                      <option value="">Sem responsável</option>
+                      @for (ministry of ministries(); track ministry.id) {
+                        @if (ministry.active || ministry.id === row.ministryId) {
+                          <option [value]="ministry.id">{{ ministry.description }}{{ ministry.active ? '' : ' (inativo)' }}</option>
+                        }
+                      }
+                    </select>
+                  </label>
+                  @if (canWrite()) {
+                    <button type="button" class="link danger-link" (click)="removeReminder(row)" [attr.aria-label]="'Remover ' + (row.title || 'lembrete')">Remover</button>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      </fieldset>
+
+      @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+      @if (canWrite()) {
+        <div class="form-actions">
+          <button type="submit" class="primary" [disabled]="saving() || !dirty()">{{ saving() ? 'Salvando...' : 'Salvar escala' }}</button>
+        </div>
+      } @else {
+        <p class="hint">Você pode consultar a escala e baixar o PDF. Alterações são feitas pela secretaria, presidência ou administração da igreja.</p>
+      }
+    </form>
+
+    <datalist id="schedule-names">
+      @for (name of data()!.suggestions; track name) { <option [value]="name"></option> }
+    </datalist>
+  }
+</div>

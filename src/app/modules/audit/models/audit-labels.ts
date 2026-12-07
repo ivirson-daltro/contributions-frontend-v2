@@ -70,6 +70,8 @@ const ACTIONS: Record<string, string> = {
   CATALOG_UPDATED: 'Cadastro auxiliar alterado',
   CATALOG_DELETED: 'Cadastro auxiliar excluído',
   FEE_RULES_UPDATED: 'Regras de repasse alteradas',
+  SCHEDULE_SAVED: 'Escala do mês gravada',
+  REGULAR_SERVICES_UPDATED: 'Cultos regulares alterados',
   TENANT_UPDATED: 'Dados da igreja alterados',
   TENANT_SETTINGS_UPDATED: 'Preferências alteradas',
   TENANT_LOGO_UPDATED: 'Logo alterada',
@@ -115,6 +117,8 @@ const ENTITIES: Record<string, string> = {
   contribution_types: 'Tipos de contribuição',
   payment_methods: 'Meios de pagamento e recebimento',
   expense_categories: 'Categorias de despesa',
+  ministries: 'Ministérios',
+  schedule_month: 'Escala do mês',
 };
 
 const SOURCES: Record<string, string> = { APP: 'APP', V1: 'Sistema v1', SYSTEM: 'Sistema' };

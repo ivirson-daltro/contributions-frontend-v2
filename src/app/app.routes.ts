@@ -252,6 +252,26 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'tenant/:slug/schedule',
+    canActivate: [authenticatedGuard, enrolledMfaGuard, tenantAdminGuard],
+    data: { scheduleAccess: true },
+    loadComponent: () =>
+      import('./layout/tenant-layout/tenant-layout.component').then(
+        (module) => module.TenantLayoutComponent,
+      ),
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./modules/schedule/components/schedule-page/schedule-page.component').then(
+            (module) => module.SchedulePageComponent,
+          ),
+        data: { breadcrumb: 'Escala do mês' },
+        title: 'Escala do mês | Eklesis Gestão de Igrejas',
+      },
+    ],
+  },
+  {
     path: 'tenant/:slug/documents',
     canActivate: [authenticatedGuard, enrolledMfaGuard, tenantAdminGuard],
     data: { documentAccess: true },

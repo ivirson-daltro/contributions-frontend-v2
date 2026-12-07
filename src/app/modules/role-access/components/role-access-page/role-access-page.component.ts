@@ -15,6 +15,7 @@ const MODULE_LABELS: Record<string, { label: string; hint: string }> = {
   fees: { label: 'Repasses', hint: 'Cálculo de repasses sobre as entradas' },
   documents: { label: 'Atas e documentos', hint: 'Arquivos e atas da igreja' },
   ebd: { label: 'Escola Bíblica', hint: 'Classes, alunos, chamadas e anotações' },
+  schedule: { label: 'Escala do mês', hint: 'Dirigentes e mensagens dos cultos e programações dos ministérios' },
   audit: { label: 'Auditoria', hint: 'Histórico de alterações' },
 };
 
