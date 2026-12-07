@@ -78,6 +78,44 @@ button.primary {
   gap: 16px;
   margin-bottom: 18px;
 }
+.subsection {
+  margin: 24px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid #eef0f4;
+  font-size: 0.9375rem;
+}
+.subsection + p {
+  margin: 4px 0 14px;
+}
+label small.muted {
+  color: #70768b;
+  font-weight: 500;
+}
+label small.error {
+  color: var(--color-danger-foreground);
+  font-weight: 500;
+}
+.grid .wide {
+  grid-column: 1 / -1;
+}
+// Endereço: CEP | Logradouro (2); Número | Complemento | Bairro; Cidade (2) | UF
+.address-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.address-grid .span-2 {
+  grid-column: span 2;
+}
+@media (max-width: 680px) {
+  .address-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .address-grid .span-2 {
+    grid-column: auto;
+  }
+}
 label {
   display: grid;
   gap: 7px;
@@ -290,6 +328,7 @@ td button + button {
 :host-context(.dark-theme) .export-button { border-color: #343a4d; background: #242a3b; color: #e8eaf2; }
 :host-context(.dark-theme) .export-button svg { stroke: #c1c5d4; }
 :host-context(.dark-theme) .export-option { color: #c1c5d4; }
+:host-context(.dark-theme) .subsection { border-color: #343a4d; }
 .cancellation-panel textarea {
   width: 100%;
   box-sizing: border-box;

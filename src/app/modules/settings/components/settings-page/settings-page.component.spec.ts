@@ -10,12 +10,31 @@ import { TenantDashboardService } from '../../../dashboard/services/tenant-dashb
 
 describe('SettingsPageComponent', () => {
   const church = { name: 'Igreja Central', document: null, timezone: 'America/Sao_Paulo' };
-  const preferences = { weekStartsOn: 0, allowFutureDates: false, payableWindowDays: 7, payableAlertDays: 3,
-    attachmentMaxMb: 5, attachmentMaxFiles: 3, cascadeReopen: false };
+  const preferences = {
+    weekStartsOn: 0,
+    allowFutureDates: false,
+    payableWindowDays: 7,
+    payableAlertDays: 3,
+    attachmentMaxMb: 5,
+    attachmentMaxFiles: 3,
+    cascadeReopen: false,
+  };
   const service = {
-    getChurch: vi.fn(), getPreferences: vi.fn(), getFees: vi.fn(), getLogo: vi.fn(), listCatalog: vi.fn(),
-    saveChurch: vi.fn(), savePreferences: vi.fn(), uploadLogo: vi.fn(), updateCatalog: vi.fn(),
-    createCatalog: vi.fn(), deleteCatalog: vi.fn(), saveFees: vi.fn(), requestCancellation: vi.fn(), withdrawCancellation: vi.fn(),
+    getChurch: vi.fn(),
+    getPreferences: vi.fn(),
+    getFees: vi.fn(),
+    getLogo: vi.fn(),
+    listCatalog: vi.fn(),
+    saveChurch: vi.fn(),
+    savePreferences: vi.fn(),
+    uploadLogo: vi.fn(),
+    updateCatalog: vi.fn(),
+    createCatalog: vi.fn(),
+    deleteCatalog: vi.fn(),
+    saveFees: vi.fn(),
+    requestCancellation: vi.fn(),
+    withdrawCancellation: vi.fn(),
+    lookupZipCode: vi.fn(),
   };
   const toast = { success: vi.fn(), error: vi.fn() };
   const dashboard = { getSummary: vi.fn(), updateCard: vi.fn() };
@@ -23,7 +42,11 @@ describe('SettingsPageComponent', () => {
   let element: HTMLElement;
 
   function click(text: string): void {
-    const button = [...element.querySelectorAll('button')].find((item) => item.textContent?.trim() === text || item.getAttribute('aria-label')?.startsWith(text + ' '));
+    const button = [...element.querySelectorAll('button')].find(
+      (item) =>
+        item.textContent?.trim() === text ||
+        item.getAttribute('aria-label')?.startsWith(text + ' '),
+    );
     expect(button).toBeDefined();
     button!.click();
     fixture.detectChanges();
@@ -39,7 +62,9 @@ describe('SettingsPageComponent', () => {
     service.saveChurch.mockReset().mockResolvedValue(church);
     service.uploadLogo.mockReset().mockResolvedValue(undefined);
     service.requestCancellation.mockReset();
-    dashboard.getSummary.mockReset().mockResolvedValue({ customCard: { contributionTypeId: null } });
+    dashboard.getSummary
+      .mockReset()
+      .mockResolvedValue({ customCard: { contributionTypeId: null } });
     dashboard.updateCard.mockReset().mockResolvedValue(undefined);
     TestBed.configureTestingModule({
       imports: [SettingsPageComponent],
@@ -51,9 +76,16 @@ describe('SettingsPageComponent', () => {
       ],
     });
     TestBed.inject(TenantContextService).current.set({
-      accessToken: 'token', userId: 'user',
+      accessToken: 'token',
+      userId: 'user',
       canSwitchChurch: false,
-      membership: { tenantId: 'tenant', slug: 'igreja', name: 'Igreja', status: 'ACTIVE', roles: ['TENANT_ADMIN'] },
+      membership: {
+        tenantId: 'tenant',
+        slug: 'igreja',
+        name: 'Igreja',
+        status: 'ACTIVE',
+        roles: ['TENANT_ADMIN'],
+      },
     });
     fixture = TestBed.createComponent(SettingsPageComponent);
     element = fixture.nativeElement;
@@ -66,15 +98,124 @@ describe('SettingsPageComponent', () => {
 
   it('loads settings and submits church data with tenant context', async () => {
     expect(service.listCatalog).toHaveBeenCalledTimes(5);
-    expect(service.listCatalog.mock.calls.map((call) => call[2])).toEqual(
-      ['member-types', 'contribution-types', 'receipt-methods', 'payment-methods', 'expense-categories'],
-    );
+    expect(service.listCatalog.mock.calls.map((call) => call[2])).toEqual([
+      'member-types',
+      'contribution-types',
+      'receipt-methods',
+      'payment-methods',
+      'expense-categories',
+    ]);
     expect(element.querySelector<HTMLInputElement>('[name="name"]')?.value).toBe(church.name);
     expect(element.querySelector('[name="timezone"]')).toBeNull();
-    element.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    element
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await fixture.whenStable();
-    expect(service.saveChurch).toHaveBeenCalledWith('token', 'tenant', { name: church.name, document: church.document });
+    expect(service.saveChurch).toHaveBeenCalledWith('token', 'tenant', {
+      name: church.name,
+      document: church.document,
+      zipCode: null,
+      street: null,
+      number: null,
+      complement: null,
+      neighborhood: null,
+      city: null,
+      state: null,
+      pastorName: null,
+      phone: null,
+      email: null,
+    });
     expect(toast.success).toHaveBeenCalled();
+  });
+
+  async function type(name: string, value: string): Promise<void> {
+    const input = element.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${name}"]`)!;
+    if (input instanceof HTMLSelectElement)
+      input.selectedIndex = [...input.options].findIndex((option) => option.text.trim() === value);
+    else input.value = value;
+    input.dispatchEvent(new Event(input instanceof HTMLSelectElement ? 'change' : 'input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+  const field = (name: string) => element.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
+  const submitButton = () =>
+    [...element.querySelectorAll<HTMLButtonElement>('button[type="submit"]')].find((button) =>
+      button.textContent?.includes('Salvar dados'),
+    )!;
+
+  it('edits the document header: address in parts, pastor, phone and e-mail (CEP and phone saved as digits)', async () => {
+    expect(element.textContent).toContain('Informações gerais');
+    await type('zipCode', '4281128');
+    expect(field('zipCode').value).toBe('42811-28');
+    expect(service.lookupZipCode).not.toHaveBeenCalled();
+    await type('street', ' Rua Marechal Floriano ');
+    await type('neighborhood', 'Parafuso');
+    await type('city', 'Camaçari');
+    await type('state', 'BA');
+    await type('pastorName', 'Pr. Fulano');
+    await type('phone', '71981215544');
+    expect(field('phone').value).toBe('(71) 9 8121-5544');
+    await type('email', 'sem-arroba');
+    expect(submitButton().disabled).toBe(true);
+    await type('email', 'igreja@example.test');
+    expect(submitButton().disabled).toBe(true); // CEP incompleto
+    service.lookupZipCode.mockResolvedValue(null);
+    await type('zipCode', '42811280');
+    await vi.waitFor(() => expect(element.textContent).toContain('CEP não encontrado.'));
+    expect(submitButton().disabled).toBe(false);
+    element
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+    expect(service.saveChurch).toHaveBeenCalledWith('token', 'tenant', {
+      name: church.name,
+      document: church.document,
+      zipCode: '42811280',
+      street: 'Rua Marechal Floriano',
+      number: null,
+      complement: null,
+      neighborhood: 'Parafuso',
+      city: 'Camaçari',
+      state: 'BA',
+      pastorName: 'Pr. Fulano',
+      phone: '71981215544',
+      email: 'igreja@example.test',
+    });
+  });
+
+  it('fills street, neighborhood, city and state from the CEP and shows saved digits with masks', async () => {
+    service.lookupZipCode.mockResolvedValue({
+      street: 'Rua Marechal Floriano',
+      neighborhood: 'Parafuso',
+      city: 'Camaçari',
+      state: 'BA',
+    });
+    await type('zipCode', '42811280');
+    expect(service.lookupZipCode).toHaveBeenCalledWith('42811280');
+    await vi.waitFor(() => expect(field('street').value).toBe('Rua Marechal Floriano'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(field('neighborhood').value).toBe('Parafuso');
+    expect(field('city').value).toBe('Camaçari');
+    expect(
+      element
+        .querySelector<HTMLSelectElement>('[name="state"]')!
+        .selectedOptions[0].textContent?.trim(),
+    ).toBe('BA');
+
+    service.getChurch.mockResolvedValue({
+      ...church,
+      document: '34326413000182',
+      zipCode: '42811280',
+      phone: '7133334444',
+    });
+    await fixture.componentInstance['load']();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(field('document').value).toBe('34.326.413/0001-82');
+    expect(field('zipCode').value).toBe('42811-280');
+    expect(field('phone').value).toBe('(71) 3333-4444');
   });
 
   it('explains what the export contains according to the members option', async () => {
@@ -96,7 +237,11 @@ describe('SettingsPageComponent', () => {
   it('registers the cancellation request on the church record instead of messaging the platform', async () => {
     service.requestCancellation.mockResolvedValue({
       ...church,
-      cancelRequest: { requestedAt: '2026-12-03T15:00:00.000Z', reason: 'Mudança de endereço & reorganização', requestedBy: 'Ana' },
+      cancelRequest: {
+        requestedAt: '2026-12-03T15:00:00.000Z',
+        reason: 'Mudança de endereço & reorganização',
+        requestedBy: 'Ana',
+      },
     });
     click('Solicitar encerramento');
     await fixture.whenStable();
@@ -107,10 +252,18 @@ describe('SettingsPageComponent', () => {
     expect(element.querySelector('a[href*="wa.me"]')).toBeNull();
 
     click('Registrar pedido');
-    await vi.waitFor(() => expect(service.requestCancellation).toHaveBeenCalledWith('token', 'tenant', 'Mudança de endereço & reorganização'));
+    await vi.waitFor(() =>
+      expect(service.requestCancellation).toHaveBeenCalledWith(
+        'token',
+        'tenant',
+        'Mudança de endereço & reorganização',
+      ),
+    );
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(element.querySelector('.cancellation-registered')?.textContent).toContain('Pedido de cancelamento registrado');
+      expect(element.querySelector('.cancellation-registered')?.textContent).toContain(
+        'Pedido de cancelamento registrado',
+      );
     });
     expect(element.querySelector('.cancellation-registered')!.textContent).toContain('por Ana');
     expect(toast.success).toHaveBeenCalledWith('Pedido de cancelamento registrado.');
@@ -124,20 +277,29 @@ describe('SettingsPageComponent', () => {
     textarea.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    expect([...element.querySelectorAll('button')].find(
-      (button) => button.textContent?.trim() === 'Registrar pedido',
-    )?.disabled).toBe(true);
+    expect(
+      [...element.querySelectorAll('button')].find(
+        (button) => button.textContent?.trim() === 'Registrar pedido',
+      )?.disabled,
+    ).toBe(true);
     expect(service.requestCancellation).not.toHaveBeenCalled();
   });
 
   it('shows an existing request and lets the admin withdraw it', async () => {
     service.getChurch.mockResolvedValue({
-      ...church, cancelRequest: { requestedAt: '2026-12-03T15:00:00.000Z', reason: 'Fusão com outra igreja', requestedBy: null },
+      ...church,
+      cancelRequest: {
+        requestedAt: '2026-12-03T15:00:00.000Z',
+        reason: 'Fusão com outra igreja',
+        requestedBy: null,
+      },
     });
     service.withdrawCancellation.mockResolvedValue({ ...church, cancelRequest: null });
     await fixture.componentInstance['load']();
     fixture.detectChanges();
-    expect(element.querySelector('.cancellation-registered')?.textContent).toContain('Fusão com outra igreja');
+    expect(element.querySelector('.cancellation-registered')?.textContent).toContain(
+      'Fusão com outra igreja',
+    );
     click('Retirar pedido');
     await vi.waitFor(() => {
       fixture.detectChanges();
@@ -147,9 +309,13 @@ describe('SettingsPageComponent', () => {
   });
 
   it('saves the dashboard indicator in preferences and restores the default', async () => {
-    service.listCatalog.mockImplementation((_token, _tenant, kind) => Promise.resolve(kind === 'contribution-types'
-      ? [{ id: 'type-1', description: 'Missões', active: true, usageCount: 0 }]
-      : []));
+    service.listCatalog.mockImplementation((_token, _tenant, kind) =>
+      Promise.resolve(
+        kind === 'contribution-types'
+          ? [{ id: 'type-1', description: 'Missões', active: true, usageCount: 0 }]
+          : [],
+      ),
+    );
     const context = TestBed.inject(TenantContextService);
     context.current.set({ ...context.current()! });
     fixture.detectChanges();
@@ -168,7 +334,9 @@ describe('SettingsPageComponent', () => {
     fixture.detectChanges();
     expect(dashboard.updateCard).not.toHaveBeenCalled();
     click('Salvar indicador');
-    await vi.waitFor(() => expect(dashboard.updateCard).toHaveBeenCalledWith('token', 'tenant', 'type-1'));
+    await vi.waitFor(() =>
+      expect(dashboard.updateCard).toHaveBeenCalledWith('token', 'tenant', 'type-1'),
+    );
     await fixture.whenStable();
     fixture.detectChanges();
     expect(toast.success).toHaveBeenCalledWith('Indicador atualizado para toda a igreja.');
@@ -177,14 +345,20 @@ describe('SettingsPageComponent', () => {
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     click('Salvar indicador');
-    await vi.waitFor(() => expect(dashboard.updateCard).toHaveBeenCalledWith('token', 'tenant', null));
+    await vi.waitFor(() =>
+      expect(dashboard.updateCard).toHaveBeenCalledWith('token', 'tenant', null),
+    );
   });
 
   it('shows the current inactive type and reports a failed save', async () => {
     dashboard.getSummary.mockResolvedValue({ customCard: { contributionTypeId: 'inactive' } });
-    service.listCatalog.mockImplementation((_token, _tenant, kind) => Promise.resolve(kind === 'contribution-types'
-      ? [{ id: 'inactive', description: 'Missões', active: false, usageCount: 1 }]
-      : []));
+    service.listCatalog.mockImplementation((_token, _tenant, kind) =>
+      Promise.resolve(
+        kind === 'contribution-types'
+          ? [{ id: 'inactive', description: 'Missões', active: false, usageCount: 1 }]
+          : [],
+      ),
+    );
     const context = TestBed.inject(TenantContextService);
     context.current.set({ ...context.current()! });
     fixture.detectChanges();
@@ -203,7 +377,9 @@ describe('SettingsPageComponent', () => {
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     click('Salvar indicador');
-    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Não foi possível salvar. Tente novamente.'));
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Não foi possível salvar. Tente novamente.'),
+    );
     expect(toast.success).not.toHaveBeenCalled();
   });
 
@@ -227,12 +403,20 @@ describe('SettingsPageComponent', () => {
 
   it('ignores a dashboard indicator response from a previous church', async () => {
     let resolveOld!: (value: { customCard: { contributionTypeId: string | null } }) => void;
-    dashboard.getSummary.mockImplementation((_token, tenant) => tenant === 'old'
-      ? new Promise((resolve) => { resolveOld = resolve; })
-      : Promise.resolve({ customCard: { contributionTypeId: 'type-2' } }));
-    service.listCatalog.mockImplementation((_token, _tenant, kind) => Promise.resolve(kind === 'contribution-types'
-      ? [{ id: 'type-2', description: 'Dízimo', active: true, usageCount: 0 }]
-      : []));
+    dashboard.getSummary.mockImplementation((_token, tenant) =>
+      tenant === 'old'
+        ? new Promise((resolve) => {
+            resolveOld = resolve;
+          })
+        : Promise.resolve({ customCard: { contributionTypeId: 'type-2' } }),
+    );
+    service.listCatalog.mockImplementation((_token, _tenant, kind) =>
+      Promise.resolve(
+        kind === 'contribution-types'
+          ? [{ id: 'type-2', description: 'Dízimo', active: true, usageCount: 0 }]
+          : [],
+      ),
+    );
     const context = TestBed.inject(TenantContextService);
     const original = context.current()!;
     context.current.set({ ...original, membership: { ...original.membership, tenantId: 'old' } });
@@ -249,12 +433,17 @@ describe('SettingsPageComponent', () => {
     resolveOld({ customCard: { contributionTypeId: null } });
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(element.querySelector<HTMLSelectElement>('[name="dashboardCard"]')?.value).toBe('type-2');
+    expect(element.querySelector<HTMLSelectElement>('[name="dashboardCard"]')?.value).toBe(
+      'type-2',
+    );
   });
 
   it('uploads a valid logo and refreshes the layout; rejects invalid files', async () => {
     const input = element.querySelector<HTMLInputElement>('input[type=file]')!;
-    Object.defineProperty(input, 'files', { configurable: true, value: [new File(['bad'], 'bad.txt', { type: 'text/plain' })] });
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: [new File(['bad'], 'bad.txt', { type: 'text/plain' })],
+    });
     input.dispatchEvent(new Event('change'));
     expect(service.uploadLogo).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalled();
@@ -269,10 +458,12 @@ describe('SettingsPageComponent', () => {
   it('previews the default Eklesis logos when the church has no logos', async () => {
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(element.querySelector('img[alt="Logo padrão Eklesis no modo claro"]')?.getAttribute('src'))
-        .toBe('/eklesis-horizontal.svg');
-      expect(element.querySelector('img[alt="Logo padrão Eklesis no modo escuro"]')?.getAttribute('src'))
-        .toBe('/eklesis-negativo.svg');
+      expect(
+        element.querySelector('img[alt="Logo padrão Eklesis no modo claro"]')?.getAttribute('src'),
+      ).toBe('/eklesis-horizontal.svg');
+      expect(
+        element.querySelector('img[alt="Logo padrão Eklesis no modo escuro"]')?.getAttribute('src'),
+      ).toBe('/eklesis-negativo.svg');
     });
   });
 
@@ -280,7 +471,10 @@ describe('SettingsPageComponent', () => {
     const context = TestBed.inject(TenantContextService);
     const oldCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
     const oldRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
-    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn().mockReturnValueOnce('blob:light').mockReturnValueOnce('blob:dark') });
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: vi.fn().mockReturnValueOnce('blob:light').mockReturnValueOnce('blob:dark'),
+    });
     Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
     try {
       context.cacheLogo('tenant', 'LIGHT', new Blob(['light']));
@@ -289,8 +483,9 @@ describe('SettingsPageComponent', () => {
       fixture.detectChanges();
       await vi.waitFor(() => {
         fixture.detectChanges();
-        expect(element.querySelector('img[alt="Prévia da logo no modo escuro"]')?.getAttribute('src'))
-          .toBe('blob:dark');
+        expect(
+          element.querySelector('img[alt="Prévia da logo no modo escuro"]')?.getAttribute('src'),
+        ).toBe('blob:dark');
       });
       expect(service.getLogo).toHaveBeenCalledWith('token', 'tenant', 'DARK', false);
     } finally {
@@ -304,9 +499,13 @@ describe('SettingsPageComponent', () => {
 
   it('distinguishes both logos and does not let an old preview overwrite an upload', async () => {
     let resolveOld!: (value: Blob) => void;
-    service.getLogo.mockImplementation((_token, _tenant, theme) => theme === 'LIGHT'
-      ? new Promise<Blob>((resolve) => { resolveOld = resolve; })
-      : Promise.reject(new HttpErrorResponse({ status: 404 })));
+    service.getLogo.mockImplementation((_token, _tenant, theme) =>
+      theme === 'LIGHT'
+        ? new Promise<Blob>((resolve) => {
+            resolveOld = resolve;
+          })
+        : Promise.reject(new HttpErrorResponse({ status: 404 })),
+    );
     const oldCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
     const oldRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
     const create = vi.fn().mockReturnValueOnce('blob:light').mockReturnValueOnce('blob:dark');
@@ -326,19 +525,27 @@ describe('SettingsPageComponent', () => {
       const lightFile = new File(['light'], 'light.png', { type: 'image/png' });
       Object.defineProperty(light, 'files', { configurable: true, value: [lightFile] });
       light.dispatchEvent(new Event('change'));
-      await vi.waitFor(() => expect(service.uploadLogo).toHaveBeenCalledWith('token', 'tenant', lightFile, 'LIGHT'));
+      await vi.waitFor(() =>
+        expect(service.uploadLogo).toHaveBeenCalledWith('token', 'tenant', lightFile, 'LIGHT'),
+      );
       await fixture.whenStable();
       resolveOld(new Blob(['old']));
       await Promise.resolve();
       fixture.detectChanges();
-      expect(element.querySelector('img[alt="Prévia da logo clara no modo escuro"]')?.getAttribute('src')).toBe('blob:light');
+      expect(
+        element
+          .querySelector('img[alt="Prévia da logo clara no modo escuro"]')
+          ?.getAttribute('src'),
+      ).toBe('blob:light');
       expect(create).toHaveBeenCalledTimes(1);
       const darkFile = new File(['dark'], 'dark.png', { type: 'image/png' });
       Object.defineProperty(dark, 'files', { configurable: true, value: [darkFile] });
       dark.dispatchEvent(new Event('change'));
       await vi.waitFor(() => {
         fixture.detectChanges();
-        expect(element.querySelector('img[alt="Prévia da logo no modo escuro"]')?.getAttribute('src')).toBe('blob:dark');
+        expect(
+          element.querySelector('img[alt="Prévia da logo no modo escuro"]')?.getAttribute('src'),
+        ).toBe('blob:dark');
       });
       expect(service.uploadLogo).toHaveBeenCalledWith('token', 'tenant', darkFile, 'DARK');
       expect(element.textContent).not.toContain('Sem logo escura: a logo clara será usada.');
@@ -353,7 +560,9 @@ describe('SettingsPageComponent', () => {
 
   it('requires confirmation before changing classification of a used catalog item', async () => {
     const item = { id: 'item', description: 'Pix', active: true, kind: 'PIX', usageCount: 2 };
-    service.listCatalog.mockImplementation((_token, _tenant, kind) => Promise.resolve(kind === 'payment-methods' ? [item] : []));
+    service.listCatalog.mockImplementation((_token, _tenant, kind) =>
+      Promise.resolve(kind === 'payment-methods' ? [item] : []),
+    );
     TestBed.inject(TenantContextService).logoVersion.update((version) => version + 1);
     const context = TestBed.inject(TenantContextService);
     context.current.set({ ...context.current()! });
@@ -376,7 +585,9 @@ describe('SettingsPageComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    element.querySelector<HTMLFormElement>('.editor')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    element
+      .querySelector<HTMLFormElement>('.editor')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     expect(confirm).toHaveBeenCalled();
     expect(service.updateCatalog).not.toHaveBeenCalled();
     confirm.mockRestore();
@@ -384,9 +595,13 @@ describe('SettingsPageComponent', () => {
 
   it('discards an old church response after switching tenants', async () => {
     let resolveOld!: (value: typeof church) => void;
-    service.getChurch.mockImplementation((_token, tenant) => tenant === 'old'
-      ? new Promise<typeof church>((resolve) => { resolveOld = resolve; })
-      : Promise.resolve({ ...church, name: 'Outra igreja' }));
+    service.getChurch.mockImplementation((_token, tenant) =>
+      tenant === 'old'
+        ? new Promise<typeof church>((resolve) => {
+            resolveOld = resolve;
+          })
+        : Promise.resolve({ ...church, name: 'Outra igreja' }),
+    );
     const context = TestBed.inject(TenantContextService);
     const original = context.current()!;
     context.current.set({ ...original, membership: { ...original.membership, tenantId: 'old' } });

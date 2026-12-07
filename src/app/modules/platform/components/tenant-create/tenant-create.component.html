@@ -31,8 +31,8 @@
             </small>
           }
         </label>
-        <label>Documento (opcional)
-          <input formControlName="document" inputmode="numeric" placeholder="Não informado" (input)="onDocumentInput($event)" />
+        <label>CNPJ (opcional)
+          <input formControlName="document" inputmode="numeric" placeholder="00.000.000/0000-00" maxlength="18" (input)="onDocumentInput($event)" />
         </label>
         <label>Fuso horário
           <select formControlName="timezone">

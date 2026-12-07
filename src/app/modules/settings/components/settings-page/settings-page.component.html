@@ -65,6 +65,97 @@
                 />
               </label>
             </div>
+            <h3 class="subsection">Informações gerais</h3>
+            <p>
+              Aparece abaixo do logo nos relatórios em PDF. O que ficar em branco não é impresso.
+            </p>
+            <div class="address-grid">
+              <label
+                >CEP
+                <input
+                  name="zipCode"
+                  [ngModel]="church.zipCode"
+                  (ngModelChange)="onZipCodeChange($event)"
+                  inputmode="numeric"
+                  maxlength="9"
+                  autocomplete="postal-code"
+                  placeholder="00000-000"
+                  pattern="\d{5}-\d{3}"
+                />
+                @if (zipLoading()) {
+                  <small class="muted">Consultando CEP...</small>
+                } @else if (zipError()) {
+                  <small class="error">{{ zipError() }}</small>
+                }
+              </label>
+              <label class="span-2"
+                >Logradouro
+                <input
+                  name="street"
+                  [(ngModel)]="church.street"
+                  maxlength="200"
+                  autocomplete="address-line1"
+                />
+              </label>
+              <label
+                >Número
+                <input name="number" [(ngModel)]="church.number" maxlength="30" placeholder="S/N" />
+              </label>
+              <label
+                >Complemento
+                <input
+                  name="complement"
+                  [(ngModel)]="church.complement"
+                  maxlength="120"
+                  autocomplete="address-line2"
+                />
+              </label>
+              <label
+                >Bairro
+                <input name="neighborhood" [(ngModel)]="church.neighborhood" maxlength="120" />
+              </label>
+              <label class="span-2"
+                >Cidade
+                <input
+                  name="city"
+                  [(ngModel)]="church.city"
+                  maxlength="120"
+                  autocomplete="address-level2"
+                />
+              </label>
+              <label
+                >UF
+                <select name="state" [(ngModel)]="church.state" autocomplete="address-level1">
+                  <option [ngValue]="null">Selecione</option>
+                  @for (uf of states; track uf) {
+                    <option [ngValue]="uf">{{ uf }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            <div class="grid">
+              <label class="wide"
+                >Pastor
+                <input name="pastorName" [(ngModel)]="church.pastorName" maxlength="120" />
+              </label>
+              <label
+                >Telefone
+                <input
+                  name="phone"
+                  [ngModel]="church.phone"
+                  (ngModelChange)="church.phone = formatPhone($event)"
+                  maxlength="16"
+                  inputmode="tel"
+                  autocomplete="tel"
+                  placeholder="(00) 0 0000-0000"
+                  pattern="\(\d{2}\) (\d \d{4}|\d{4})-\d{4}"
+                />
+              </label>
+              <label
+                >E-mail
+                <input type="email" name="email" [(ngModel)]="church.email" email maxlength="254" />
+              </label>
+            </div>
             <button class="primary" type="submit" [disabled]="saving() || churchForm.invalid">
               Salvar dados
             </button>
@@ -90,7 +181,11 @@
                 } @else if (lightLogoPreview(); as preview) {
                   <img class="logo-preview" [src]="preview" alt="Prévia da logo no modo claro" />
                 } @else {
-                  <img class="logo-preview" src="/eklesis-horizontal.svg" alt="Logo padrão Eklesis no modo claro" />
+                  <img
+                    class="logo-preview"
+                    src="/eklesis-horizontal.svg"
+                    alt="Logo padrão Eklesis no modo claro"
+                  />
                 }
                 <label class="file-label"
                   >Selecionar logo clara
@@ -123,7 +218,11 @@
                     />
                     <span>Sem logo escura: a logo clara será usada.</span>
                   } @else if (logoStates().LIGHT === 'missing') {
-                    <img class="logo-preview dark-preview" src="/eklesis-negativo.svg" alt="Logo padrão Eklesis no modo escuro" />
+                    <img
+                      class="logo-preview dark-preview"
+                      src="/eklesis-negativo.svg"
+                      alt="Logo padrão Eklesis no modo escuro"
+                    />
                     <span>Nenhuma logo da igreja configurada.</span>
                   } @else if (logoStates().LIGHT === 'loading') {
                     <span role="status">Carregando logo clara...</span>
@@ -158,17 +257,24 @@
               />
               Incluir dados pessoais dos membros</label
             >
-            <button type="button" class="export-button" [disabled]="exporting()" (click)="exportData()">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="icons/download.svg#download" /></svg>
+            <button
+              type="button"
+              class="export-button"
+              [disabled]="exporting()"
+              (click)="exportData()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <use href="icons/download.svg#download" />
+              </svg>
               {{ exporting() ? 'Gerando planilha…' : 'Exportar para Excel' }}
             </button>
             <small class="export-note">
               @if (exportIncludeMembers()) {
-                A planilha inclui a aba de membros e o nome do contribuinte em cada contribuição. Desmarque a opção
-                acima para exportar sem dados pessoais.
+                A planilha inclui a aba de membros e o nome do contribuinte em cada contribuição.
+                Desmarque a opção acima para exportar sem dados pessoais.
               } @else {
-                A planilha sai sem a aba de membros e sem o nome do contribuinte nas contribuições. Observações
-                digitadas nos lançamentos são exportadas como estão.
+                A planilha sai sem a aba de membros e sem o nome do contribuinte nas contribuições.
+                Observações digitadas nos lançamentos são exportadas como estão.
               }
             </small>
           </section>
@@ -180,8 +286,8 @@
             </svg>
             <h2>Proteção dos acessos</h2>
             <p>
-              A verificação em duas etapas é obrigatória para quem pode alterar dados da igreja: os perfis
-              com "ver e alterar" em algum módulo. Quem só consulta entra sem ela.
+              A verificação em duas etapas é obrigatória para quem pode alterar dados da igreja: os
+              perfis com "ver e alterar" em algum módulo. Quem só consulta entra sem ela.
             </p>
             <a class="text-button" routerLink="../access">Ver o acesso dos perfis</a>
           </section>
@@ -214,60 +320,70 @@
             @if (cancelRequest(); as request) {
               <div class="cancellation-registered" role="status">
                 <p>
-                  <strong>Pedido de cancelamento registrado</strong> em {{ formatDateTime(request.requestedAt) }}{{ request.requestedBy ? ' por ' + request.requestedBy : '' }}.
+                  <strong>Pedido de cancelamento registrado</strong> em
+                  {{ formatDateTime(request.requestedAt)
+                  }}{{ request.requestedBy ? ' por ' + request.requestedBy : '' }}.
                 </p>
                 <p>Motivo: {{ request.reason }}</p>
-                <p>A equipe da plataforma analisará o pedido antes de encerrar a conta e excluir os dados.</p>
+                <p>
+                  A equipe da plataforma analisará o pedido antes de encerrar a conta e excluir os
+                  dados.
+                </p>
               </div>
-              <button type="button" class="text-button primary-text" (click)="withdrawCancellation()" [disabled]="saving()">
-                Retirar pedido
-              </button>
-            } @else {
-            <p>
-              Registre o pedido de cancelamento da igreja. A equipe da plataforma analisará o pedido
-              antes de encerrar a conta e excluir os dados.
-            </p>
-            @if (cancellationFormOpen()) {
-              <label
-                >Motivo do cancelamento
-                <textarea
-                  name="cancellationReason"
-                  [ngModel]="cancellationReason()"
-                  (ngModelChange)="cancellationReason.set($event)"
-                  minlength="5"
-                  maxlength="500"
-                  rows="4"
-                ></textarea>
-              </label>
-              @if (!cancellationReasonValid()) {
-                <p>Informe o motivo com pelo menos 5 caracteres.</p>
-              }
-              <div class="actions">
-                <button
-                  type="button"
-                  (click)="cancellationFormOpen.set(false)"
-                  [disabled]="saving()"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  class="danger"
-                  (click)="requestCancellation()"
-                  [disabled]="saving() || !cancellationReasonValid()"
-                >
-                  Registrar pedido
-                </button>
-              </div>
-            } @else {
               <button
                 type="button"
                 class="text-button primary-text"
-                (click)="cancellationFormOpen.set(true)"
+                (click)="withdrawCancellation()"
+                [disabled]="saving()"
               >
-                Solicitar encerramento
+                Retirar pedido
               </button>
-            }
+            } @else {
+              <p>
+                Registre o pedido de cancelamento da igreja. A equipe da plataforma analisará o
+                pedido antes de encerrar a conta e excluir os dados.
+              </p>
+              @if (cancellationFormOpen()) {
+                <label
+                  >Motivo do cancelamento
+                  <textarea
+                    name="cancellationReason"
+                    [ngModel]="cancellationReason()"
+                    (ngModelChange)="cancellationReason.set($event)"
+                    minlength="5"
+                    maxlength="500"
+                    rows="4"
+                  ></textarea>
+                </label>
+                @if (!cancellationReasonValid()) {
+                  <p>Informe o motivo com pelo menos 5 caracteres.</p>
+                }
+                <div class="actions">
+                  <button
+                    type="button"
+                    (click)="cancellationFormOpen.set(false)"
+                    [disabled]="saving()"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    class="danger"
+                    (click)="requestCancellation()"
+                    [disabled]="saving() || !cancellationReasonValid()"
+                  >
+                    Registrar pedido
+                  </button>
+                </div>
+              } @else {
+                <button
+                  type="button"
+                  class="text-button primary-text"
+                  (click)="cancellationFormOpen.set(true)"
+                >
+                  Solicitar encerramento
+                </button>
+              }
             }
           </section>
         </aside>
@@ -376,8 +492,11 @@
               </label>
             </div>
             <p>O total por tipo considera contribuições ativas até hoje, sem descontar despesas.</p>
-            <button class="primary" type="submit"
-              [disabled]="saving() || dashboardCardSelection() === savedDashboardCard()">
+            <button
+              class="primary"
+              type="submit"
+              [disabled]="saving() || dashboardCardSelection() === savedDashboardCard()"
+            >
               Salvar indicador
             </button>
           </form>
@@ -435,7 +554,9 @@
                         />
                         <app-grid-action
                           icon="delete"
-                          [label]="item.usageCount > 0 ? 'Itens em uso devem ser inativados' : 'Excluir'"
+                          [label]="
+                            item.usageCount > 0 ? 'Itens em uso devem ser inativados' : 'Excluir'
+                          "
                           [ariaLabel]="'Excluir ' + item.description"
                           [disabled]="saving() || item.usageCount > 0"
                           (action)="deleteCatalog(item)"
@@ -469,7 +590,9 @@
                     }
                   </select></label
                 >
-              } @else if (catalogKind() === 'payment-methods' || catalogKind() === 'receipt-methods') {
+              } @else if (
+                catalogKind() === 'payment-methods' || catalogKind() === 'receipt-methods'
+              ) {
                 <label
                   >Classificação
                   <select name="kind" [(ngModel)]="catalogDraft.kind" required>
@@ -567,15 +690,16 @@
             </div>
             @if (fee.rounding === 'LEGACY_CENTS_09') {
               <p class="warning">
-                Compatibilidade: descarta os centavos e fixa ,09, inclusive com base zero (base zero resulta em R$ 0,09).
+                Compatibilidade: descarta os centavos e fixa ,09, inclusive com base zero (base zero
+                resulta em R$ 0,09).
               </p>
             } @else {
               <p>Meio para cima em 2 casas. Base zero resulta em R$ 0,00.</p>
             }
             <div class="actions">
               <label class="inline"
-                ><input type="checkbox" [name]="'feeActive' + i" [(ngModel)]="fee.active" />
-                Regra ativa</label
+                ><input type="checkbox" [name]="'feeActive' + i" [(ngModel)]="fee.active" /> Regra
+                ativa</label
               >
               <button type="button" (click)="removeFee(i)" [disabled]="saving()">Remover</button>
             </div>
@@ -583,8 +707,8 @@
         }
         @if (hasLegacyFee()) {
           <p class="warning">
-            <strong>Use o modo legado apenas para compatibilidade.</strong> Igrejas novas usam o centavo mais próximo.
-            Alterar as regras não cria contas nem despesas automaticamente.
+            <strong>Use o modo legado apenas para compatibilidade.</strong> Igrejas novas usam o
+            centavo mais próximo. Alterar as regras não cria contas nem despesas automaticamente.
           </p>
         }
         <div class="actions">

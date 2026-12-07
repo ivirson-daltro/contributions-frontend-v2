@@ -6,6 +6,9 @@ import { TenantContextService } from '../../../../core/tenant/services/tenant-co
 import { ToastService } from '../../../../core/ui/toast.service';
 import { CancelRequest, CatalogItem, CatalogKind, CatalogPayload, ChurchSettings, FeeRule, LogoTheme, Preferences, SettingsService } from '../../services/settings.service';
 import { cnpjDigits, formatCnpj } from '../../../../shared/utils/cnpj-mask';
+import { BRAZIL_STATES } from '../../../../shared/utils/brazil-states';
+import { formatPhoneInput } from '../../../../shared/utils/phone-mask';
+import { formatZipCode } from '../../../../shared/utils/zip-mask';
 import { TenantDashboardService } from '../../../dashboard/services/tenant-dashboard.service';
 import { GridActionComponent } from '../../../../shared/components/grid-action/grid-action.component';
 
@@ -32,6 +35,12 @@ export class SettingsPageComponent {
   protected readonly tenant = this.context.current;
   protected readonly tab = signal<Tab>('church');
   protected readonly formatCnpj = formatCnpj;
+  protected readonly formatPhone = formatPhoneInput;
+  protected readonly formatZipCode = formatZipCode;
+  protected readonly states = BRAZIL_STATES;
+  protected readonly zipLoading = signal(false);
+  protected readonly zipError = signal('');
+  private zipLookupRequest = 0;
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
   protected readonly saving = signal(false);
@@ -130,7 +139,7 @@ export class SettingsPageComponent {
         ...this.kinds.map(({ value }) => this.service.listCatalog(tenant.accessToken, tenant.membership.tenantId, value)),
       ]);
       if (!this.isCurrent(tenant, request)) return;
-      this.church = { ...church, document: formatCnpj(church.document) };
+      this.church = this.forForm(church);
       this.cancelRequest.set(church.cancelRequest ?? null);
       this.preferences = preferences;
       this.fees = fees;
@@ -144,11 +153,52 @@ export class SettingsPageComponent {
 
   protected async saveChurch(): Promise<void> {
     await this.perform('Dados da igreja atualizados.', async (token, tenantId, current) => {
+      const text = (value: string | null | undefined) => value?.trim() || null;
+      const digits = (value: string | null | undefined) => value?.replace(/\D/g, '') || null;
+      const church = this.church;
       const result = await this.service.saveChurch(token, tenantId, {
-        name: this.church.name, document: cnpjDigits(this.church.document),
+        name: church.name, document: cnpjDigits(church.document),
+        zipCode: digits(church.zipCode), street: text(church.street), number: text(church.number),
+        complement: text(church.complement), neighborhood: text(church.neighborhood), city: text(church.city),
+        state: text(church.state), pastorName: text(church.pastorName), phone: digits(church.phone), email: text(church.email),
       });
-      if (current()) this.church = result;
+      if (current()) this.church = this.forForm(result);
     });
+  }
+
+  /** CEP com máscara; com 8 dígitos preenche logradouro, bairro, cidade e UF */
+  protected async onZipCodeChange(value: string): Promise<void> {
+    const zipCode = formatZipCode(value);
+    this.church.zipCode = zipCode;
+    const request = ++this.zipLookupRequest;
+    const digits = zipCode.replace(/\D/g, '');
+    this.zipError.set('');
+    if (digits.length !== 8) {
+      this.zipLoading.set(false);
+      return;
+    }
+    this.zipLoading.set(true);
+    try {
+      const address = await this.service.lookupZipCode(digits);
+      if (request !== this.zipLookupRequest) return;
+      if (!address) {
+        this.zipError.set('CEP não encontrado.');
+        return;
+      }
+      this.church = { ...this.church, ...address };
+    } catch {
+      if (request === this.zipLookupRequest) this.zipError.set('Não foi possível consultar o CEP.');
+    } finally {
+      if (request === this.zipLookupRequest) this.zipLoading.set(false);
+    }
+  }
+
+  /** Valores gravados só com números aparecem com máscara no formulário */
+  private forForm(church: ChurchSettings): ChurchSettings {
+    return {
+      ...church, document: formatCnpj(church.document),
+      zipCode: formatZipCode(church.zipCode), phone: formatPhoneInput(church.phone),
+    };
   }
 
   protected async requestCancellation(): Promise<void> {

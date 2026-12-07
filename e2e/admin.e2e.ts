@@ -10,11 +10,18 @@ import { fixture, login, loginAs, tenantPath } from './support';
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Navegação da igreja' });
 
 async function newPage(browser: Browser): Promise<Page> {
-  const context = await browser.newContext({ baseURL: 'http://127.0.0.1:4300', locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
+  const context = await browser.newContext({
+    baseURL: 'http://127.0.0.1:4300',
+    locale: 'pt-BR',
+    timezoneId: 'America/Sao_Paulo',
+  });
   return context.newPage();
 }
 
-test('acesso dos perfis: liberar contribuições ao Secretário muda o menu dele e restaurar volta ao padrão', async ({ page, browser }) => {
+test('acesso dos perfis: liberar contribuições ao Secretário muda o menu dele e restaurar volta ao padrão', async ({
+  page,
+  browser,
+}) => {
   await loginAs(page, 'TENANT_ADMIN');
   await page.goto(tenantPath('access'));
   const cell = page.getByRole('combobox', { name: /^Contribuições · Secret/ });
@@ -26,7 +33,9 @@ test('acesso dos perfis: liberar contribuições ao Secretário muda o menu dele
 
   const secretary = await newPage(browser);
   await loginAs(secretary, 'SECRETARY');
-  await expect(nav(secretary).getByRole('link', { name: 'Contribuições', exact: true })).toBeVisible();
+  await expect(
+    nav(secretary).getByRole('link', { name: 'Contribuições', exact: true }),
+  ).toBeVisible();
   await secretary.goto(tenantPath('contributions'));
   await expect(secretary.getByRole('cell', { name: /Maria A/ }).first()).toBeVisible();
   await expect(secretary.getByRole('button', { name: 'Nova contribuição' })).toHaveCount(0);
@@ -41,11 +50,18 @@ test('acesso dos perfis: liberar contribuições ao Secretário muda o menu dele
   await secretary.context().close();
 });
 
-test('convite: o administrador gera o link e a pessoa cria o acesso com o perfil convidado', async ({ page, browser }) => {
+test('convite: o administrador gera o link e a pessoa cria o acesso com o perfil convidado', async ({
+  page,
+  browser,
+}) => {
   await loginAs(page, 'TENANT_ADMIN');
   await page.goto(tenantPath('users'));
   await page.getByPlaceholder('pessoa@exemplo.com').fill('novo.fiscal@example.test');
-  await page.locator('label.role-option').filter({ hasText: /Conselho fiscal|Fiscal/ }).getByRole('checkbox').check();
+  await page
+    .locator('label.role-option')
+    .filter({ hasText: /Conselho fiscal|Fiscal/ })
+    .getByRole('checkbox')
+    .check();
   await page.getByRole('button', { name: 'Gerar link de convite' }).click();
   const link = page.getByRole('textbox', { name: 'Link do convite' });
   await expect(link).toBeVisible();
@@ -66,7 +82,10 @@ test('convite: o administrador gera o link e a pessoa cria o acesso com o perfil
   await guest.context().close();
 });
 
-test('pedido de cancelamento: a igreja registra, a plataforma vê na grade e a igreja retira', async ({ page, browser }) => {
+test('pedido de cancelamento: a igreja registra, a plataforma vê na grade e a igreja retira', async ({
+  page,
+  browser,
+}) => {
   const data = fixture();
   await loginAs(page, 'TENANT_ADMIN');
   await page.goto(tenantPath('settings'));
@@ -83,12 +102,16 @@ test('pedido de cancelamento: a igreja registra, a plataforma vê na grade e a i
   await platform.goto('/platform/tenants');
   const row = platform.getByRole('row').filter({ hasText: data.tenants.A.name });
   await expect(row).toContainText('Cancelamento solicitado');
-  await expect(platform.getByRole('row').filter({ hasText: data.tenants.B.name })).not.toContainText('Cancelamento solicitado');
+  await expect(
+    platform.getByRole('row').filter({ hasText: data.tenants.B.name }),
+  ).not.toContainText('Cancelamento solicitado');
 
   await page.getByRole('button', { name: 'Retirar pedido' }).click();
   await expect(page.getByRole('button', { name: 'Solicitar encerramento' })).toBeVisible();
   await platform.reload();
-  await expect(platform.getByRole('row').filter({ hasText: data.tenants.A.name })).not.toContainText('Cancelamento solicitado');
+  await expect(
+    platform.getByRole('row').filter({ hasText: data.tenants.A.name }),
+  ).not.toContainText('Cancelamento solicitado');
   await platform.context().close();
 });
 
@@ -107,13 +130,18 @@ test('auditoria lista as ações registradas', async ({ page }) => {
   await expect(page.getByRole('row').nth(1)).toBeVisible();
 });
 
-test('meio de recebimento cadastrado aparece na contribuição e não na despesa', async ({ page }) => {
+test('meio de recebimento cadastrado aparece na contribuição e não na despesa', async ({
+  page,
+}) => {
   const name = `Rendimentos E2E ${Date.now()}`;
   await loginAs(page, 'TENANT_ADMIN');
   await page.goto(tenantPath('settings'));
   await page.getByRole('button', { name: 'Catálogos' }).click();
   const catalog = page.getByLabel('Catálogo');
-  await expect(catalog.locator('option')).toContainText(['Meios de recebimento (contribuições)', 'Meios de pagamento (despesas)']);
+  await expect(catalog.locator('option')).toContainText([
+    'Meios de recebimento (contribuições)',
+    'Meios de pagamento (despesas)',
+  ]);
   await catalog.selectOption({ label: 'Meios de recebimento (contribuições)' });
   await page.getByRole('button', { name: 'Adicionar' }).click();
   await page.getByLabel('Descrição').fill(name);
@@ -127,12 +155,22 @@ test('meio de recebimento cadastrado aparece na contribuição e não na despesa
 
   await page.goto(tenantPath('contributions'));
   await page.getByRole('button', { name: 'Nova contribuição' }).click();
-  await expect(page.locator('dialog[open]').getByLabel('Meio de recebimento').locator('option', { hasText: name })).toHaveCount(1);
+  await expect(
+    page
+      .locator('dialog[open]')
+      .getByLabel('Meio de recebimento')
+      .locator('option', { hasText: name }),
+  ).toHaveCount(1);
   await page.keyboard.press('Escape');
 
   await page.goto(tenantPath('expenses'));
   await page.getByRole('button', { name: /Nova\s+despesa/ }).click();
-  await expect(page.locator('dialog[open]').getByLabel('Meio de pagamento').locator('option', { hasText: name })).toHaveCount(0);
+  await expect(
+    page
+      .locator('dialog[open]')
+      .getByLabel('Meio de pagamento')
+      .locator('option', { hasText: name }),
+  ).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   // devolve a igreja ao estado inicial
@@ -140,6 +178,69 @@ test('meio de recebimento cadastrado aparece na contribuição e não na despesa
   await page.getByRole('button', { name: 'Catálogos' }).click();
   await page.getByLabel('Catálogo').selectOption({ label: 'Meios de recebimento (contribuições)' });
   page.once('dialog', (confirm) => void confirm.accept());
-  await page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: 'Excluir' }).click();
+  await page
+    .getByRole('row')
+    .filter({ hasText: name })
+    .getByRole('button', { name: 'Excluir' })
+    .click();
   await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(0);
+});
+
+test('Informações gerais: endereço pelo CEP, pastor, telefone e e-mail ficam salvos nos dados da igreja', async ({
+  page,
+}) => {
+  // consulta do CEP simulada (sem depender da internet)
+  await page.route('https://viacep.com.br/ws/42811280/json/', (route) =>
+    route.fulfill({
+      json: {
+        cep: '42811-280',
+        logradouro: 'Rua Marechal Floriano',
+        bairro: 'Parafuso',
+        localidade: 'Camaçari',
+        uf: 'BA',
+      },
+    }),
+  );
+  await loginAs(page, 'TENANT_ADMIN');
+  await page.goto(tenantPath('settings'));
+  const save = page.getByRole('button', { name: 'Salvar dados' });
+  await page.getByLabel('CNPJ').fill('34326413000182');
+  await expect(page.getByLabel('CNPJ')).toHaveValue('34.326.413/0001-82');
+  await page.getByLabel('CEP').fill('42811280');
+  await expect(page.getByLabel('CEP')).toHaveValue('42811-280');
+  await expect(page.getByLabel('Logradouro')).toHaveValue('Rua Marechal Floriano');
+  await expect(page.getByLabel('Bairro')).toHaveValue('Parafuso');
+  await expect(page.getByLabel('Cidade')).toHaveValue('Camaçari');
+  await expect(page.getByLabel('UF').locator('option:checked')).toHaveText('BA');
+  await page.getByLabel('Pastor').fill('Márcio Chagas da Silva');
+  await page.getByLabel('Telefone').fill('71981215544');
+  await expect(page.getByLabel('Telefone')).toHaveValue('(71) 9 8121-5544');
+  await page.getByLabel('E-mail').fill('sem-arroba');
+  await expect(save).toBeDisabled();
+  await page.getByLabel('E-mail').fill('igreja@example.test');
+  await save.click();
+  await expect(page.getByText('Dados da igreja atualizados.')).toBeVisible();
+  await page.screenshot({ path: 'test-results/cabecalho-documentos.png', fullPage: true });
+
+  await page.reload();
+  const expected: [string, string][] = [
+    ['CNPJ', '34.326.413/0001-82'],
+    ['CEP', '42811-280'],
+    ['Logradouro', 'Rua Marechal Floriano'],
+    ['Número', ''],
+    ['Bairro', 'Parafuso'],
+    ['Cidade', 'Camaçari'],
+    ['Pastor', 'Márcio Chagas da Silva'],
+    ['Telefone', '(71) 9 8121-5544'],
+    ['E-mail', 'igreja@example.test'],
+  ];
+  for (const [label, value] of expected)
+    await expect(page.getByLabel(label, { exact: true })).toHaveValue(value);
+  await expect(page.getByLabel('UF').locator('option:checked')).toHaveText('BA');
+
+  // volta ao estado inicial
+  for (const [label] of expected) await page.getByLabel(label, { exact: true }).fill('');
+  await page.getByLabel('UF').selectOption({ label: 'Selecione' });
+  await save.click();
+  await expect(page.getByText('Dados da igreja atualizados.').last()).toBeVisible();
 });
