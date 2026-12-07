@@ -30,7 +30,7 @@ const DEFAULT_ROLE_PERMISSIONS: Record<string, readonly string[]> = {
   ],
   SECRETARY: [
     'dashboard:read', 'members:read-list', 'members:read-detail', 'members:write', 'members:manage', 'catalogs:read',
-    'documents:read', 'documents:write', 'schedule:read', 'schedule:write', 'ebd:read', 'ebd:report',
+    'documents:read', 'documents:write', 'schedule:read', 'ebd:read', 'ebd:report',
   ],
   FISCAL: [
     'dashboard:read', 'members:read-list', 'catalogs:read', 'contributions:read', 'expenses:read', 'month:read',
@@ -41,6 +41,7 @@ const DEFAULT_ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'contributions:read', 'expenses:read', 'month:read', 'month:reopen', 'payables:read', 'documents:read', 'schedule:read', 'schedule:write',
     'audit:read', 'ebd:read', 'ebd:notes-read-all', 'ebd:report',
   ],
+  RELIGIOUS_EDUCATION: ['schedule:read', 'schedule:write'],
   EBD_SUPERINTENDENT: [
     'ebd:read', 'ebd:manage', 'ebd:attendance', 'ebd:notes', 'ebd:notes-read-all', 'ebd:report',
     'ebd:lookup-members', 'ebd:settings', 'ebd:edit-member',

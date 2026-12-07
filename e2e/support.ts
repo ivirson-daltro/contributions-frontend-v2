@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export type Role =
-  | 'TENANT_ADMIN' | 'TREASURER' | 'SECRETARY' | 'FISCAL' | 'PRESIDENT' | 'EBD_SUPERINTENDENT' | 'EBD_TEACHER';
+  | 'TENANT_ADMIN' | 'TREASURER' | 'SECRETARY' | 'FISCAL' | 'PRESIDENT' | 'RELIGIOUS_EDUCATION' | 'EBD_SUPERINTENDENT' | 'EBD_TEACHER';
 
 interface Fixture {
   password: string;

@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import { fixture, loginAs, tenantPath } from './support';
 
 /**
- * Escala do mês (F25): cultos regulares nos parâmetros, escala preenchida pela secretaria
- * com programação de ministério, PDF e leitura sem escrita para o tesoureiro.
+ * Escala do mês (F25): cultos regulares nos parâmetros, escala preenchida pelo perfil Educação religiosa
+ * com atividades e lembretes, PDF e leitura sem escrita para o secretário e o tesoureiro.
  */
 
 const seed = () => fixture().seed.A;
@@ -33,8 +33,8 @@ test('administrador cadastra um culto regular e ele aparece nas datas da escala'
   await expect(saturday.getByLabel('Mensagem')).toHaveCount(0);
 });
 
-test('Secretário adiciona uma atividade e um lembrete, salva e baixa o PDF', async ({ page }) => {
-  await loginAs(page, 'SECRETARY');
+test('Educação religiosa adiciona uma atividade e um lembrete, salva e baixa o PDF', async ({ page }) => {
+  await loginAs(page, 'RELIGIOUS_EDUCATION');
   await page.goto(`${tenantPath('schedule')}${monthQuery()}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Escala do mês' })).toBeVisible();
   await expect.poll(() => leaders(page)).toContain('Dirigente A');
@@ -59,8 +59,8 @@ test('Secretário adiciona uma atividade e um lembrete, salva e baixa o PDF', as
   expect((await download).suggestedFilename()).toMatch(/^Calendário de Atividades [A-Z]+ – [A-ZÇ]+-\d{4}\.pdf$/);
 });
 
-test('Tesoureiro consulta a escala sem alterar', async ({ page }) => {
-  await loginAs(page, 'TREASURER');
+for (const role of ['SECRETARY', 'TREASURER'] as const) test(`${role} consulta a escala sem alterar`, async ({ page }) => {
+  await loginAs(page, role);
   await page.goto(`${tenantPath('schedule')}${monthQuery()}`);
   await expect.poll(() => leaders(page)).toContain('Dirigente A');
   await expect(page.locator('.service-row input[name^="leader-"]').first()).toBeDisabled();

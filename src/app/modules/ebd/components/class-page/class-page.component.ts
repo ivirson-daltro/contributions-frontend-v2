@@ -228,7 +228,7 @@ export class ClassPageComponent implements OnInit {
   protected roleNames(option: TeacherOption): string {
     const labels: Record<string, string> = {
       EBD_TEACHER: 'Professor da EBD', EBD_SUPERINTENDENT: 'Superintendente', TENANT_ADMIN: 'Administrador', SECRETARY: 'Secretário',
-      TREASURER: 'Tesoureiro', FISCAL: 'Fiscal', PRESIDENT: 'Presidente',
+      TREASURER: 'Tesoureiro', FISCAL: 'Fiscal', PRESIDENT: 'Presidente', RELIGIOUS_EDUCATION: 'Educação religiosa',
     };
     return option.roles.map((role) => labels[role] ?? role).join(', ');
   }

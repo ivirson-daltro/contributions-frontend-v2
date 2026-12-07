@@ -1,4 +1,4 @@
-export type TeamRole = 'TENANT_ADMIN' | 'TREASURER' | 'SECRETARY' | 'FISCAL' | 'PRESIDENT' | 'EBD_SUPERINTENDENT' | 'EBD_TEACHER';
+export type TeamRole = 'TENANT_ADMIN' | 'TREASURER' | 'SECRETARY' | 'FISCAL' | 'PRESIDENT' | 'RELIGIOUS_EDUCATION' | 'EBD_SUPERINTENDENT' | 'EBD_TEACHER';
 export type TeamUserStatus = 'ACTIVE' | 'SUSPENDED' | 'INVITED' | 'REMOVED';
 
 export interface TeamUser {
@@ -53,8 +53,8 @@ export const TEAM_ROLES: readonly { role: TeamRole; label: string; description: 
     permissions: ['Registrar contribuições e despesas', 'Baixar e estornar pagamentos', 'Fechar e reabrir meses', 'Consultar membros'],
   },
   {
-    role: 'SECRETARY', label: 'Secretário', description: 'Membros, atas e documentos; consulta do painel e da EBD',
-    permissions: ['Cadastrar e editar membros', 'Cadastrar atas e documentos', 'Consultar o painel e a EBD'],
+    role: 'SECRETARY', label: 'Secretário', description: 'Membros, atas e documentos; consulta do painel, da EBD e da escala',
+    permissions: ['Cadastrar e editar membros', 'Cadastrar atas e documentos', 'Consultar o painel, a EBD e a escala do mês'],
   },
   {
     role: 'FISCAL', label: 'Fiscal', description: 'Consulta de listas, finanças e auditoria',
@@ -62,7 +62,12 @@ export const TEAM_ROLES: readonly { role: TeamRole; label: string; description: 
   },
   {
     role: 'PRESIDENT', label: 'Presidente', description: 'Acompanhamento, contribuintes e reabertura',
-    permissions: ['Consultar finanças e fechamentos', 'Consultar membros e auditoria', 'Relatório de contribuintes', 'Fechar e reabrir meses'],
+    permissions: ['Consultar finanças e fechamentos', 'Consultar membros e auditoria', 'Relatório de contribuintes', 'Fechar e reabrir meses',
+      'Montar a escala do mês'],
+  },
+  {
+    role: 'RELIGIOUS_EDUCATION', label: 'Educação religiosa', description: 'Escala do mês: cultos, atividades e lembretes',
+    permissions: ['Montar a escala do mês', 'Baixar o calendário de atividades'],
   },
   {
     role: 'EBD_SUPERINTENDENT', label: 'Superintendente da EBD', description: 'Toda a Escola Bíblica: classes, alunos, chamadas e anotações',

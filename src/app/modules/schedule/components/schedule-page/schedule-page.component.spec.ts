@@ -79,7 +79,7 @@ describe('SchedulePageComponent', () => {
   });
 
   it('groups the regular services by date and saves only the filled ones with the events', async () => {
-    await setup(['SECRETARY']);
+    await setup(['RELIGIOUS_EDUCATION']);
     expect(service.getMonth).toHaveBeenCalledWith('token', 'tenant', 2026, 12);
     expect(element.textContent).toContain('Dezembro de 2026');
     expect(element.textContent).toContain('02/12 · Quarta-feira');
@@ -150,7 +150,7 @@ describe('SchedulePageComponent', () => {
     service.saveMonth.mockRejectedValue(new HttpErrorResponse({
       status: 409, error: { code: 'STALE_VERSION', detail: 'A escala deste mês foi alterada por outra pessoa. Recarregue para continuar.' },
     }));
-    await setup(['SECRETARY']);
+    await setup(['RELIGIOUS_EDUCATION']);
     await type('notes', 'Novo aviso');
     button('Salvar escala')!.click();
     await vi.waitFor(() => {
@@ -188,7 +188,7 @@ describe('SchedulePageComponent', () => {
     const data = month();
     data.services[0] = { ...data.services[0], hasMessage: false, speaker: 'Antigo' };
     service.getMonth.mockResolvedValue(data);
-    await setup(['SECRETARY']);
+    await setup(['RELIGIOUS_EDUCATION']);
     expect(element.querySelector('[name="speaker-2026-12-02-0"]')).toBeNull();
     expect(element.querySelector('[name="leader-2026-12-02-0"]')).not.toBeNull();
     expect(element.textContent).toContain('Sem mensagem');

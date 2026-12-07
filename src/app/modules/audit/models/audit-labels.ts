@@ -152,7 +152,7 @@ const VALUES: Record<string, string> = {
   TRANSFERRED: 'Transferido', DECEASED: 'Falecido', OPEN: 'Em aberto', PAID: 'Pago', CANCELED: 'Cancelado',
   REVERSED: 'Estornado', DEPOSIT: 'Depósito', WITHDRAWAL: 'Saque', PENDING: 'Pendente', EXPIRED: 'Expirado',
   TENANT_ADMIN: 'Administrador', TREASURER: 'Tesoureiro', SECRETARY: 'Secretário', FISCAL: 'Fiscal', PRESIDENT: 'Presidente',
-  EBD_SUPERINTENDENT: 'Superintendente da EBD', EBD_TEACHER: 'Professor da EBD',
+  RELIGIOUS_EDUCATION: 'Educação religiosa', EBD_SUPERINTENDENT: 'Superintendente da EBD', EBD_TEACHER: 'Professor da EBD',
   PRESENT: 'Presente', ABSENT: 'Falta', JUSTIFIED: 'Justificada', PLANNED: 'Planejado', HELD: 'Realizada', CLOSED: 'Encerrado',
   WITHDRAWN: 'Saiu', COMPLETED: 'Concluiu', CANCELLED: 'Cancelada',
   TITHE: 'Dízimo', OFFERING: 'Oferta', CONSTRUCTION_OFFERING: 'Oferta de construção', MISSIONS: 'Missões', INCOME: 'Rendimentos',

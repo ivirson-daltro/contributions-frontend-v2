@@ -41,14 +41,16 @@ describe('tenant access', () => {
 });
 
 describe('monthly schedule access', () => {
-  it('lets secretary, president and admin write; treasurer and fiscal read; EBD roles have no access by default', () => {
-    for (const role of ['TENANT_ADMIN', 'SECRETARY', 'PRESIDENT']) expect(canWriteSchedule({ roles: [role] })).toBe(true);
-    for (const role of ['TREASURER', 'FISCAL']) {
+  it('lets president, religious education and admin write; secretary, treasurer and fiscal read; EBD roles have no access by default', () => {
+    for (const role of ['TENANT_ADMIN', 'PRESIDENT', 'RELIGIOUS_EDUCATION']) expect(canWriteSchedule({ roles: [role] })).toBe(true);
+    for (const role of ['SECRETARY', 'TREASURER', 'FISCAL']) {
       expect(canReadSchedule({ roles: [role] })).toBe(true);
       expect(canWriteSchedule({ roles: [role] })).toBe(false);
     }
     for (const role of ['EBD_SUPERINTENDENT', 'EBD_TEACHER']) expect(canReadSchedule({ roles: [role] })).toBe(false);
     expect(canOpenRoute(route({}, { scheduleAccess: true }), { roles: ['FISCAL'] })).toBe(true);
     expect(canOpenRoute(route({}, { scheduleAccess: true }), { roles: ['EBD_TEACHER'] })).toBe(false);
+    // o perfil Educação religiosa só tem a escala: é a tela inicial dele
+    expect(homeRoute({ roles: ['RELIGIOUS_EDUCATION'] })).toBe('schedule');
   });
 });

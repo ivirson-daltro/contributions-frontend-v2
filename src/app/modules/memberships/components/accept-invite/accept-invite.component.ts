@@ -174,6 +174,7 @@ export class AcceptInviteComponent implements OnInit {
       AUDITOR: 'Fiscal',
       FISCAL: 'Fiscal',
       PRESIDENT: 'Presidente',
+      RELIGIOUS_EDUCATION: 'Educação religiosa',
       EBD_SUPERINTENDENT: 'Superintendente da EBD',
       EBD_TEACHER: 'Professor(a) da EBD',
       MEMBER: 'Membro',

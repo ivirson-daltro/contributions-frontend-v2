@@ -9,7 +9,7 @@ import { teamError } from '../../services/team-errors';
 import { TeamService } from '../../services/team.service';
 
 /** Ordem da tela de edição: administrador primeiro */
-const EDIT_ORDER: TeamRole[] = ['TENANT_ADMIN', 'TREASURER', 'SECRETARY', 'FISCAL', 'PRESIDENT', 'EBD_SUPERINTENDENT', 'EBD_TEACHER'];
+const EDIT_ORDER: TeamRole[] = ['TENANT_ADMIN', 'TREASURER', 'SECRETARY', 'FISCAL', 'PRESIDENT', 'RELIGIOUS_EDUCATION', 'EBD_SUPERINTENDENT', 'EBD_TEACHER'];
 
 @Component({
   selector: 'app-team-roles',

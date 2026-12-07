@@ -8,7 +8,7 @@ import { fixture, login, loginAs, tenantPath, type Role } from './support';
 
 const MAIN = [
   'Visão geral', 'Membros', 'Contribuições', 'Despesas', 'Contas a pagar',
-  'Fechamento mensal', 'Atas e documentos', 'Escola Bíblica',
+  'Fechamento mensal', 'Atas e documentos', 'Escala do mês', 'Escola Bíblica',
 ] as const;
 const ADMIN = ['Usuários e convites', 'Acesso dos perfis', 'Auditoria', 'Configurações'] as const;
 type MenuItem = (typeof MAIN)[number] | (typeof ADMIN)[number];
@@ -17,10 +17,11 @@ const FINANCE: MenuItem[] = ['Contribuições', 'Despesas', 'Contas a pagar', 'F
 
 const MENUS: Record<Role, MenuItem[]> = {
   TENANT_ADMIN: [...MAIN, ...ADMIN],
-  TREASURER: ['Visão geral', 'Membros', ...FINANCE, 'Atas e documentos'],
-  SECRETARY: ['Visão geral', 'Membros', 'Atas e documentos', 'Escola Bíblica'],
-  FISCAL: ['Visão geral', 'Membros', ...FINANCE, 'Atas e documentos', 'Auditoria'],
-  PRESIDENT: ['Visão geral', 'Membros', ...FINANCE, 'Atas e documentos', 'Escola Bíblica', 'Auditoria'],
+  TREASURER: ['Visão geral', 'Membros', ...FINANCE, 'Atas e documentos', 'Escala do mês'],
+  SECRETARY: ['Visão geral', 'Membros', 'Atas e documentos', 'Escala do mês', 'Escola Bíblica'],
+  FISCAL: ['Visão geral', 'Membros', ...FINANCE, 'Atas e documentos', 'Escala do mês', 'Auditoria'],
+  PRESIDENT: ['Visão geral', 'Membros', ...FINANCE, 'Atas e documentos', 'Escala do mês', 'Escola Bíblica', 'Auditoria'],
+  RELIGIOUS_EDUCATION: ['Escala do mês'],
   EBD_SUPERINTENDENT: ['Escola Bíblica'],
   EBD_TEACHER: ['Escola Bíblica'],
 };
@@ -34,6 +35,7 @@ const PAGES: Record<MenuItem, { path: string; heading: RegExp }> = {
   'Contas a pagar': { path: 'payables', heading: /^Contas a pagar$/ },
   'Fechamento mensal': { path: 'closing', heading: /Fechamento|saldo de abertura/ },
   'Atas e documentos': { path: 'documents', heading: /^Atas e documentos$/ },
+  'Escala do mês': { path: 'schedule', heading: /^Escala do mês$/ },
   'Escola Bíblica': { path: 'ebd', heading: /Escola Bíblica Dominical/ },
   'Usuários e convites': { path: 'users', heading: /Usuários e convites/ },
   'Acesso dos perfis': { path: 'access', heading: /^Acesso dos perfis$/ },
