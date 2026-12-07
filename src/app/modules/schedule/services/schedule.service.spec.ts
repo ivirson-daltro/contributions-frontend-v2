@@ -43,7 +43,7 @@ describe('ScheduleService', () => {
     const list = service.listRegularServices('token', 'tenant');
     http.expectOne(`${environment.apiUrl}/settings/regular-services`).flush([]);
     await list;
-    const services = [{ name: 'Culto', weekday: 3, startsAt: '19:30', active: true, hasMessage: false }];
+    const services = [{ name: 'Culto', weekday: 3, startsAt: '19:30', active: true, hasMessage: false, inSchedule: true }];
     const replace = service.replaceRegularServices('token', 'tenant', services);
     const put = http.expectOne(`${environment.apiUrl}/settings/regular-services`);
     expect(put.request.method).toBe('PUT');

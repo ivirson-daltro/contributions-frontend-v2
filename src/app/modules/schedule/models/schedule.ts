@@ -8,6 +8,8 @@ export interface RegularService {
   active: boolean;
   /** Sem mensagem, a escala do culto tem só destaque e dirigente */
   hasMessage: boolean;
+  /** Fora da escala: sem datas na escala nem tabela no PDF; continua na relação de cultos do calendário */
+  inSchedule: boolean;
   sortOrder: number;
 }
 
@@ -18,6 +20,7 @@ export interface RegularServicePayload {
   startsAt: string;
   active: boolean;
   hasMessage: boolean;
+  inSchedule: boolean;
 }
 
 /** Culto regular numa data do mês, com o que já foi escalado */

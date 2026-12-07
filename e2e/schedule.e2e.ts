@@ -21,6 +21,13 @@ test('administrador cadastra um culto regular e ele aparece nas datas da escala'
   await page.locator('select[name="serviceWeekday1"]').selectOption({ label: 'Sábado' });
   await page.locator('input[name="serviceTime1"]').fill('06:00');
   await page.locator('input[name="serviceMessage1"]').uncheck();
+  // reunião sem dirigente por data: fora da escala
+  await page.getByRole('button', { name: 'Adicionar culto' }).click();
+  await page.locator('input[name="serviceName2"]').fill('Encontro das organizações E2E');
+  await page.locator('select[name="serviceWeekday2"]').selectOption({ label: 'Sexta-feira' });
+  await page.locator('input[name="serviceTime2"]').fill('19:00');
+  await page.locator('input[name="serviceInSchedule2"]').uncheck();
+  await expect(page.locator('input[name="serviceMessage2"]')).toBeDisabled();
   await page.getByRole('button', { name: 'Salvar cultos' }).click();
   await expect(page.getByText('Cultos regulares atualizados.')).toBeVisible();
 
@@ -31,6 +38,8 @@ test('administrador cadastra um culto regular e ele aparece nas datas da escala'
   const saturday = page.locator('.service-row').filter({ hasText: 'Culto de oração E2E' }).first();
   await expect(saturday.getByText('Sem mensagem')).toBeVisible();
   await expect(saturday.getByLabel('Mensagem')).toHaveCount(0);
+  // fora da escala: não gera datas
+  await expect(page.getByText('Encontro das organizações E2E')).toHaveCount(0);
 });
 
 test('Educação religiosa adiciona uma atividade e um lembrete, salva e baixa o PDF', async ({ page }) => {

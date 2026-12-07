@@ -40,7 +40,7 @@ export class ScheduleService {
   }
 }
 
-const DETAIL_CODES = new Set(['DUPLICATE_SLOT', 'OUT_OF_MONTH', 'DUPLICATE_SERVICE', 'STALE_VERSION', 'INVALID_REFERENCE', 'SERVICE_WITHOUT_MESSAGE']);
+const DETAIL_CODES = new Set(['DUPLICATE_SLOT', 'OUT_OF_MONTH', 'DUPLICATE_SERVICE', 'STALE_VERSION', 'INVALID_REFERENCE', 'SERVICE_WITHOUT_MESSAGE', 'SERVICE_NOT_IN_SCHEDULE']);
 
 export function scheduleError(error: unknown, fallback = 'Não foi possível concluir a operação. Tente novamente.'): string {
   if (!(error instanceof HttpErrorResponse)) return fallback;

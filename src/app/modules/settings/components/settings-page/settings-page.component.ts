@@ -402,7 +402,7 @@ export class SettingsPageComponent {
 
   protected addRegularService(): void {
     const last = this.regularServices.at(-1);
-    this.regularServices = [...this.regularServices, { name: '', weekday: last?.weekday ?? 0, startsAt: '19:00', active: true, hasMessage: true }];
+    this.regularServices = [...this.regularServices, { name: '', weekday: last?.weekday ?? 0, startsAt: '19:00', active: true, hasMessage: true, inSchedule: true }];
   }
 
   protected removeRegularService(index: number): void {
@@ -520,6 +520,6 @@ function initialTab(value: string | null): Tab {
 function toPayload(service: RegularService): RegularServicePayload {
   return {
     id: service.id, name: service.name, weekday: service.weekday, startsAt: service.startsAt.slice(0, 5), active: service.active,
-    hasMessage: service.hasMessage,
+    hasMessage: service.hasMessage, inSchedule: service.inSchedule,
   };
 }

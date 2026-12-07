@@ -65,7 +65,7 @@ describe('SettingsPageComponent', () => {
     service.uploadLogo.mockReset().mockResolvedValue(undefined);
     service.requestCancellation.mockReset();
     schedule.listRegularServices.mockReset().mockResolvedValue([
-      { id: 's1', name: 'Culto de doutrina', weekday: 3, startsAt: '19:30', active: true, hasMessage: true, sortOrder: 0 },
+      { id: 's1', name: 'Culto de doutrina', weekday: 3, startsAt: '19:30', active: true, hasMessage: true, inSchedule: true, sortOrder: 0 },
     ]);
     schedule.replaceRegularServices.mockReset().mockImplementation((_token, _tenant, services) =>
       Promise.resolve(services.map((item: object, index: number) => ({ id: `n${index}`, sortOrder: index, ...item }))),
@@ -639,6 +639,12 @@ describe('SettingsPageComponent', () => {
     await type('serviceTime1', '18:00');
     element.querySelector<HTMLInputElement>('[name="serviceMessage1"]')!.click();
     fixture.detectChanges();
+    // fora da escala, "Tem mensagem" não se aplica
+    element.querySelector<HTMLInputElement>('[name="serviceInSchedule1"]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(element.querySelector<HTMLInputElement>('[name="serviceMessage1"]')!.disabled).toBe(true);
     [...element.querySelectorAll<HTMLButtonElement>('.regular-service')[1].querySelectorAll('button')].find((item) => item.textContent?.trim() === 'Subir')!.click();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -647,8 +653,8 @@ describe('SettingsPageComponent', () => {
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await vi.waitFor(() => expect(schedule.replaceRegularServices).toHaveBeenCalled());
     expect(schedule.replaceRegularServices).toHaveBeenCalledWith('token', 'tenant', [
-      { name: 'Culto da família', weekday: 0, startsAt: '18:00', active: true, hasMessage: false },
-      { id: 's1', name: 'Culto de doutrina', weekday: 3, startsAt: '19:30', active: true, hasMessage: true },
+      { name: 'Culto da família', weekday: 0, startsAt: '18:00', active: true, hasMessage: false, inSchedule: false },
+      { id: 's1', name: 'Culto de doutrina', weekday: 3, startsAt: '19:30', active: true, hasMessage: true, inSchedule: true },
     ]);
   });
 

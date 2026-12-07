@@ -655,8 +655,9 @@
         <p>
           Dias e horários dos cultos de toda semana. A escala do mês cria uma linha para cada data,
           na ordem desta lista, para preencher dirigente e mensagem (desmarque “Tem mensagem” nos
-          cultos que só têm dirigente). Programações dos ministérios
-          são lançadas direto na escala.
+          cultos que só têm dirigente). Desmarque “Entra na escala” nos cultos e reuniões sem
+          dirigente por data: eles ficam fora da escala e aparecem só na relação de cultos do
+          calendário em PDF. Atividades e lembretes são lançados direto na escala.
         </p>
         @for (service of regularServices; track $index; let i = $index; let first = $first; let last = $last) {
           <div class="fee regular-service">
@@ -678,7 +679,11 @@
             </div>
             <div class="actions">
               <label class="inline"
-                ><input type="checkbox" [name]="'serviceMessage' + i" [attr.name]="'serviceMessage' + i" [(ngModel)]="service.hasMessage" /> Tem
+                ><input type="checkbox" [name]="'serviceInSchedule' + i" [attr.name]="'serviceInSchedule' + i" [(ngModel)]="service.inSchedule" /> Entra
+                na escala</label
+              >
+              <label class="inline"
+                ><input type="checkbox" [name]="'serviceMessage' + i" [attr.name]="'serviceMessage' + i" [(ngModel)]="service.hasMessage" [disabled]="!service.inSchedule" /> Tem
                 mensagem</label
               >
               <label class="inline"
